@@ -1,0 +1,234 @@
+"""Compile the native modern snapshot, reference lines, and global historical county fit."""
+
+import argparse
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+from uuid import uuid4
+
+from historical_global_counties import SOURCE_KEY as COUNTY_FIT, build as build_county_fit
+from region_index_io import ROOT, current_region_chunks, read_json, write_json
+
+
+REFERENCE_FROM_YEAR = 1900
+MODERN_YEAR = 2000
+STRIDE = 32
+
+
+def sha256_file(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def read_native_countries(compute, data):
+    request = b'{"version":1,"id":1,"operation":"combat.countriesClientBin","params":{},"payloadBytes":0}'
+    # Thread scheduling can change the traversal order of undirected land edges.
+    env = dict(os.environ, NOMOS_CPP_THREADS="1")
+    result = subprocess.run([str(compute), str(data)], input=struct.pack("<I", len(request)) + request,
+                            stdout=subprocess.PIPE, check=True, env=env)
+    size, = struct.unpack_from("<I", result.stdout)
+    header = json.loads(result.stdout[4:4 + size])
+    payload = result.stdout[4 + size:]
+    if header["outcome"] != 0 or header["payloadBytes"] != len(payload) or payload[:8] != b"NMCC\x01\0\0\0":
+        raise ValueError(f"Native ADM0 snapshot failed: {payload[:300]!r}")
+    return payload
+
+
+def nmcc_records(payload):
+    countries, borders, codes, aliases = struct.unpack_from("<4I", payload, 8)
+    pos = 56
+
+    def text():
+        nonlocal pos
+        size, = struct.unpack_from("<H", payload, pos)
+        pos += 2
+        value = payload[pos:pos + size].decode("utf-8")
+        pos += size
+        return value
+
+    code_map = dict((text(), text()) for _ in range(codes))
+    alias_map = dict((text(), text()) for _ in range(aliases))
+    records = []
+    for _ in range(countries):
+        code, name = text(), text()
+        pos = (pos + 3) & ~3
+        bounds = struct.unpack_from("<4d", payload, pos)
+        bounds_end = pos + 32
+        neighbors, = struct.unpack_from("<I", payload, bounds_end)
+        geometry = bounds_end + 4 + 4 * neighbors
+        components, = struct.unpack_from("<I", payload, geometry)
+        rings, points = struct.unpack_from("<2I", payload, geometry + 4 + 24 * components)
+        pos = geometry + 12 + 24 * components + rings * 4 + points * 8
+        records.append((code, name, bounds, bounds_end - 32, geometry, pos))
+
+    for _ in range(borders):
+        pos = (pos + 3) & ~3
+        count, = struct.unpack_from("<I", payload, pos + 40)
+        pos += 44 + count * 8
+    if pos != len(payload) or not {"CHN", "IND", "DEU"} <= code_map.keys():
+        raise ValueError("Incomplete native country snapshot")
+    return code_map, alias_map, records
+
+
+def historical_records(history):
+    rows = []
+    for record in history["records"]:
+        if record["fromYear"] >= 2000:
+            continue
+        row = dict(record, toYear=min(1999, record["toYear"]))
+        if row.get("untilDate", "") >= "2000-01-01":
+            del row["untilDate"]
+        rows.append(row)
+    return rows
+
+
+def compile_country_snapshot(history, rows, old_binary, target, payload, codes, aliases, modern_records):
+    polities = history["polities"]
+    lookup = {row["id"]: i for i, row in enumerate(polities)}
+    base_end = max(row["byteOffset"] + row["byteLength"] for row in rows)
+    target.write(bytes(16))
+    with old_binary.open("rb") as source:
+        if source.read(16)[:8] != b"NMHR\x01\0\0\0":
+            raise ValueError("Invalid NMHR source")
+        copy_bytes(source, target, base_end - 16)
+    for code, name, bounds, bounds_start, geometry, end in modern_records:
+        if code not in lookup:
+            lookup[code] = len(polities)
+            row = dict(id=code, name=name)
+            if code in aliases:
+                row["zhName"] = aliases[code]
+            polities.append(row)
+        offset = target.tell()
+        target.write(payload[bounds_start:bounds_start + 32])
+        target.write(payload[geometry:end])
+        rows.append(dict(polityIndex=lookup[code], name=name, fromYear=2000, toYear=2000,
+                         area=(bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) / 1e6,
+                         bounds=bounds, byteOffset=offset, byteLength=target.tell() - offset))
+    change_years = {year for row in rows for year in (row["fromYear"], row["toYear"] + 1)}
+    history.update(records=rows, recordCount=len(rows), polityCount=len(polities),
+                   uniqueShapeCount=len({row["byteOffset"] for row in rows}),
+                   changeYears=sorted((change_years | set(history["changeYears"])) - {MODERN_YEAR + 1}),
+                   countryCodes=codes, countryAliases=aliases,
+                   modernSnapshot=dict(byteOffset=target.tell(), byteLength=len(payload)))
+    target.write(payload)
+    target.seek(0)
+    target.write(struct.pack("<4s3I", b"NMHR", 1, len(rows), 0))
+
+
+def copy_bytes(source, target, size):
+    while size:
+        piece = source.read(min(size, 8 << 20))
+        if not piece:
+            raise ValueError("Segment or shape range extends past end of file")
+        target.write(piece)
+        size -= len(piece)
+
+
+def reference_chunks(index):
+    # The historical background and the modern view share the same stored bytes.
+    chunks = []
+    for chunk in current_region_chunks(index):
+        reference = dict(chunk, fromYear=REFERENCE_FROM_YEAR, toYear=MODERN_YEAR)
+        reference.pop("fromDate", None)
+        reference.pop("untilDate", None)
+        chunks.append(reference)
+    return chunks
+
+
+def publish_payload(path, directory, prefix):
+    digest = sha256_file(path)
+    name = f"{prefix}-{digest[:24]}.bin"
+    try:
+        path.rename(directory / name)
+    except FileExistsError:
+        if sha256_file(directory / name) != digest:
+            raise ValueError(f"Existing payload checksum mismatch: {name}")
+    return name, digest
+
+
+@contextmanager
+def staging_directory(directory):
+    path = directory / f".region-timeline-{uuid4().hex}"
+    # Inherit the runtime directory ACL. Windows rename preserves the source ACL.
+    path.mkdir()
+    try:
+        yield path
+    finally:
+        for file in path.iterdir():
+            file.unlink()
+        path.rmdir()
+
+
+def publish_indexes(directory, staging, indexes):
+    for name, index in indexes:
+        write_json(staging / name, index)
+        if (staging / name).read_bytes() != (directory / name).read_bytes():
+            (staging / name).replace(directory / name)
+
+
+def compile_timeline(data, compute, reference_only=False, modern_only=False):
+    directory = data / "区域场"
+    if not (directory / "region-field.json").is_file():
+        directory /= "fields"
+    fields = read_json(directory / "region-field.json")
+    perimeters = read_json(directory / "region-perimeters.json")
+    if reference_only:
+        for index in (fields, perimeters):
+            index.update(schemaVersion=2, chunks=reference_chunks(index))
+        with staging_directory(directory) as staging:
+            publish_indexes(directory, staging, (("region-field.json", fields), ("region-perimeters.json", perimeters)))
+        print(f"Published all administrative reference lines from {REFERENCE_FROM_YEAR}", flush=True)
+        return
+    history = read_json(directory / "history-regions.json")
+    history_binary = directory / history["binFile"]
+    print("Reading native ADM0 snapshot", flush=True)
+    payload = read_native_countries(compute, data)
+    codes, aliases, countries = nmcc_records(payload)
+    old_modern = history.get("modernSnapshot")
+    same_modern = False
+    if old_modern and old_modern["byteLength"] == len(payload):
+        with history_binary.open("rb") as source:
+            source.seek(old_modern["byteOffset"])
+            same_modern = source.read(old_modern["byteLength"]) == payload
+    rows = historical_records(history)
+    with staging_directory(directory) as staging:
+        chunks = reference_chunks(fields)
+        if modern_only:
+            segments, digest = fields["segments"], fields["segmentSha256"]
+        else:
+            field_payload = staging / "segments.bin"
+            reference_size = max(chunk["offset"] + chunk["count"] * STRIDE for chunk in chunks)
+            with field_payload.open("wb") as target, (directory / fields["segments"]).open("rb") as source:
+                copy_bytes(source, target, reference_size)
+            segments, digest = publish_payload(field_payload, directory, "region-segments")
+        fields.update(schemaVersion=2, segments=segments, segmentSha256=digest, modernSegmentSha256=digest,
+                      chunks=chunks)
+        perimeters.update(schemaVersion=2, chunks=reference_chunks(perimeters))
+        history_payload = staging / "history.bin"
+        with history_payload.open("wb") as target:
+            compile_country_snapshot(history, rows, history_binary, target, payload, codes, aliases, countries)
+        history["binFile"], history["binSha256"] = publish_payload(history_payload, directory, "history-regions-timeline")
+        # Publish immutable, verified payloads before any index refers to them.
+        publish_indexes(directory, staging, (("region-perimeters.json", perimeters), ("region-field.json", fields),
+                                              ("history-regions.json", history)))
+    print(f"Published administrative references from {REFERENCE_FROM_YEAR} and {len(countries)} modern ADM0 records", flush=True)
+    if modern_only:
+        return
+    fitted = history["source"].get(COUNTY_FIT)
+    if not fitted or not same_modern or fitted["referenceSha256"] != fields["segmentSha256"]:
+        build_county_fit(data, workers=3, force=not same_modern)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=ROOT / "b-Data")
+    parser.add_argument("--compute", type=Path, default=ROOT / "b-code-cpp内核/build/NomosCompute.exe")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--reference-only", action="store_true", help="Update the reference dates in the existing administrative line indexes")
+    mode.add_argument("--modern-only", action="store_true", help="Refresh the 2000 snapshot and references without refitting previous years")
+    args = parser.parse_args()
+    compile_timeline(args.data.resolve(), args.compute.resolve(), args.reference_only, args.modern_only)

@@ -1,0 +1,94 @@
+# HistoryJanus baseline begin
+*.bak
+*.buildwithskipanalyzers
+*.cache
+*.dwl
+*.dwl2
+*.elk
+*.eod
+*.eox
+*.flk
+*.idb
+*.ilk
+*.lck
+*.log
+*.lref
+*.obj
+*.pdb
+*.slk
+*.suo
+*.tlog
+*.tmp
+*.up2date
+*.user
+*.vsidx
+*.xlk
+# HistoryJanus baseline end
+
+# IDE and editor state
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build, dependency, test, and scratch output
+**/bin/
+**/obj/
+**/node_modules/
+TestResults/
+artifacts/
+work/
+
+# Local and generated files
+*.bak
+*.cache
+*.log
+*.pdb
+*.tmp
+
+# HistoryJanus managed begin
+# 本块由 HistoryJanus 按设置 proj.excludesuffixes 自动生成，全库一致。
+# 不要手工编辑块内内容；改清单请用 janus.gitrule.excludes。
+# 块外内容属于本项目自己，Janus 逐字保留。
+bin/
+obj/
+venv/
+.venv/
+__pycache__/
+.vs/
+.idea/
+node_modules/
+.pytest_cache/
+.mypy_cache/
+**/tools/jdk/
+packages/
+*.dll
+*.pdb
+*.lib
+*.exp
+*.ilk
+*.idb
+*.obj
+*.cache
+*.user
+*.suo
+*.tmp
+*.temp
+*.log
+*.bak
+*.swp
+*.xlk
+*.autosave
+Thumbs.db
+.DS_Store
+
+# 正式消费快照由发布管线刻意入库，不受上面任何排除项影响。
+!z-*/
+!z-*/**
+# HistoryJanus managed end
+
+# Local GIS source and runtime data
+/b-Data/

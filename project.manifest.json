@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "template": {
+    "isTemplate": false,
+    "source": "0000-001-AIReady",
+    "strictValidationArgument": "-Instantiation"
+  },
+  "project": {
+    "id": "2026-050",
+    "name": "NomosData",
+    "title": "Nomos 全球 GIS 与历史边界数据工厂",
+    "kind": [
+      "data-pipeline",
+      "gis"
+    ],
+    "status": "active"
+  },
+  "paths": {
+    "activeRoots": [
+      "b-Office",
+      "b-Code",
+      "b-Data"
+    ],
+    "localOnlyRoots": [
+      "b-Data"
+    ],
+    "sourceRoots": [
+      "b-Code"
+    ],
+    "generatedRoots": [
+      "b-Code/__pycache__",
+      "b-Data/高度场",
+      "b-Data/高程预测",
+      "b-Data/共享显示",
+      "b-Data/景观场",
+      "b-Data/经济场",
+      "b-Data/城市场",
+      "b-Data/区域场",
+      "b-Data/水系场",
+      "b-Data/交通场"
+    ],
+    "archiveRoots": [
+      "b-Data/源数据"
+    ],
+    "allowedRootDirectoryPrefixes": [
+      "a-",
+      "b-",
+      "z-"
+    ]
+  },
+  "documents": {
+    "conventions": "b-Office/现行约定.md"
+  },
+  "commands": {
+    "setup": null,
+    "build": null,
+    "test": null,
+    "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Test-ProjectContract.ps1 -Instantiation",
+    "run": null,
+    "package": null,
+    "importGIS": "python b-Code/Import-GIS.py",
+    "testGIS": "python b-Code/Test-GIS.py",
+    "upgradeDEM": "python b-Code/Upgrade-DEM.py",
+    "upgradeLandscape": "python b-Code/Upgrade-Landscape.py",
+    "importBorders": "python b-Code/Import-Borders.py",
+    "prepareGlobalBorders": "python b-Code/Import-Borders.py --global-field",
+    "prepareRegions": "python b-Code/Prepare-Regions.py",
+    "prepareRegionPackage": "python b-Code/Prepare-RegionPackage.py <completed-build> <new-directory>",
+    "applyRegionAdministration": "python b-Code/Prepare-RegionPackage.py b-Data/区域场 --apply-administration",
+    "flattenFieldLayout": "python b-Code/Flatten-FieldLayout.py",
+    "packRasterLayers": "python b-Code/Pack-RasterLayers.py",
+    "prepareRegionWaterTiles": "python b-Code/Prepare-RegionWaterTiles.py",
+    "fetchOsmPlanet": "python b-Code/Fetch-OSMPlanet.py",
+    "extractOsmRegions": "python b-Code/Extract-OSMRegions.py",
+    "compileOsmRegionTopology": "python b-Code/Compile-OSMRegionTopology.py <stage> <levels.json>",
+    "indexOsmRegionTopology": "python b-Code/Prepare-Regions.py --index-topology <stage>",
+    "prepareBoundary": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Prepare-Boundary.ps1",
+    "testBoundary": "python b-Code/Test-Boundary.py",
+    "prepareEuropeBoundary": "python b-Code/Prepare-EuropeBoundary.py",
+    "prepareGlobalBoundaryEvidence": "python b-Code/Prepare-GlobalBoundaryEvidence.py",
+    "refreshGlobalBoundaryAdmin": "python b-Code/Prepare-GlobalBoundaryEvidence.py --admin-only",
+    "refreshGlobalBoundaryHistory": "python b-Code/Prepare-GlobalBoundaryEvidence.py --history-only",
+    "testEuropeBoundary": "python b-Code/Test-EuropeBoundary.py",
+    "upgradeBoundaryEvidence": "python b-Code/Upgrade-BoundaryEvidence.py",
+    "testBoundaryEvidence": "python b-Code/Test-BoundaryEvidence.py",
+    "prepareLineFields": "python b-Code/Prepare-LineFields.py",
+    "testLineFields": "python b-Code/Test-LineFields.py",
+    "prepareFractalGuidance": "python b-Code/Prepare-FractalGuidance.py",
+    "prepareFractalContours": "python b-Code/Prepare-FractalContours.py",
+    "testFractalContours": "python b-Code/Test-FractalContours.py",
+    "prepareCities": "python b-Code/Frontline.py prepare-cities",
+    "prepareFrontline": "python b-Code/Frontline.py prepare",
+    "testFrontline": "python b-Code/Frontline.py test",
+    "prepareStillElevation": "python b-Code/Prepare-StillElevation.py --bounds 4 33.5 22 48.3 --zoom 9 --output b-Data/高度场/still/ITA-z9.json",
+    "prepareCoastline": "python b-Code/Prepare-Coastline.py",
+    "prepareGlobalWater": "python b-Code/Prepare-GlobalWater.py",
+    "buildOsmHydrology": "python b-Code/Build-OSMHydrology.py",
+    "buildOsmRoads": "python b-Code/Build-OSMRoads.py",
+    "testOsmRoads": "python b-Code/Test-OSMRoads.py",
+    "buildHydroDivides": "python b-Code/Build-HydroDivides.py",
+    "testHeightDivides": "python b-Code/Test-HeightDivides.py",
+    "restoreTerrariumHeight": "python b-Code/Restore-TerrariumHeight.py",
+    "buildOsmCities": "python b-Code/Build-OSMCities.py",
+    "prepareCombatCountries": "python b-Code/Prepare-CombatCountries.py",
+    "prepareAdministrativeFootprints": "python b-Code/Prepare-CombatCountries.py --admin",
+    "prepareRegionPerimeters": "python b-Code/Prepare-Regions.py --perimeters",
+    "prepareEconomy": "python b-Code/Prepare-EuropeEconomy.py",
+    "prepareGlobalGlobe": "python b-Code/Prepare-GlobalGlobe.py",
+    "prepareSolarDiffraction": "python b-Code/Prepare-SolarDiffraction.py",
+    "tileGlobalGlobe": "python b-Code/Tile-GlobalGlobe.py",
+    "fetchGlobalDEM": "python b-Code/Fetch-GlobalDEM.py",
+    "buildGlobalFields": "python b-Code/Build-GlobalFields.py",
+    "fetchCountryBgm": "python b-Code/Fetch-CountryBGM.py",
+    "prepareHistoricalRegions": "python b-Code/Prepare-HistoricalRegions.py",
+    "prepareHistoricalRegionsPost1800": "python b-Code/Prepare-HistoricalRegions.py --upgrade-post-1800",
+    "prepareHistoricalRegionsHre": "python b-Code/Prepare-HistoricalRegions.py --upgrade-hre",
+    "prepareHistoricalRegionsRhine": "python b-Code/Prepare-HistoricalRegions.py --upgrade-hre-rhine",
+    "prepareHistoricalRegionsHreCover": "python b-Code/Prepare-HistoricalRegions.py --upgrade-hre-cover",
+    "prepareHistoricalRegionsViennaFrontiers": "python b-Code/Prepare-HistoricalRegions.py --upgrade-vienna-frontiers",
+    "prepareHistoricalRegionsGermanStateFrontier": "python b-Code/Prepare-HistoricalRegions.py --upgrade-german-state-frontier",
+    "prepareHistoricalRegionsEuropeFrontiers": "python b-Code/Prepare-HistoricalRegions.py --upgrade-europe-admin-frontiers",
+    "prepareHistoricalRegionsEarlyUs": "python b-Code/Prepare-HistoricalRegions.py --upgrade-early-us",
+    "prepareHistoricalRegionsLouisiana": "python b-Code/Prepare-HistoricalRegions.py --upgrade-louisiana",
+    "prepareHistoricalRegionsWestFlorida": "python b-Code/Prepare-HistoricalRegions.py --upgrade-west-florida",
+    "prepareHistoricalRegionsEastFlorida": "python b-Code/Prepare-HistoricalRegions.py --upgrade-east-florida",
+    "prepareHistoricalRegionsBalkans": "python b-Code/Prepare-HistoricalRegions.py --upgrade-balkans",
+    "repairBalkanGaps": "python b-Code/Prepare-HistoricalRegions.py --repair-balkan-gaps",
+    "testHistoricalGaps": "python b-Code/Test-HistoricalGaps.py",
+    "scanHistoricalGaps": "python b-Code/Scan-HistoricalGaps.py",
+    "compileRegionTimeline": "python -X utf8 b-Code/Compile-RegionTimeline.py",
+    "compileModernRegionSnapshot": "python -X utf8 b-Code/Compile-RegionTimeline.py --modern-only",
+    "prepare1930CountyFit": "python -X utf8 b-Code/Prepare-1930CountyFit.py",
+    "prepareHistoricalGlobalCounties": "python -X utf8 b-Code/historical_global_counties.py",
+    "prepareHistoricalEuropeanCounties": "python -X utf8 b-Code/historical_europe_counties.py",
+    "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py"
+  },
+  "externalDependencies": [
+    {
+      "name": "Osmium Tool and OpenStreetMap Planet PBF",
+      "purpose": "提取固定 ODbL 快照中的行政与道路数据，编译前保留原始节点引用；交通场使用 PyOsmium 和 Shapely 分块编译"
+    },
+    {
+      "name": "Python 3 + numpy + Pillow + scipy + shapely >= 2.1 + pyshp + pyproj",
+      "purpose": "离线 GIS 数据清洗、连续场重建、历史疆界求解与独立数值校验"
+    },
+    {
+      "name": "Mapzen Terrarium public elevation tiles",
+      "purpose": "全球和欧洲全域使用 z7 地表及海底高程，欧洲重点区使用 z11，保留原始数据与来源声明"
+    },
+    {
+      "name": "PyTorch with CUDA for terrain super-resolution",
+      "purpose": "训练 120 米前馈高程超分模型（feedforward-sr-v1.pt）"
+    },
+    {
+      "name": "Impact Observatory / Microsoft / Esri Sentinel-2 Land Cover 2024",
+      "purpose": "真实土地覆盖类别；全域概览及阿尔卑斯/科西嘉重点区，CC BY 4.0，独立景观轴重建"
+    },
+    {
+      "name": "Natural Earth 1:10m Admin 0 boundary lines, land, lake and populated places",
+      "purpose": "现代陆地国界、海陆成员、湖泊与重要城市基础矢量源；公共领域，保留原始归档与哈希"
+    },
+    {
+      "name": "OpenStreetMap local administrative boundaries and waterways",
+      "purpose": "德卢周边县/市镇界及河道证据；© OpenStreetMap contributors，ODbL 1.0，保留原始快照"
+    },
+    {
+      "name": "André Ourednik historical-basemaps 1500–2010 (14 snapshots)",
+      "purpose": "粗略历史边界证据，低置信度；保留仓库 GPL-3.0 LICENSE、README 和原件"
+    },
+    {
+      "name": "Eurostat GISCO NUTS 2024 level 3 & LAU 2024 1:1m",
+      "purpose": "欧洲统计分区及市镇边界证据；保留 GISCO/EuroGeographics 署名与源文件"
+    },
+    {
+      "name": "HydroBASINS v1c & HydroRIVERS v1.0",
+      "purpose": "战线场第 12 级共享流域边界与河网证据；保留 HydroSHEDS 许可及 Lehner & Grill (2013) 署名"
+    },
+    {
+      "name": "geoBoundaries gbOpen ADM1 / ADM2 / ADM3 country archives",
+      "purpose": "全球行政区几何与边界证据，按逐国 Git LFS SHA-256 校验并登记年份、含义、许可和原件"
+    },
+    {
+      "name": "JRC Copernicus GHSL R2023A, Eurostat nama_10r_3gdp & World Bank API",
+      "purpose": "建成区面积/三维建筑体积与人均 GDP 大数据，融合为连续经济水平场"
+    },
+    {
+      "name": "Cliopatria v0.2.2, CShapes 2.0, HistoGIS (ACDH-ÖAW v2019), Stadestér v1.0",
+      "purpose": "公元 0–2000 年全球政权边界与历史城市人口核心数据源"
+    },
+    {
+      "name": "OpenHistoricalMap Holy Roman Empire snapshot 2026-12-04 & regional historical atlases",
+      "purpose": "神圣罗马帝国、莱茵河中世纪疆界、19 世纪波兰王国与美国早期历史州/县边界专精数据源"
+    }
+  ],
+  "contextExclusions": [
+    "b-Publish/**",
+    "**/bin/**",
+    "**/obj/**",
+    "**/node_modules/**",
+    "**/.vs/**",
+    "artifacts/**",
+    "b-Code/__pycache__/**",
+    "b-Data/**"
+  ]
+}
