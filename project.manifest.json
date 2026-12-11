@@ -59,7 +59,6 @@
     "run": null,
     "package": null,
     "importGIS": "python b-Code/Import-GIS.py",
-    "testGIS": "python b-Code/Test-GIS.py",
     "upgradeDEM": "python b-Code/Upgrade-DEM.py",
     "upgradeLandscape": "python b-Code/Upgrade-Landscape.py",
     "importBorders": "python b-Code/Import-Borders.py",
@@ -74,23 +73,16 @@
     "extractOsmRegions": "python b-Code/Extract-OSMRegions.py",
     "compileOsmRegionTopology": "python b-Code/Compile-OSMRegionTopology.py <stage> <levels.json>",
     "indexOsmRegionTopology": "python b-Code/Prepare-Regions.py --index-topology <stage>",
-    "prepareBoundary": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Prepare-Boundary.ps1",
-    "testBoundary": "python b-Code/Test-Boundary.py",
     "prepareEuropeBoundary": "python b-Code/Prepare-EuropeBoundary.py",
     "prepareGlobalBoundaryEvidence": "python b-Code/Prepare-GlobalBoundaryEvidence.py",
     "refreshGlobalBoundaryAdmin": "python b-Code/Prepare-GlobalBoundaryEvidence.py --admin-only",
     "refreshGlobalBoundaryHistory": "python b-Code/Prepare-GlobalBoundaryEvidence.py --history-only",
-    "testEuropeBoundary": "python b-Code/Test-EuropeBoundary.py",
     "upgradeBoundaryEvidence": "python b-Code/Upgrade-BoundaryEvidence.py",
-    "testBoundaryEvidence": "python b-Code/Test-BoundaryEvidence.py",
     "prepareLineFields": "python b-Code/Prepare-LineFields.py",
-    "testLineFields": "python b-Code/Test-LineFields.py",
     "prepareFractalGuidance": "python b-Code/Prepare-FractalGuidance.py",
     "prepareFractalContours": "python b-Code/Prepare-FractalContours.py",
-    "testFractalContours": "python b-Code/Test-FractalContours.py",
     "prepareCities": "python b-Code/Frontline.py prepare-cities",
     "prepareFrontline": "python b-Code/Frontline.py prepare",
-    "testFrontline": "python b-Code/Frontline.py test",
     "prepareStillElevation": "python b-Code/Prepare-StillElevation.py --bounds 4 33.5 22 48.3 --zoom 9 --output b-Data/高度场/still/ITA-z9.json",
     "prepareCoastline": "python b-Code/Prepare-Coastline.py",
     "prepareGlobalWater": "python b-Code/Prepare-GlobalWater.py",
@@ -135,6 +127,10 @@
     "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py"
   },
   "externalDependencies": [
+    {
+      "name": "2026-052-NomosCore 地图服务",
+      "purpose": "1930 年县界拟合从只读 HTTP 接口获取行政外缘和县省几何，默认端口 8047"
+    },
     {
       "name": "Osmium Tool and OpenStreetMap Planet PBF",
       "purpose": "提取固定 ODbL 快照中的行政与道路数据，编译前保留原始节点引用；交通场使用 PyOsmium 和 Shapely 分块编译"

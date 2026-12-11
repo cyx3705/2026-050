@@ -74,7 +74,7 @@ def request(host, path):
 
 def read_country(host, iso):
     try:
-        raw, footprint_digest = request(host, f"/administrative-footprint/{iso}")
+        raw, footprint_digest = request(host, f"/_engine/regions/footprint/{iso}")
     except HTTPError as error:
         if error.code == 404:
             return iso, None, [], {}, "unavailable"
@@ -85,7 +85,12 @@ def read_country(host, iso):
     land = polygonal(sh.intersection(land, on_grid(county_fit_scope(iso)), grid_size=GRID))
     inputs = {"footprint": footprint_digest}
     for level in (2, 1):
-        raw, checksum = request(host, f"/region-polygons/{iso}/{level}")
+        try:
+            raw, checksum = request(host, f"/_engine/regions/polygons/{iso}/{level}")
+        except HTTPError as error:
+            if error.code == 404:
+                continue
+            raise
         inputs[f"ADM{level}"] = checksum
         units = []
         for feature in raw["features"]:

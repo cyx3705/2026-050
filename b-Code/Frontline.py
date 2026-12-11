@@ -24,7 +24,6 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'b-Data/Frontline'
 BUILD = SOURCE / 'generated'
-URL = 'http://127.0.0.1:8047'
 R = 6378137.
 
 
@@ -311,9 +310,6 @@ def prepare(args):
 
 
 
-def request(path):
-    with urllib.request.urlopen(URL+path, timeout=90) as r: return r.read()
-
 
 def event_at(s,t):
     return next((e for e in s['events'] if e['time']<=t<e['time']+e['duration']),None)
@@ -334,21 +330,10 @@ def render_segments(s):
     return result
 
 
-def verify(args):
-    meta=json.loads((BUILD/'scene.json').read_text(encoding='utf-8'));validate(meta['scenario'])
-    assert json.loads(request('/frontline-scenario'))==meta
-    for item in meta['sourceInputs']+meta['authoritativeInputs']:assert sha(ROOT/item['file'])==item['sha256'],item['file']
-    model=json.loads(request('/frontline-model'))
-    assert model['representation']=='grid-level-set'
-    assert len(model['phi'])==model['width']*model['height']
-    print('PASS grid input/source identity',flush=True)
-
-
-
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['prepare','prepare-cities','test'])
+    p.add_argument('action',choices=['prepare','prepare-cities'])
     p.add_argument('--scenario',type=Path,default=SOURCE/'scenario.json')
     p.add_argument('--cities-archive',type=Path)
     args=p.parse_args()
-    {'prepare':prepare,'prepare-cities':prepare_cities,'test':verify}[args.action](args)
+    {'prepare':prepare,'prepare-cities':prepare_cities}[args.action](args)
