@@ -15,7 +15,7 @@ from urllib3.util.retry import Retry
 
 from field_sources import ARCHIVE, DATA
 from us_census import build_us
-from demographic_display import ethnicity as build_display
+from demographic_display import ethnicity as build_display, group_color
 from height_field_install import install
 
 SOURCE = ARCHIVE / 'Ethnicity'
@@ -134,7 +134,7 @@ def settlements():
     return result
 
 
-# DATA-023. Context is for the independent viewer only. Neither these masks
+# DATA-023. Context supplies display colours and labels only. Neither these masks
 # nor their areas are valid inputs to national composition tables.
 def context_layers(regions):
     from collections import Counter
@@ -221,6 +221,7 @@ def build():
     for key in ('regions','context'):
         for i,r in enumerate(field[key]):
             r['paletteIndex']=i if key=='regions' else sum(a['kind']==r['kind'] for a in field[key][:i])
+            r['color'] = group_color(r)
         field[key]=[r for r in field[key] if r.get('iso')!='USA']
     root = DATA / '民族场'
     root.mkdir(exist_ok=True)

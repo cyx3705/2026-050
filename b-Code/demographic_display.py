@@ -60,12 +60,16 @@ for names, color in [(('Russians','russian'),'#aa9a69'), (('Flemings','vlaams'),
     GROUP_COLORS.update(dict.fromkeys(names,color))
 
 
+def group_color(group, index=0):
+    slot = group.get('paletteIndex', index)
+    if group.get('kind') == 'heg':
+        slot = int(group['id'][4:])
+    return GROUP_COLORS.get(group['name'], COLORS[slot % len(COLORS)])
+
+
 def draw_groups(atlas, groups):
     for i, group in enumerate(groups):
-        color = COLORS[group.get('paletteIndex',i) % len(COLORS)]
-        if group.get('kind') == 'heg':
-            color = COLORS[int(group['id'][4:]) % len(COLORS)]
-        color = GROUP_COLORS.get(group['name'], color)
+        color = group_color(group, i)
         for part in group['parts']:
             rings = [[(round((x+180)*W/360), round((90-y)*H/180)) for x,y in r] for r in part['rings']]
             xs, ys = zip(*rings[0])
