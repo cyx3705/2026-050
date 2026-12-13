@@ -25,7 +25,7 @@ def sha256_file(path):
 
 
 def read_native_countries(compute, data):
-    request = b'{"version":1,"id":1,"operation":"combat.countriesClientBin","params":{},"payloadBytes":0}'
+    request = b'{"version":1,"id":1,"operation":"region.world","params":{"format":"bin"},"payloadBytes":0}'
     # Thread scheduling can change the traversal order of undirected land edges.
     env = dict(os.environ, NOMOS_CPP_THREADS="1")
     result = subprocess.run([str(compute), str(data)], input=struct.pack("<I", len(request)) + request,
@@ -170,6 +170,52 @@ def publish_indexes(directory, staging, indexes):
             (staging / name).replace(directory / name)
 
 
+def territory_catalog():
+    text = Path(__file__).with_name('overseas.tsv').read_text(encoding='utf8')
+    catalog = {}
+    for line in text.splitlines():
+        if not line or line.startswith('#'):
+            continue
+        source, code, parent, west, south, east, north, name, *anchor = line.split()
+        if anchor and (len(anchor) != 2 or not (float(west) < float(anchor[0]) < float(east)
+                                                and float(south) < float(anchor[1]) < float(north))):
+            raise ValueError(line)
+        if not all(len(k) == 3 and k.isascii() and k.isalpha() and k.isupper() for k in (source, code, parent)):
+            raise ValueError(line)
+        if not (-180 <= float(west) < float(east) <= 180 and -90 <= float(south) < float(north) <= 90):
+            raise ValueError(line)
+        entry = dict(source=source, parent=parent, name=name)
+        previous = catalog.setdefault(code, entry)
+        if previous['name'] != name or previous['parent'] != parent:
+            raise ValueError('Inconsistent territory ' + code)
+    return text, catalog
+
+
+@contextmanager
+def installed_rules(directory):
+    # Native footprint, detail and atlas compilation must see the same rules.
+    text, catalog = territory_catalog()
+    rules = directory / 'overseas.tsv'
+    previous = rules.read_bytes() if rules.exists() else None
+    content = text.encode('utf8')
+    if previous == content:
+        yield catalog
+        return
+    with staging_directory(directory) as staging:
+        candidate = staging / rules.name
+        candidate.write_bytes(content)
+        candidate.replace(rules)
+        try:
+            yield catalog
+        except BaseException:
+            if previous is None:
+                rules.unlink()
+            else:
+                candidate.write_bytes(previous)
+                candidate.replace(rules)
+            raise
+
+
 def compile_timeline(data, compute, reference_only=False, modern_only=False):
     directory = data / "区域场"
     if not (directory / "region-field.json").is_file():
@@ -183,11 +229,30 @@ def compile_timeline(data, compute, reference_only=False, modern_only=False):
             publish_indexes(directory, staging, (("region-field.json", fields), ("region-perimeters.json", perimeters)))
         print(f"Published all administrative reference lines from {REFERENCE_FROM_YEAR}", flush=True)
         return
+    with installed_rules(directory) as catalog:
+        same_modern, history = publish_timeline(directory, data, compute, modern_only, fields, perimeters, catalog)
+    if modern_only:
+        return
+    fitted = history["source"].get(COUNTY_FIT)
+    if not fitted or not same_modern or fitted["referenceSha256"] != fields["segmentSha256"]:
+        build_county_fit(data, workers=3, force=not same_modern)
+
+
+def publish_timeline(directory, data, compute, modern_only, fields, perimeters, catalog):
     history = read_json(directory / "history-regions.json")
     history_binary = directory / history["binFile"]
     print("Reading native ADM0 snapshot", flush=True)
     payload = read_native_countries(compute, data)
     codes, aliases, countries = nmcc_records(payload)
+    names = {key: name for key, name, *_ in countries}
+    missing = catalog.keys() - codes.keys()
+    if missing:
+        raise ValueError(f'Missing overseas components, check NomosCore and region data: {sorted(missing)}')
+    for code, entry in catalog.items():
+        parent = codes.get(entry['parent'])
+        if not parent or codes[code] == parent or names[codes[code]] != entry['name']:
+            raise ValueError('Inconsistent territory metadata ' + code)
+    history['territories'] = catalog
     old_modern = history.get("modernSnapshot")
     same_modern = False
     if old_modern and old_modern["byteLength"] == len(payload):
@@ -216,17 +281,13 @@ def compile_timeline(data, compute, reference_only=False, modern_only=False):
         publish_indexes(directory, staging, (("region-perimeters.json", perimeters), ("region-field.json", fields),
                                               ("history-regions.json", history)))
     print(f"Published administrative references from {REFERENCE_FROM_YEAR} and {len(countries)} modern ADM0 records", flush=True)
-    if modern_only:
-        return
-    fitted = history["source"].get(COUNTY_FIT)
-    if not fitted or not same_modern or fitted["referenceSha256"] != fields["segmentSha256"]:
-        build_county_fit(data, workers=3, force=not same_modern)
+    return same_modern, history
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "b-Data")
-    parser.add_argument("--compute", type=Path, default=ROOT / "b-code-cpp内核/build/NomosCompute.exe")
+    parser.add_argument("--compute", type=Path, default=ROOT.parent / "2026-052-NomosCore/b-code-内核/build/NomosCompute.exe")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reference-only", action="store_true", help="Update the reference dates in the existing administrative line indexes")
     mode.add_argument("--modern-only", action="store_true", help="Refresh the 2000 snapshot and references without refitting previous years")

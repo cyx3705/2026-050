@@ -204,6 +204,8 @@ def prepare(source, destination):
             (package / catalog).write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n',
                                           encoding='utf8', newline='\n')
         copyfile(fields / 'coast-owners.bin', package / 'coast-owners.bin')
+        if (fields / 'overseas.tsv').is_file():
+            copyfile(fields / 'overseas.tsv', package / 'overseas.tsv')
         history = fields / 'history-regions.json'
         if history.is_file():
             index = read_json(history)

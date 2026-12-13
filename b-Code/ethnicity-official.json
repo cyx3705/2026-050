@@ -1,0 +1,33 @@
+{
+  "FRA": {
+    "basis": "undivided",
+    "year": 2020,
+    "source": "https://blog.insee.fr/statistique-publique-produit-des-statistiques-ethniques/",
+    "reason": "本表无法国全国分项。法国国家统计与经济研究所说明，2020 年人口普查不采集自报族群身份。全国合计仅指该普查口径，勿将国籍、出生地或专项调查当作民族比例。"
+  },
+  "KAZ": {
+    "basis": "government",
+    "year": 2025,
+    "source": "https://stat.gov.kz/en/industries/so-cialstatistics/demography/publications/337150/",
+    "reason": "联合国表最新年度分项未能核齐。哈萨克斯坦国家统计局 2025 年初全国人口及公布的前三个民族人数，其余按总人口扣除前三项合并。",
+    "total": 20283399,
+    "groups": [
+      {
+        "name": "哈萨克族",
+        "people": 14456709
+      },
+      {
+        "name": "俄罗斯族",
+        "people": 2963938
+      },
+      {
+        "name": "乌兹别克族",
+        "people": 678487
+      },
+      {
+        "name": "其他",
+        "people": 2184265
+      }
+    ]
+  }
+}

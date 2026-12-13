@@ -16,6 +16,7 @@ from rasterio.transform import from_bounds
 from scipy.sparse import csr_matrix
 
 from field_sources import ARCHIVE, DATA
+from demographic_display import population as build_display
 from height_field_install import install
 
 fields = runpy.run_path(str(Path(__file__).with_name('Build-GlobalFields.py')))
@@ -211,7 +212,8 @@ def build():
         meta.update(year=2025, width=W, height=H, tile=TILE, divisions=units, total=totals['output'], sourceTotal=totals['source'])
         fields['write_json'](folder/'field.json', meta)
         (DATA/FOLDER).mkdir(exist_ok=True)
-        install(stage, DATA, [Path(FOLDER)/name for name in ('tiles.bin', 'field.json')])
+        build_display(folder, folder / 'density.r8.gz')
+        install(stage, DATA, [Path(FOLDER)/name for name in ('tiles.bin', 'field.json', 'density.r8.gz')])
         print(f'Population totals: {totals}', flush=True)
 
 
