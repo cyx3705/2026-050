@@ -124,7 +124,10 @@
     "prepare1930CountyFit": "python -X utf8 b-Code/Prepare-1930CountyFit.py",
     "prepareHistoricalGlobalCounties": "python -X utf8 b-Code/historical_global_counties.py",
     "prepareHistoricalEuropeanCounties": "python -X utf8 b-Code/historical_europe_counties.py",
-    "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py"
+    "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py",
+    "buildNamedRivers": "python b-Code/Build-NamedRivers.py",
+    "importHydroRivers": "python b-Code/Import-HydroRivers.py",
+    "buildNamedRiverFlowCandidates": "python b-Code/Build-NamedRiverFlowCandidates.py"
   },
   "externalDependencies": [
     {
@@ -186,6 +189,14 @@
     {
       "name": "OpenHistoricalMap Holy Roman Empire snapshot 2026-12-04 & regional historical atlases",
       "purpose": "神圣罗马帝国、莱茵河中世纪疆界、19 世纪波兰王国与美国早期历史州/县边界专精数据源"
+    },
+    {
+      "name": "Natural Earth 1:10m rivers and lake centerlines",
+      "purpose": "全球具名河线及 Europe、North America、Australia supplements；Public Domain，排名匹配候选未被确证时流量保持 null"
+    },
+    {
+      "name": "HydroRIVERS v1.0",
+      "purpose": "HYRIV_ID、河段长度和长期平均流量；与具名河线通过保守沿线采样匹配候选，不确定时不赋名或流量"
     }
   ],
   "contextExclusions": [
