@@ -125,11 +125,21 @@
     "prepareHistoricalGlobalCounties": "python -X utf8 b-Code/historical_global_counties.py",
     "prepareHistoricalEuropeanCounties": "python -X utf8 b-Code/historical_europe_counties.py",
     "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py",
+    "buildUrbanCentres": "python -X utf8 b-Code/Build-UrbanCentres.py",
+    "buildPopulation": "python -X utf8 b-Code/Build-Population.py",
     "buildNamedRivers": "python b-Code/Build-NamedRivers.py",
     "importHydroRivers": "python b-Code/Import-HydroRivers.py",
     "buildNamedRiverFlowCandidates": "python b-Code/Build-NamedRiverFlowCandidates.py"
   },
   "externalDependencies": [
+    {
+      "name": "GHS-SMOD R2023A E2025 v2, Natural Earth Populated Places 5.1.2",
+      "purpose": "构建 2025 年连续城区格及地名索引，复用人口场、现有小城市点和人口场构建环境"
+    },
+    {
+      "name": "rasterio 1.5.2, GHS-POP R2023A E2025, Natural Earth Admin 1 5.1.1",
+      "purpose": "分窗读取 JRC 人口估算 BigTIFF，构建保总量人口场和同网格一级行政区索引"
+    },
     {
       "name": "2026-052-NomosCore 地图服务",
       "purpose": "1930 年县界拟合从只读 HTTP 接口获取行政外缘和县省几何，默认端口 8047"
