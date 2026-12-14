@@ -35,6 +35,7 @@
       "b-Data/景观场",
       "b-Data/经济场",
       "b-Data/城市场",
+      "b-Data/人口场",
       "b-Data/区域场",
       "b-Data/水系场",
       "b-Data/交通场"
@@ -129,6 +130,9 @@
     "buildDemographicDisplay": "python -X utf8 b-Code/demographic_display.py",
     "buildEthnicity": "python -X utf8 b-Code/Build-Ethnicity.py",
     "buildPopulation": "python -X utf8 b-Code/Build-Population.py",
+    "fetchPopulationDetail": "python -X utf8 b-Code/Fetch-PopulationDetail.py <staging-directory>",
+    "buildPopulationDetail": "python -X utf8 b-Code/Build-PopulationDetail.py --from-dir <staging-directory>",
+    "testPopulationDetail": "python -X utf8 b-Code/Test-PopulationDetail.py",
     "buildNamedRivers": "python b-Code/Build-NamedRivers.py",
     "importHydroRivers": "python b-Code/Import-HydroRivers.py",
     "buildNamedRiverFlowCandidates": "python b-Code/Build-NamedRiverFlowCandidates.py"
@@ -143,8 +147,8 @@
       "purpose": "构建 2025 年连续城区格及地名索引，复用人口场、现有小城市点和人口场构建环境"
     },
     {
-      "name": "rasterio 1.5.2, GHS-POP R2023A E2025, Natural Earth Admin 1 5.1.1",
-      "purpose": "分窗读取 JRC 人口估算 BigTIFF，构建保总量人口场和同网格一级行政区索引"
+      "name": "rasterio 1.5.2, requests, GHS-POP R2023A E2025 (30ss, 3ss), Natural Earth Admin 1 5.1.1",
+      "purpose": "分窗读取 JRC 人口估算 BigTIFF，构建保总量人口场和同网格一级行政区索引，DATA-025 提供原生 3 角秒全球人口分块及密度级别"
     },
     {
       "name": "2026-052-NomosCore 地图服务与 NomosCompute",
