@@ -1,5 +1,6 @@
-"""DATA-038. Build historical events and the independent DATA-034 parcel catalogue."""
+"""DATA-046. Build shared historical events and the independent DATA-034 parcel catalogue."""
 import argparse
+import hashlib
 from datetime import date, timedelta
 import json
 from pathlib import Path
@@ -23,133 +24,13 @@ FIELD = DATA / "事件场/historical-events.json"
 PARCEL_FIELD = DATA / "区域场/westward-parcels.json"
 ATLAS = DATA / "区域场/north-america-history.json"
 PREFIX = "westward-"
-# Coordinates indicate a handover site or the affected North American region.
-# Duration is a display interval in calendar days only.
-TERRITORY = [
-    ("st-croix", "1798-10-25", [-67.781, 45.946], 180, "英美确认圣克罗伊河源头",
-     "英美委员依据《杰伊条约》确认了圣克罗伊河及其源头。从这里向正北划线，应该在哪一列高地转向西南，两国仍各执一词。两条主张线之间的森林和河谷成为争夺焦点。",
-     "https://www.internationalboundarycommission.org/uploads/sectional-reports/Source%20St%20Croix%20River%20to%20Atlantic%20Ocean%201934.pdf#page=25"),
-    ("oregon-london", "1824-06-29", [-117.98, 48.98], 180, "英美在伦敦商议俄勒冈边界",
-     "美国代表拉什在这轮谈判中主张，美国领土从北纬42度至少延伸到51度。英方提出从北纬49度转沿哥伦比亚河水系入海，拉什愿以49度线折中，双方未能达成协议。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d123"),
-    ("oregon-renewal", "1827-08-06", [-123.82, 46.19], 180, "英美续订俄勒冈开放协定",
-     "英美在伦敦签约，无限期延续俄勒冈地区向两国居民开放的安排。自次年十月二十日以后，任何一方都可提前十二个月通知对方终止协定。两国仍保留各自的领土主张。",
-     "https://www.presidency.ucsb.edu/documents/first-annual-message-6"),
-    ("aroostook", "1839-02-27", [-67.95, 46.77], 180, "阿鲁斯图克争端引发对峙",
-     "缅因州派人前往阿鲁斯图克河谷制止伐木，州土地官员遭英属新不伦瑞克方面扣押。缅因动员民兵后，英美代表在华盛顿签署备忘录，寻求撤兵并暂缓行使排他管辖权。",
-     "https://www.presidency.ucsb.edu/documents/special-message-3312"),
-    ("oregon-basin", "1844-09-20", [-119.27, 46.26], 180, "美国主张哥伦比亚河流域",
-     "美国国务卿卡尔霍恩向英国代表申明，美国对哥伦比亚河整个流域享有权利。他又援引西班牙转让的权利，提出对流域以外地区的要求。英国坚持两国有共同占用的权利。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d123"),
-    ("oregon-polk", "1845-03-04", [-122.61, 45.66], 180, "波尔克宣示俄勒冈主权",
-     "波尔克总统在就职演说中宣称美国对俄勒冈地区拥有明确的权利。当地仍按英美协定向两国居民开放。英国哈得孙湾公司经营温哥华堡，威拉米特河谷的移民也建立了临时政府。",
-     "https://www.presidency.ucsb.edu/documents/inaugural-address-30"),
-    ("oregon-offer", "1845-07-12", [-122.67, 49], 180, "美国再提北纬49度方案",
-     "美国国务卿布坎南向英方提议，从落基山沿北纬49度直达太平洋，并向英国开放温哥华岛在这条纬线以南的港口。英方拒绝了这项方案，双方仍未划定国界。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d35"),
-    ("oregon-withdrawal", "1845-08-30", [-123.09, 48.88], 180, "美方撤回俄勒冈妥协方案",
-     "布坎南正式撤回七月提出的划界方案。他在照会中重申，美国对北纬42度至54度40分之间的整个俄勒冈地区拥有权利。两国居民仍然可以按原有协定在当地活动。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d123"),
-    ("san-juan-channels", "1857-10-28", [-122.75, 48.57], 180, "英美各执一条海峡界线",
-     "英国勘界委员普雷沃斯提出，边界应通过圣胡安群岛以东的罗萨里奥海峡。美国主张走群岛以西的哈罗海峡。两条水道都通向南方，选哪一条决定了其间各岛的归属。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d115"),
-    ("pig-war", "1859-06-15", [-123.022, 48.461], 180, "圣胡安岛爆发猪战争危机",
-     "美国移民卡特勒打死了一头闯进菜园的猪。猪属于英国哈得孙湾公司，英方威胁逮捕卡特勒。岛上的美国移民求援，围绕谁能在岛上执法的纠纷很快引来两国军队。",
-     "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm"),
-    ("san-juan-camps", "1860-03-23", [-123.151, 48.584], 180, "英美在圣胡安岛分驻两营",
-     "英国皇家海军陆战队在圣胡安岛西北部登陆，美军已驻扎在岛的南端。双方同意在水道边界确定之前共同驻守这座岛。两处营地分居岛的两端，岛上没有划出国界。",
-     "https://www.nps.gov/places/english-camp.htm"),
-    ("washington-arbitration", "1871-05-08", [-123.15, 48.65], 180, "英美同意交付德皇仲裁",
-     "英美签订《华盛顿条约》。第三十四条请德国皇帝在哈罗海峡与罗萨里奥海峡之间作出选择，判定哪条水道更符合1846年《俄勒冈条约》的原意。双方同意接受最终裁决。",
-     "https://history.state.gov/historicaldocuments/frus1872p2v5/d138"),
-    ("lynn-canal", "1899-10-20", [-135.2392, 59.6969], 180, "英美约定林恩湾临时边界",
-     "英美就阿拉斯加与加拿大之间的林恩湾北端争界交换照会，约定在两条淘金通道上以奇尔库特山口和怀特山口的顶端为临时分界。双方还在道尔顿小道一带另定临时管辖线。",
-     "https://history.state.gov/historicaldocuments/frus1899/d297"),
-    ("adams-onis-signing", "1819-02-22", [-77.04,38.9], 450, "美西签署《亚当斯—奥尼斯条约》",
-     "两国在华盛顿约定，西班牙把佛罗里达让给美国。双方还划定了从萨宾河延伸至太平洋的边界。条约仍待批准。",
-     "https://tile.loc.gov/storage-services/service/ll/lltreaties/lltreaties-ustbv011/lltreaties-ustbv011.pdf#page=553"),
-    ("guadalupe-hidalgo", "1848-02-02", [-99.12,19.48], 112, "美墨签署和平条约",
-     "两国在瓜达卢佩·伊达尔戈签约，约定结束美墨战争。墨西哥放弃对得克萨斯的主张，承认格兰德河为边界。",
-     "https://www.archives.gov/milestone-documents/treaty-of-guadalupe-hidalgo"),
-    ("gadsden-signing", "1853-12-30", [-99.13,19.43], 177, "美墨签订加兹登购地条约",
-     "美国为修建南线铁路寻求通道。两国签下初约后，美国参议院缩小了购地范围，并降低了购买金额。",
-     "https://history.state.gov/milestones/1830-1860/gadsden-purchase"),
-    ("oklahoma-organic-act", "1890-05-02", [-97.42,35.88], 240, "美国设立俄克拉何马领地",
-     "国会通过组织法，在原印第安领地的西部设立领地政府。多处原住民族保留地也被划入新领地。",
-     "https://www.okhistory.org/publications/enc/entry?entry=OR004"),
-    ("cherokee-outlet", "1893-08-19", [-97.88,36.43], 200, "克利夫兰公布切罗基出口地开放令",
-     "美国总统宣布将在九月开放切罗基出口地供移民登记定居。公告划定开放范围，也规定了申请土地的条件。",
-     "https://www.govinfo.gov/content/pkg/STATUTE-28/pdf/STATUTE-28-Pg1222.pdf"),
-    ("paris-west", "1783-09-03", [-90.2,38.62], 500, "《巴黎条约》划定美国西界",
-     "英美约定美国西界大体沿密西西比河。此处标出受条约影响的河段，英军撤离各据点及原住民族土地交涉另有进程。",
-     "https://www.archives.gov/milestone-documents/treaty-of-paris"),
-    ("vermont", "1791-03-04", [-72.58,44.22], 450, "佛蒙特加入美国",
-     "佛蒙特共和国作为第十四州加入联邦。",
-     "https://www.senate.gov/states/VT/timeline.shtml"),
-    ("natchez", "1798-03-30", [-91.4,31.56], 440, "西班牙撤出纳奇兹",
-     "西班牙撤离纳奇兹，美方接管当地据点。1795 年条约划界与当地交接相隔数年。",
-     "https://irma.nps.gov/DataStore/FileSource/Get/2203146?filename=AnnBehaAssoc._1997_NatchezNationalHistoricalParkNatchezMississippiHistoricResourceStudy.pdf#page=33"),
-    ("louisiana-purchase", "1803-04-30", [-94.3,40.3], 690, "美国向法国购买路易斯安那",
-     "美法购地条约署期为 4 月 30 日。图标位于购地范围内，南北两部分稍后分别交接。",
-     "https://www.archives.gov/milestone-documents/louisiana-purchase-treaty"),
-    ("lower-louisiana", "1803-12-20", [-90.064,29.958], 435, "美国接收下路易斯安那",
-     "法国在新奥尔良向美国移交下路易斯安那。",
-     "https://www.nps.gov/articles/000/louisiana-territory-officially-transferred.htm"),
-    ("upper-louisiana", "1804-03-10", [-90.186,38.626], 480, "美国接收上路易斯安那",
-     "圣路易斯先由西班牙交给法国，次日法方向美国移交上路易斯安那。",
-     "https://www.nps.gov/articles/u-s-takes-possession-of-louisiana.htm"),
-    ("baton-rouge", "1810-12-10", [-91.19,30.45], 480, "美国接管巴吞鲁日",
-     "美方接管西佛罗里达共和国的巴吞鲁日。西班牙此时仍控制莫比尔和彭萨科拉。",
-     "https://www.westfelicianamuseum.org/westflorida"),
-    ("mobile", "1813-04-15", [-88.04,30.69], 480, "美国接管莫比尔",
-     "西班牙驻军交出莫比尔，美方接管西佛罗里达的莫比尔地区。",
-     "https://tile.loc.gov/storage-services/public/gdcmassbookdig/westfloridaitsre00cham/westfloridaitsre00cham_bw.pdf#page=62"),
-    ("red-river", "1818-10-20", [-97.24,48.86], 680, "英美沿北纬49度划界",
-     "英美签订协定，以北纬49度划定伍兹湖以西至落基山脉一段的边界。西北海岸另行约定共同使用。",
-     "https://avalon.law.yale.edu/19th_century/conv1818.asp"),
-    ("adams-onis", "1821-02-22", [-93.67,31.42], 496, "美西边界条约生效",
-     "美西交换《亚当斯—奥尼斯条约》批准书，确定路易斯安那购地的西界等边界，佛罗里达于当年7月分区交接。",
-     "https://tile.loc.gov/storage-services/service/ll/llscd/llsp005/llsp005.pdf#page=137"),
-    ("east-florida", "1821-07-10", [-81.31,29.89], 500, "美国接收东佛罗里达",
-     "西班牙在圣奥古斯丁向美国交接东佛罗里达。",
-     "https://staughs.com/act-of-transfer-to-east-florida-july-10-1821/"),
-    ("west-florida", "1821-07-17", [-87.215,30.41], 500, "西班牙移交彭萨科拉",
-     "美方在彭萨科拉接收西班牙尚辖的西佛罗里达地区。",
-     "https://npgallery.nps.gov/GetAsset/25abcc48-adda-4c81-afc7-eb2b1a2bc880/#page=3"),
-    ("maine", "1842-08-09", [-68.69,46.77], 540, "英美划定缅因东北界",
-     "《韦伯斯特—阿什伯顿条约》划分缅因与新不伦瑞克之间的争议土地。",
-     "https://history.state.gov/milestones/1830-1860/webster-treaty"),
-    ("texas", "1845-12-29", [-97.74,30.27], 650, "美国兼并得克萨斯",
-     "得克萨斯共和国以州的身份加入美国。共和国声索的西南边界仍有争议。",
-     "https://www.tsl.texas.gov/ref/abouttx/annexation/timeline.html"),
-    ("oregon", "1846-06-15", [-122.3,47.64], 680, "英美签订《俄勒冈条约》",
-     "双方约定从落基山脉向西大体沿北纬49度划界，再经海峡通向太平洋。温哥华岛仍归英方。",
-     "https://tile.loc.gov/storage-services/service/ll/lltreaties/lltreaties-ustbv012/lltreaties-ustbv012.pdf#page=107"),
-    ("mexican-cession", "1848-05-30", [-119.5,36.6], 720, "墨西哥向美国割让加州等地",
-     "2 月 2 日签署的《瓜达卢佩·伊达尔戈条约》在克雷塔罗交换批准书。图标标在割让范围内的上加利福尼亚。",
-     "https://www.archives.gov/milestone-documents/treaty-of-guadalupe-hidalgo"),
-    ("gadsden", "1854-06-30", [-110.98,31.94], 720, "加兹登购地生效",
-     "美墨交换修订后的条约批准书，美国购得今亚利桑那州南部和新墨西哥州西南部的土地。",
-     "https://www.govinfo.gov/content/pkg/STATUTE-18/pdf/STATUTE-18-PgT503.pdf#page=1"),
-    ("alaska-sale", "1867-03-30", [-151.4,64.9], 200, "美俄签订阿拉斯加购地条约",
-     "美俄在华盛顿签约，约定以720万美元转让俄属北美。图标标在购地范围内。",
-     "https://history.state.gov/milestones/1866-1898/alaska-purchase"),
-    ("alaska-transfer", "1867-10-18", [-135.34,57.05], 720, "美国正式接收阿拉斯加",
-     "俄美两国在锡特卡举行交接仪式，俄属北美正式移交美国。",
-     "https://home.nps.gov/places/american-flag-raising-site.htm"),
-    ("san-juan", "1872-10-21", [-123.05,48.54], 550, "圣胡安群岛裁归美国",
-     "英美将海峡边界争议交付仲裁。裁决采用哈罗海峡一线，圣胡安群岛归美。",
-     "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm"),
-    ("puerto-rico-occupation", "1898-10-18", [-66.116,18.466], 175, "美军接管波多黎各",
-     "西班牙撤出波多黎各，美军在圣胡安接管。美西领土转让条约尚未生效。",
-     "https://tile.loc.gov/storage-services/service/ll/usrep/usrep182/usrep182001/usrep182001.pdf#page=2"),
-    ("puerto-rico-cession", "1899-04-11", [-66.49,18.24], 600, "西班牙将波多黎各割让美国",
-     "美西交换1898年《巴黎条约》批准书，西班牙将波多黎各割让给美国。",
-     "https://tile.loc.gov/storage-services/service/ll/lltreaties/lltreaties-ustbv011/lltreaties-ustbv011.pdf#page=633"),
-]
+# DATA-046. This is the sole editable event copy. The independent land
+# catalogue below describes specific tracts, including their areas.
+EVENTS = Path(__file__).with_name("historical-westward-events.json")
+SERIES = "us-westward"
+# Exact 79 reviewed pre-migration records, excluding unrelated map events.
+PREVIOUS_DIGEST = "b3dc58dc6ab2dac4680aae712e983075680ee2b2cc06c07fc43e5bc3773a4a8e"
 
-# Select one representative parcel for each instrument. For approvals use the
-# atlas's documented point. A shared date alone is not a grouping rule.
 LAND = [
     ("R1", "1784-10-22", "美方与六族代表签订斯坦威克斯堡条约",
      "条约要求六族放弃规定界线以西的土地要求，签约代表的授权与条款受到质疑。",
@@ -235,23 +116,9 @@ LAND = [
     ("R717", "1892-07-01", "国会立法收回科尔维尔保留地北部",
      "法案涉及华盛顿州科尔维尔保留地北半部，对拨地与后续开放另作规定。",
      "https://www.govinfo.gov/content/pkg/STATUTE-27/pdf/STATUTE-27-Pg62.pdf#page=1"),
-    ("ratification-b0743a68c4b4", "1896-06-10", "国会批准黑脚族割地协议",
-     "黑脚族代表于1895年签约。此处标示协议涉及的地区，测界与开放土地另有程序。",
-     ""),
-    ("ratification-ec4db229cb42", "1896-06-10", "国会批准贝尔克纳普堡割地协议",
-     "协议涉及小落基山脉一带，国会批准日期与实际测量、开放日期有别。",
-     ""),
-    ("ratification-c85f33c87be8", "1897-06-07", "国会有条件批准温泉购地协议",
-     "东肖松尼与北阿拉帕霍的协议经修订后获国会批准，仍须部族接受修订条件。接受日期待核。",
-     ""),
-    ("ratification-193179724ad4", "1900-06-06", "国会批准霍尔堡割地协议",
-     "美国国会批准涉及肖松尼与班诺克的1898年协议，标点对应霍尔堡一带。",
-     ""),
 ]
 
-# DATA-038: keep a small set of well-documented Indigenous land events in the
-# global timeline. The full 420 parcel explanations remain searchable in the
-# dedicated parcel index.
+# Existing event IDs for the representative parcels of the featured treaties.
 FEATURED = {
     "R1": "westward-treaty-fort-stanwix",
     "R7": "westward-treaty-new-york",
@@ -281,94 +148,12 @@ APPROVAL_IDS = {
     "ratification-c85f33c87be8": "westward-act-wind-river-cession-approval",
     "ratification-193179724ad4": "westward-act-fort-hall-cession-approval",
 }
-EVENT_COPY = {
-    "westward-treaty-fort-stanwix": ("《斯坦威克斯堡条约》", "六族代表同美国签约，放弃条约划界线以西的土地权利主张。签约代表的授权受到质疑，边境冲突并未止息。"),
-    "westward-treaty-new-york": ("《纽约条约》", "美国与穆斯科吉代表重划佐治亚西部边界，奥科尼河以东土地转归美国，双方此后仍持续争执边界。"),
-    "westward-treaty-greenville": ("签订《格林维尔条约》", "怀恩多特、肖尼等族与美国议和，西北印第安战争结束。美方取得界线东南的大片土地和沿途多处据点。"),
-    "westward-treaty-st-louis": ("《圣路易斯条约》", "索克与福克斯代表签约让出密西西比河以东大片土地。签约权限受到质疑，土地争端成为后来黑鹰战争的起因之一。"),
-    "westward-treaty-fort-clark": ("克拉克堡奥塞奇割地条约", "奥塞奇代表向美国让出密苏里与阿肯色部分土地，联邦借此扩大密西西比河以西的管辖范围。"),
-    "westward-treaty-fort-jackson": ("《杰克逊堡条约》", "战败后的穆斯科吉被迫割让大批土地，连曾与美军结盟者的家园也被纳入，佐治亚与阿拉巴马扩张加速。"),
-    "westward-treaty-chickasaw-cession": ("奇克索割让田纳西河以西土地", "奇克索依约让出田纳西河与密西西比河之间土地，美国由此连通南部边境并推进向西移民。"),
-    "westward-treaty-moultrie-creek": ("《穆尔特里溪条约》", "条约迫使佛罗里达原住民族放弃半岛大部土地并迁入内陆保留地，殖民者与种植园向佛州推进。"),
-    "westward-treaty-dancing-rabbit-creek": ("《舞兔溪条约》", "乔克托被迫割让密西西比河以东故土并迁往印第安领地，成为美国强制迁移政策的重要先例。"),
-    "westward-treaty-new-echota": ("《新埃科塔条约》", "少数未获切罗基民族政府授权的代表签约。美国据此主张取得东部土地，并为1838年强制迁徙提供依据。"),
-    "westward-treaty-washington-1836": ("《华盛顿条约》重划奥达瓦与奥吉布瓦土地", "奥达瓦与奥吉布瓦让出密歇根大片土地，同时保留若干居住地与使用权，密歇根定居区随之扩展。"),
-    "westward-treaty-la-pointe-1842": ("《拉普安特条约》割让苏必利尔湖南岸", "奥吉布瓦让出苏必利尔湖南岸矿林地，同时保留狩猎等权利。条约引发后续资源开发与权利争端。"),
-    "westward-treaty-sauk-fox-iowa": ("索克与福克斯割让艾奥瓦土地", "两族约定分期迁离并让出艾奥瓦土地，为联邦将密西西比河西岸土地开放给移民铺路。"),
-    "westward-treaty-traverse-des-sioux": ("《特拉弗斯德苏条约》", "西塞顿与瓦佩顿达科他代表让出明尼苏达大片土地。条约安排的款项与保留地制度造成长期冲突。"),
-    "westward-treaty-la-pointe-1854": ("《拉普安特条约》重划奥吉布瓦保留地", "奥吉布瓦让出苏必利尔湖西北大片土地并保留多处保留地，矿业与移民定居由此向内陆扩张。"),
-    "westward-treaty-yakama": ("《雅卡马条约》", "雅卡马等族让出华盛顿东部大片土地，保留地之外仍保有部分捕鱼等权利，后续冲突持续多年。"),
-    "westward-treaty-pawnee": ("《泰布尔溪条约》", "波尼让出内布拉斯加大部并迁入较小保留地，定居移民与铁路建设进一步挤压其生计空间。"),
-    "westward-treaty-nez-perce-1863": ("《内兹珀斯条约》缩小保留地", "部分内兹珀斯代表签署新约，大幅缩小联邦承认的保留地。拒绝签约的群体保留原乡并持续抵抗。"),
-    "westward-act-black-hills": ("1877年法令强占黑山", "国会以法令单方面取得黑山等地，绕过条约要求的部族同意。最高法院后来确认其构成征收。"),
-    "westward-treaty-medicine-lodge": ("《梅迪辛洛奇条约》", "基奥瓦、科曼奇等族被要求迁入新保留地并放弃区外居住权，条约仍保留有条件的狩猎权。"),
-    "westward-act-great-sioux-reservation": ("1889年法案拆分大苏族保留地", "国会将大苏族保留地拆分为数块，并以签署同意作为其余土地让出的条件。后续开放土地引发持续争议。"),
-    "westward-act-blackfeet-cession-approval": ("国会批准黑脚族割地协议", "黑脚族代表于1895年签约，国会批准协议。实际测界与土地开放另有程序，不能视作同日完成移交。"),
-    "westward-act-fort-belknap-cession-approval": ("国会批准贝尔克纳普堡割地协议", "国会批准涉及小落基山脉一带的协议。测量与开放土地另有程序，批准日不等于迁离或交地日。"),
-    "westward-act-wind-river-cession-approval": ("国会有条件批准温泉购地协议", "东肖松尼与北阿拉帕霍协议经修订后获批，部族接受条件与后续交地仍须另行完成。"),
-    "westward-act-fort-hall-cession-approval": ("国会批准霍尔堡割地协议", "国会批准肖松尼与班诺克的协议，涉及霍尔堡周边土地。批准日与测界、开放日期不同。"),
-}
-EVENT_COPY.update({
-    "westward-vermont": ("佛蒙特加入美国", "佛蒙特共和国经谈判解决与纽约州的边界争端后加入联邦，成为第十四州并扩大美国东北部疆域。"),
-    "westward-natchez": ("美国接管纳奇兹", "西班牙撤离纳奇兹后，美方接收密西西比河沿岸据点。交接落实了此前美西划界安排。"),
-    "westward-louisiana-purchase": ("美国签约购买路易斯安那", "美法签约转让密西西比河以西的路易斯安那，购地使美国疆域近乎倍增，具体边界仍待协商。"),
-    "westward-lower-louisiana": ("美国接收下路易斯安那", "法国在新奥尔良正式移交下路易斯安那，美国取得密西西比河口与重要港口，购地开始实际交接。"),
-    "westward-upper-louisiana": ("美国接收上路易斯安那", "圣路易斯先由西班牙交法国，再由法国移交美国。密西西比河上游据点纳入美国管辖。"),
-    "westward-baton-rouge": ("美国接管巴吞鲁日", "美国以路易斯安那购地为依据接管巴吞鲁日。西班牙仍控制莫比尔与彭萨科拉，西佛罗里达归属未定。"),
-    "westward-mobile": ("美国接管莫比尔", "西班牙驻军交出莫比尔，美方控制墨西哥湾沿岸港口，西佛罗里达其余地区仍待解决。"),
-    "westward-red-river": ("英美签约划定北纬49度边界", "英美约定北纬49度界线延伸至落基山脉，并暂定西北海岸共同使用，减少了边境冲突风险。"),
-    "westward-adams-onis": ("《亚当斯—奥尼斯条约》生效", "美西交换批准书并确定路易斯安那西界与佛罗里达归属，为美国南部和西部疆界提供条约依据。"),
-    "westward-east-florida": ("美国接收东佛罗里达", "西班牙在圣奥古斯丁向美国交接东佛罗里达，完成条约规定的领土移交。"),
-    "westward-west-florida": ("美国接收彭萨科拉", "美国在彭萨科拉接收西班牙仍控制的西佛罗里达地区，落实沿墨西哥湾的边界安排。"),
-    "westward-maine": ("英美划定缅因东北界", "《韦伯斯特—阿什伯顿条约》解决缅因与新不伦瑞克长期争界，划定边界并降低美英冲突风险。"),
-    "westward-texas": ("得克萨斯加入美国", "得克萨斯共和国以州身份加入联邦。其声索的格兰德河边界仍与墨西哥相争，随后引发战争。"),
-    "westward-oregon": ("英美签订《俄勒冈条约》", "英美以北纬49度大体划分俄勒冈地区，温哥华岛留归英国，避免双方继续争夺太平洋西北地区。"),
-    "westward-mexican-cession": ("《瓜达卢佩·伊达尔戈条约》生效", "墨西哥割让加利福尼亚与新墨西哥等地，美国取得太平洋西岸，边界南移并引发大规模迁徙。"),
-    "westward-gadsden": ("加兹登购地生效", "美墨批准书交换后，美国取得今亚利桑那南部与新墨西哥西南部，确立南方铁路走廊边界。"),
-    "westward-alaska-sale": ("美俄签署阿拉斯加购地条约", "美俄约定以720万美元转让俄属北美，美国取得北太平洋战略据点与广阔资源区。"),
-    "westward-alaska-transfer": ("美国正式接收阿拉斯加", "俄美在锡特卡举行交接，俄属北美正式移交美国，阿拉斯加由军事接管进入美国治理。"),
-    "westward-san-juan": ("圣胡安群岛裁归美国", "仲裁采用哈罗海峡作为英美边界，圣胡安群岛归美国，结束了两国的猪战争争端。"),
-    "westward-puerto-rico-occupation": ("美军接管波多黎各", "西班牙撤军后美军进入圣胡安。此时巴黎条约尚未生效，岛屿仍处于军事占领阶段。"),
-    "westward-puerto-rico-cession": ("西班牙割让波多黎各", "美西交换《巴黎条约》批准书，波多黎各正式转归美国，西班牙在加勒比的殖民统治结束。"),
-})
-
-
-
-# Keep the exact prior generated wording for safe migrations only.
-FRONTIER_COPY = {
-    "westward-red-river": ("英美划定伍兹湖以西边界", "两国约定从伍兹湖最西北端向南接上北纬49度线，再沿纬线向西划到落基山。山脉以西的西北海岸向两国船只和居民开放十年，双方保留各自的领土主张。"),
-    "westward-maine": ("英美划分缅因北部争议地", "英美签订《韦伯斯特—阿什伯顿条约》。缅因与英属新不伦瑞克之间的争议土地中，美国分得7015平方英里，英国分得5012平方英里。双方还议定了五大湖至伍兹湖一带的未决界段。"),
-    "westward-oregon": ("英美签订《俄勒冈条约》", "条约将北纬49度边界从落基山向西延至大陆与温哥华岛之间的水道，再折向南，经胡安·德富卡海峡入海。温哥华岛全归英国，条文却没有指明应从圣胡安群岛哪一侧通过。"),
-    "westward-san-juan": ("圣胡安群岛裁归美国", "德国皇帝威廉一世依据《华盛顿条约》作出裁决，认定美国主张的哈罗海峡界线更符合《俄勒冈条约》的原意。圣胡安群岛归美国，英军到十一月二十五日才撤离。"),
-}
 
 
 def event(key, day, location, days, title, description, source):
     start = date.fromisoformat(day)
     return dict(id=PREFIX+key, date=day, title=title, description=description,
                 coordinates=location, source=source, until=(start+timedelta(days=days)).isoformat())
-
-
-def legacy():
-    features = {f["id"]: f for f in json.loads(ATLAS.read_bytes())["features"]}
-    for key, day, location, days, title, description, source in TERRITORY:
-        if key == "paris-west":
-            continue
-        yield event(key, day, location, days, title, description, source)
-    for key, day, title, description, source in LAND:
-        row = features[key]
-        if row["kind"] == "ratification":
-            assert day == row["start"] and row["geometry"]["type"] == "Point"
-            coords = row["geometry"]["coordinates"]
-            source = row["source"]
-        else:
-            assert row["kind"] == "us"
-            assert any(e["date"] == day and e["kind"] in ("cession", "taking") for e in row["events"]), key
-            land = shape(row["geometry"])
-            point = land.representative_point()
-            coords = [round(point.x, 6), round(point.y, 6)]
-            assert land.contains(Point(*coords)), key
-        yield event("land-"+key.lower(), day, coords, 440, title, description, source)
 
 
 def parcel_records():
@@ -462,78 +247,101 @@ def parcel_records():
             yield key, old_item
 
 
-# DATA-044. The city field owns the starts and the town anchors. Do not
-# generate an extra move on a change of government in the same building.
-SEAT_COPY = {
-    "1775-05-10": ("philadelphia-1775", "第二届大陆会议在费城开幕",
-        "列克星敦与康科德交火后，各殖民地代表在宾夕法尼亚州议会大厦集会，商议如何共同应对战事。此时北美殖民地尚未宣布独立，费城成为大陆会议的驻地。"),
-    "1776-12-20": ("baltimore", "大陆会议迁往巴尔的摩",
-        "英军逼近费城，大陆会议决定南撤，以免代表落入英军之手。十二月二十日，代表们在马里兰的巴尔的摩重新集会，借用亨利·菲特的三层砖房议事。"),
-    "1777-03-04": ("philadelphia-1777", "大陆会议从巴尔的摩返回费城",
-        "在巴尔的摩度过两个多月后，大陆会议把会址迁回费城的宾夕法尼亚州议会大厦。原定三月四日复会，各地代表陆续抵达，直到三月十二日才凑齐法定人数。"),
-    "1777-09-27": ("lancaster", "大陆会议在兰开斯特开会一天",
-        "英军逼近费城时，代表们绕道撤往兰开斯特。九月二十七日，大陆会议在县法院开会，当天只讨论了军务。散会前，代表们决定渡过萨斯奎哈纳河，改到约克集会。"),
-    "1777-09-30": ("york", "大陆会议迁往约克",
-        "代表们渡过萨斯奎哈纳河，在约克县法院恢复议事。河流将新会址与英军隔开。约一个半月后，大陆会议在这里通过《邦联条例》，交由各州审议批准。"),
-    "1778-07-02": ("philadelphia-1778", "英军撤离后大陆会议重返费城",
-        "英军结束对费城近十个月的占领，大陆会议也离开约克，于七月二日回到原来的州议会大厦。一个多月后，法国首位驻美外交代表在这里向大陆会议递交国书。"),
-    "1783-06-30": ("princeton", "邦联国会迁往普林斯顿",
-        "宾夕法尼亚士兵为追讨欠饷，来到费城州议会大厦外抗议。国会认为州政府未能保护代表，决定离开费城。六月三十日，代表们在普林斯顿的拿骚厅重新集会。"),
-    "1783-11-26": ("annapolis", "邦联国会迁往安纳波利斯",
-        "邦联国会选定马里兰州议会大厦为新会址，原定十一月二十六日开会，直到十二月十三日才有足够代表议事。随后，华盛顿在这里向国会辞去大陆军总司令职务。"),
-    "1784-11-01": ("trenton", "邦联国会迁往特伦顿",
-        "离开安纳波利斯后，邦联国会在新泽西州的特伦顿召开新一届会议。代表们借用市中心的法国纹章酒馆议事。这次会期不到两个月，十二月二十四日便告结束。"),
-    "1785-01-11": ("new-york", "邦联国会迁至纽约",
-        "告别特伦顿的临时会址后，邦联国会在纽约市政厅开始新会期。此后数年国会一直留在纽约。新宪法施行后，第一届联邦国会也在这座改称联邦厅的建筑里开会。"),
-    "1790-12-06": ("philadelphia-1790", "联邦首都从纽约迁回费城",
-        "国会选定波托马克河沿岸作为永久首都所在地，新都建设期间由费城临时承担首都职能。十二月六日，联邦国会在由县法院改建的国会厅开会，开启在费城的十年。"),
-    "1800-11-17": ("washington", "联邦国会迁入华盛顿",
-        "费城担任临时首都的十年告一段落。十一月十七日，第六届联邦国会在波托马克河畔的新都华盛顿召开第二次会议，国会议员首次在这里的国会大厦集会。"),
-}
+def event_digest(records):
+    return hashlib.sha256(json.dumps(records, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def seat_events():
-    assert set(SEAT_COPY) == {day for day, _, _ in SEATS}
-    for day, until, name in SEATS:
-        key, title, detail = SEAT_COPY[day]
-        x, y, _ = SEAT_TOWNS[name]
-        # Short-lived stays must disappear on departure, including Lancaster.
-        days = min(90, (date.fromisoformat(until) - date.fromisoformat(day)).days)
-        source = SEAT_SOURCES[1 if day >= "1790-12-06" else 0]
-        yield event("seat-"+key, day, [x, y], days, title, detail, source)
+def validate_copy(item):
+    key = item["id"]
+    for attr, low, high in (("title", 5, 18), ("description", 65, 96)):
+        value = item.get(attr)
+        if not isinstance(value, str) or "\n" in value or "\r" in value:
+            raise ValueError(f"{key} {attr} 必须为单行文字")
+        size = len("".join(value.split()))
+        if not low <= size <= high:
+            raise ValueError(f"{key} {attr} 应为 {low}–{high} 字，实际 {size} 字")
+    if not item["description"].endswith(("。", "！", "？")):
+        raise ValueError(f"{key} 正文缺少句末标点")
+    for url in [item["source"], *item.get("additionalSources", [])]:
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError(f"{key} 史料链接无效 {url}")
 
 
 def historical_events(parcels):
-    yield from seat_events()
-    for item in legacy():
-        if item["id"].startswith(PREFIX+"land-"):
-            key = item["id"].removeprefix(PREFIX+"land-")
-            if key not in APPROVAL_IDS:
-                continue
-            item["id"] = APPROVAL_IDS[key]
-        yield item
-    for key, event_id in FEATURED.items():
-        item = dict(parcels[key], id=event_id)
-        item.pop("groupTitle", None)
-        if key == "R1":
-            item["source"] = "https://avalon.law.yale.edu/18th_century/six1784.asp"
-        yield item
+    def unique(pairs):
+        values = {}
+        for key, value in pairs:
+            if key in values:
+                raise ValueError(f"西进事件源稿包含重复编号或字段 {key}")
+            values[key] = value
+        return values
+
+    notes = json.loads(EVENTS.read_bytes(), object_pairs_hook=unique)
+    seats = {start: (until, town) for start, until, town in SEATS}
+    approvals = {APPROVAL_IDS[f["id"]]: f for f in json.loads(ATLAS.read_bytes())["features"]
+                 if f["id"] in APPROVAL_IDS}
+    featured = {eid: k for k, eid in FEATURED.items()}
+    tract_ids = {row["id"]: key for key, row in parcels.items()}
+    assert set(approvals) == set(APPROVAL_IDS.values()) <= notes.keys()
+    assert featured.keys() <= notes.keys()
+    for key, note in notes.items():
+        day = note["date"]
+        if not isinstance(note.get("sources"), list) or not note["sources"]:
+            raise ValueError(f"{key} 缺少史料链接")
+        source, *extra = note["sources"]
+        row = dict(id=key, date=day, series=SERIES, title=note["title"],
+                   description=note["detail"], source=source)
+        if extra:
+            row["additionalSources"] = extra
+        if key.startswith("westward-seat-"):
+            # DATA-044. Follow the city field through one-day stays as well.
+            end, town = seats[day]
+            x, y, _ = SEAT_TOWNS[town]
+            assert source == SEAT_SOURCES[1 if day >= "1790-12-06" else 0]
+            row.update(coordinates=[x, y], until=min(end, (date.fromisoformat(day)+timedelta(days=90)).isoformat()))
+        elif key in approvals:
+            f = approvals[key]
+            assert f["kind"] == "ratification" and f["geometry"]["type"] == "Point"
+            assert day == f["start"] and source == f["source"], key
+            row.update(coordinates=f["geometry"]["coordinates"], until=(date.fromisoformat(day)+timedelta(days=440)).isoformat())
+        elif key in featured or key.startswith("westward-land-"):
+            # One event per instrument. Its stable ID can reference the first
+            # tract but never import a parcel title, area or description.
+            tract = featured.get(key) or tract_ids[key]
+            record = parcels[tract]
+            assert record["date"] == day, key
+            if tract != "R1":
+                assert source == record["source"], key
+            row.update(coordinates=record["coordinates"], until=record["until"])
+        else:
+            row["coordinates"] = note["coordinates"]
+            if "until" in note:
+                row["until"] = note["until"]
+        validate_copy(row)
+        yield row
 
 
 def validate(field, required, parcels):
     assert field["schemaVersion"] == 1
     events = field["events"]
     assert len(events) == len({e["id"] for e in events})
-    assert len(required) == len({e["id"] for e in required}) == len(TERRITORY)-1+len(APPROVAL_IDS)+len(FEATURED)+len(SEATS)
+    current = {e["id"]: e for e in events if e.get("series") == SERIES or e["id"].startswith(PREFIX)}
+    for item in current.values():
+        validate_copy(item)
+    assert len(current) == len(required)
+    assert len({e["description"] for e in required}) == len(required)
+    assert len({e["title"] for e in required}) == len(required)
     for e in required:
-        assert e in events, e["id"]
-        assert e["title"].strip() and e["description"].strip()
-        assert urlparse(e["source"]).scheme == "https" and urlparse(e["source"]).netloc
-        assert "1775-04-19" <= e["date"] <= "1900-12-31" and e["date"] < e["until"]
+        assert current.get(e["id"]) == e, e["id"]
+        assert date(1775, 4, 19) <= date.fromisoformat(e["date"]) <= date(1900, 12, 31)
+        if "until" in e:
+            assert date.fromisoformat(e["date"]) < date.fromisoformat(e["until"])
         x, y = e["coordinates"]
-        assert -169 <= x <= -25 and 5 <= y <= 75
+        assert (-169 <= x <= -25 or e["id"] == "paris-treaty-us-britain") and 5 <= y <= 75, e["id"]
+    assert event_digest(current) == field["westwardSha256"]
     seats = [e for e in events if e["id"].startswith(PREFIX+"seat-")]
-    assert seats == list(seat_events())
+    assert {e["date"] for e in seats} == {start for start, _, _ in SEATS}
     assert len(seats) == 12 and len({tuple(e["coordinates"]) for e in seats}) == 9
     assert next(e["until"] for e in seats if e["date"] == "1777-09-27") == "1777-09-28"
     featured = {e["id"]: e for e in required}
@@ -546,7 +354,7 @@ def validate(field, required, parcels):
         assert item["title"].startswith(key+" ") and "平方公里" in item["description"]
         assert item["source"].startswith("https://")
     assert sum(e["date"] == "1795-08-03" for e in parcels.values()) == 17
-    assert not any(e["id"].startswith(PREFIX+"land-") for e in events)
+    assert not any(e["title"].split(" ")[0] in parcels for e in required)
     assert not any("groupTitle" in e or "平方公里" in e["description"] for e in required)
     assert sum(e["date"] == "1795-08-03" for e in required) == 1
     assert sum(e["date"] == "1896-06-10" for e in required) == 2
@@ -568,13 +376,6 @@ def main(check):
     field = json.loads(original) if original else dict(schemaVersion=1, events=[])
     parcels = dict(parcel_records())
     required = list(historical_events(parcels))
-    previous = {}
-    for item in required:
-        if item["id"] in EVENT_COPY:
-            item["title"], item["description"] = EVENT_COPY[item["id"]]
-        if item["id"] in FRONTIER_COPY:
-            previous[item["id"]] = item.copy()
-            item["title"], item["description"] = FRONTIER_COPY[item["id"]]
     catalogue = {"schemaVersion": 1, "events": [
         {k: v for k, v in row.items() if k != "groupTitle"} for row in parcels.values()
     ]}
@@ -586,20 +387,17 @@ def main(check):
         validate(field, required, parcels)
         assert json.loads(PARCEL_FIELD.read_bytes()) == catalogue, "Stale parcel catalogue"
     else:
-        # Migrate only matching DATA-033/034 records. Leave unrelated edits intact.
-        old = {e["id"]: e for e in legacy()}
-        old.update({row["id"]: row for row in parcels.values()})
-        paris = event(*next(row for row in TERRITORY if row[0] == "paris-west"))
-        old[paris["id"]] = paris
-        by_id = {}
-        for item in field["events"]:
-            if old.get(item["id"]) == item or previous.get(item["id"]) == item:
-                continue
-            by_id[item["id"]] = item
-        for item in required:
-            if item["id"] in by_id and by_id[item["id"]] != item:
-                raise ValueError("Existing event differs, review before merging: " + item["id"])
-            by_id[item["id"]] = item
+        # Only replace our own last verified output. Preserve unrelated events
+        # and refuse concurrent or unreviewed changes to any managed row.
+        ids = {e["id"] for e in required}
+        previous = {e["id"]: e for e in field["events"] if e["id"] in ids or e.get("series") == SERIES}
+        if previous and event_digest(previous) != field.get("westwardSha256", PREVIOUS_DIGEST):
+            raise ValueError("Existing westward events differ, review before merging")
+        if len({e["id"] for e in field["events"]}) != len(field["events"]):
+            raise ValueError("Duplicate event ID in the historical field")
+        by_id = {e["id"]: e for e in field["events"] if e["id"] not in previous}
+        by_id.update({e["id"]: e for e in required})
+        field["westwardSha256"] = event_digest({e["id"]: e for e in required})
         field["events"] = sorted(by_id.values(), key=lambda e: e["date"])
         validate(field, required, parcels)
         if original is not None and FIELD.read_bytes() != original:
@@ -607,7 +405,7 @@ def main(check):
         write_json(target, claims)
         write_json(PARCEL_FIELD, catalogue)
         write_json(FIELD, field)
-    print(f"DATA-038 {len(required)} historical events, {len(field['events'])} total, {len(parcels)} searchable parcels")
+    print(f"DATA-046 {len(required)} historical events, {len(field['events'])} total, {len(parcels)} searchable parcels")
 
 
 if __name__ == "__main__":
