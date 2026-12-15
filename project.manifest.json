@@ -50,7 +50,9 @@
     ]
   },
   "documents": {
-    "conventions": "b-Office/现行约定.md"
+    "conventions": "b-Office/现行约定.md",
+    "northAmerica": "b-Office/北美考据-总览.md",
+    "northAmericaLand": "b-Office/北美考据-土地变迁.md"
   },
   "commands": {
     "setup": null,
@@ -119,6 +121,19 @@
     "prepareHistoricalRegionsLouisiana": "python b-Code/Prepare-HistoricalRegions.py --upgrade-louisiana",
     "prepareHistoricalRegionsWestFlorida": "python b-Code/Prepare-HistoricalRegions.py --upgrade-west-florida",
     "prepareHistoricalRegionsEastFlorida": "python b-Code/Prepare-HistoricalRegions.py --upgrade-east-florida",
+    "prepareNorthAmerica": "python -X utf8 b-Code/historical_north_america.py",
+    "checkNorthAmericaCandidate": "python -X utf8 b-Code/Test-NorthAmerica.py --candidate",
+    "activateNorthAmerica": "python -X utf8 b-Code/Test-NorthAmerica.py --activate",
+    "buildHistoryFootprints": "python -X utf8 b-Code/Build-HistoryFootprints.py",
+    "testHistoryFootprints": "python -X utf8 b-Code/Build-HistoryFootprints.py --check",
+    "buildStateChanges": "python -X utf8 b-Code/Build-StateChanges.py",
+    "testStateChanges": "python -X utf8 b-Code/Build-StateChanges.py --check",
+    "buildPolitySubdivision": "python -X utf8 b-Code/Build-NorthAmericaLayers.py --field-only",
+    "buildNorthAmericaLayers": "python -X utf8 b-Code/Build-NorthAmericaLayers.py",
+    "buildWestwardEvents": "python -X utf8 b-Code/Build-WestwardEvents.py",
+    "testWestwardEvents": "python -X utf8 b-Code/Build-WestwardEvents.py --check",
+    "testNorthAmericaLayers": "python -X utf8 b-Code/Build-NorthAmericaLayers.py --check",
+    "testNorthAmerica": "python -X utf8 b-Code/Test-NorthAmerica.py",
     "prepareHistoricalRegionsBalkans": "python b-Code/Prepare-HistoricalRegions.py --upgrade-balkans",
     "repairBalkanGaps": "python b-Code/Prepare-HistoricalRegions.py --repair-balkan-gaps",
     "testHistoricalGaps": "python b-Code/Test-HistoricalGaps.py",
@@ -129,6 +144,7 @@
     "prepareHistoricalGlobalCounties": "python -X utf8 b-Code/historical_global_counties.py",
     "prepareHistoricalEuropeanCounties": "python -X utf8 b-Code/historical_europe_counties.py",
     "prepareHistoricalCities": "python b-Code/Prepare-HistoricalCities.py",
+    "testHistoricalCities": "python -X utf8 b-Code/Test-HistoricalCities.py",
     "buildUrbanCentres": "python -X utf8 b-Code/Build-UrbanCentres.py",
     "buildDemographicDisplay": "python -X utf8 b-Code/demographic_display.py",
     "buildEthnicity": "python -X utf8 b-Code/Build-Ethnicity.py",
@@ -141,6 +157,18 @@
     "buildNamedRiverFlowCandidates": "python b-Code/Build-NamedRiverFlowCandidates.py"
   },
   "externalDependencies": [
+    {
+      "name": "Newberry Atlas of Historical County Boundaries, US_AtlasHCB_StateTerr_Gen001",
+      "purpose": "DATA-027 历史美国政区与 DATA-030 按入联日分期的州界、DATA-031 政权场分区网格、DATA-032 历史州界与州名、DATA-035 普通地图政权场分区、DATA-037 国家级美国领土变迁差集；日期依据见北美考据-土地变迁"
+    },
+    {
+      "name": "NRCan Territorial Evolution, CIRNAC Historic Treaties, Morris 1943, BC Archives and HydroBASINS",
+      "purpose": "DATA-027 第三版联邦省界与拉布拉多沿海区，DATA-028 历史条约、分批加入和北部争界示意"
+    },
+    {
+      "name": "USFS Tribal Ceded Lands, Royce 1899, Saunt Invasion of America, Perreault 2025 Driver map, GNIS and Statutes at Large",
+      "purpose": "DATA-028 美国地块与原住民族分区资料及 DATA-029 晚期协议定位，DATA-040 同步生成区域场/province-history.json，包含逐日省界和名称，DATA-041 按实控日期截断州界，在实控州域与宣称地之间补临时州界。DATA-038 将历史事件和独立地块档案分别写入事件场与区域场。DATA-045 从北美历史索引读取美国北部宣称分区，与历史政权面共用几何。事件命令按 DATA-042 从 Newberry、HydroBASINS、具名河线与外交文件生成区域场/westward-frontiers.json。源档、许可差异和校验见土地变迁说明"
+    },
     {
       "name": "U.S. Census Bureau 2020 DDMV, GeoEPR 2023 + HEG 1.0 (CC BY-NC-SA 4.0), UNSD UNdata POP 26, requests, lxml, pycountry",
       "purpose": "构建民族场的区域聚居范围及独立的人口统计表，DATA-024 读取美国普查小区，DATA-023 增加 HEG 2020 和全国分布背景。DATA-022 使用已有 NumPy、Pillow 生成民族与人口显示纹理。沿用 Shapely 2，凭 M49 码匹配国家和地区"
@@ -208,6 +236,10 @@
     {
       "name": "Cliopatria v0.2.2, CShapes 2.0, HistoGIS (ACDH-ÖAW v2019), Stadestér v1.0",
       "purpose": "公元 0–2000 年全球政权边界与历史城市人口核心数据源"
+    },
+    {
+      "name": "Stanford CESTA Historical US City Populations and Blevins/Helbock US Post Offices V1",
+      "purpose": "DATA-042 补充美国历史聚落和分年人口，邮局仅佐证聚落存在，来源和 SHA-256 见 historical_us_cities.py"
     },
     {
       "name": "OpenHistoricalMap Holy Roman Empire snapshot 2026-12-04 & regional historical atlases",

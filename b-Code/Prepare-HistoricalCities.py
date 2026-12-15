@@ -10,6 +10,8 @@ Sources:
   era-appropriate historical city names (e.g. Byzantium -> Constantinople -> Istanbul,
   Chang'an -> Xi'an, Edo -> Tokyo, Saint Petersburg -> Petrograd -> Leningrad).
 - Sourced settlements from the American Revolution with no available population series.
+- DATA-042 Stanford CESTA census series and matching Blevins/Helbock post office intervals.
+  Only the trailing records starting at windowOnlyFrom are presence-only local labels.
 
 Binary format NMHC v1 (b-Data/城市场/history-cities.bin):
   Header (16 bytes): magic="NMHC", uint32 version=1, uint32 cityCount, uint32 reserved=0
@@ -40,6 +42,7 @@ from pathlib import Path
 import re
 import struct
 import time
+import historical_us_cities as us
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "b-Data"
@@ -167,7 +170,7 @@ CANONICAL_NAMES: dict[str, str] = {
 
 
 def clean_city_name(raw: str) -> str:
-    s = raw.strip()
+    s = re.sub(r"\s+\([A-Z]{2}-USA\)$", "", raw.strip())
     if s in CANONICAL_NAMES:
         return CANONICAL_NAMES[s]
     s = COUNTRY_TAG_RE.sub("", s).strip()
@@ -594,7 +597,7 @@ CURATED_CAPITALS: list[tuple[float, float, list[tuple[int, int, int]]]] = [
     (-77.04, -12.05, [(1535, 2000, 1)]),  # Lima
     (-43.21, -22.91, [(1763, 1959, 1)]),  # Rio de Janeiro
     (-47.93, -15.78, [(1960, 2000, 1)]),  # Brasília
-    (-77.04, 38.90, [(1800, 2000, 1)]),  # Washington, D.C.
+    (-77.04, 38.90, [(1801, 2000, 1)]),  # Washington, D.C. (1800 handled by capitalPeriods)
 ]
 
 
@@ -932,6 +935,10 @@ def main() -> None:
 
     # 1. Load & clean Stadester cities
     for key, item in st_data.items():
+        # Same 1800–1890 observations as Erie-Pennsylvania, but misplaced
+        # inland. Keep the series located at the Lake Erie waterfront.
+        if key == "Erie-United States" and "Erie-Pennsylvania" in st_data:
+            continue
         # Skip agglomerative/suburban split layers to prevent duplicate points and zero-drops.
         if "(" in key:
             continue
@@ -1082,7 +1089,13 @@ def main() -> None:
 
     revolution = json.loads(REVOLUTION_CITIES.read_text(encoding="utf-8"))
     revolution_count = supplement_revolution_cities(records, revolution)
+    directory = DATA / "源数据" / "US-Historical-Cities"
+    counts, settlements = us.supplement(records, us.rows(directory, us.CENSUS), us.rows(directory, us.POST))
+    records.extend(counts)
     records.sort(key=lambda r: (-max((p for _, p in r["samples"]), default=0), r["name"], r["lon"]))
+    window_only_from = len(records)
+    records.extend(settlements)
+    capital_periods = us.capital_periods(records)
 
     # Pack NMHC v1 binary
     CITY_DIR.mkdir(parents=True, exist_ok=True)
@@ -1134,6 +1147,8 @@ def main() -> None:
         "binSha256": bin_sha,
         "cityCount": len(records),
         "majorCap": 650,
+        "windowOnlyFrom": window_only_from,
+        "capitalPeriods": capital_periods,
         "source": {
             "name": "Stadestér v1.0 + CShapes 2.0 Capitals",
             "version": "1.0",
@@ -1147,6 +1162,11 @@ def main() -> None:
                 "toYear": revolution["toYear"],
                 "records": revolution_count,
                 "sha256": sha256_file(REVOLUTION_CITIES),
+            },
+            "usCongressSeats": us.SEAT_SOURCES,
+            "usHistoricalPlaces": {
+                "census": us.CENSUS, "postOffices": us.POST,
+                "populationIntervals": len(counts), "presenceIntervals": len(settlements),
             },
         },
     }
@@ -1168,9 +1188,11 @@ def main() -> None:
 
     if args.verify:
         import bisect
-        for y in (0, 117, 500, 800, 1000, 1500, 1775, 1783, 1815, 1914, 1950, 2000):
+        for y in (0, 117, 500, 800, 1000, 1500, 1775, 1783, 1815, 1855, 1860, 1900, 1914, 1950, 2000):
             active = []
-            for r in records:
+            day = f"{y:04d}-01-01"
+            seats = {s["city"] for s in capital_periods if s["start"] <= day < s["until"]}
+            for index, r in enumerate(records):
                 if not (r["fromYear"] <= y <= r["toYear"]):
                     continue
                 ys = [s[0] for s in r["samples"]]
@@ -1199,7 +1221,7 @@ def main() -> None:
                     if fy <= y <= ty:
                         cap_kind = k
                         break
-                active.append((cap_kind == 1, pop, disp_name))
+                active.append((cap_kind == 1 or index in seats, pop, disp_name))
             active.sort(key=lambda x: (x[0], x[1]), reverse=True)
             top8 = ", ".join(f"{n}{'*' if c else ''}({p//1000}k)" for c, p, n in active[:8])
             print(f"  AD {y:4d}: {len(active):5d} cities | {top8}", flush=True)
