@@ -16,6 +16,10 @@
 | `b-Code/` | Python GIS 数据构建、历史疆界编译与数据验证脚本 |
 | `b-Data/` | 本地数据区（不入 Git）：上游原件 `源数据/` 与各场运行二进制包 |
 
+## 共享配乐
+
+Studio 与 Battle 共用本机的 `b-Data/BGM/`。保留曲库内的相对路径，国家音乐元数据在 `国家音乐/index.json`。运行 `python b-Code/Fetch-CountryBGM.py` 可更新国家音乐。环境变量 `NOMOS_BGM_DIR` 直接指定曲库，优先于 `NOMOS_DATA_DIR` 下的 `BGM`。
+
 ## 验证
 
 ```powershell

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch, normalize, and index public-domain country BGM into z-BGM/国家音乐/.
+"""Fetch, normalize, and index public-domain country BGM into b-Data/BGM/国家音乐/.
 
 Sources (in priority order):
 1. Wikimedia Commons audio files (National Anthems / U.S. Navy & Marine Band / Musopen / historical marches / folk).
@@ -8,8 +8,8 @@ Sources (in priority order):
 
 All tracks are transcoded to 44.1 kHz stereo 192 kbps MP3 with EBU R128 loudness
 normalization (`loudnorm=I=-16:TP=-1.5:LRA=11`) and validated via `ffprobe` and
-`volumedetect`. Output files are flatly organized under `z-BGM/国家音乐/<国家>-<曲目>.mp3`
-and indexed in `z-BGM/国家音乐/index.json`.
+`volumedetect`. Output files are flatly organized under `b-Data/BGM/国家音乐/<国家>-<曲目>.mp3`
+and indexed in `b-Data/BGM/国家音乐/index.json`.
 """
 from __future__ import annotations
 
@@ -37,7 +37,8 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = REPO_ROOT / 'z-BGM' / '国家音乐'
+DATA_DIR = Path(os.getenv('NOMOS_DATA_DIR') or REPO_ROOT / 'b-Data')
+OUTPUT_DIR = Path(os.getenv('NOMOS_BGM_DIR') or DATA_DIR / 'BGM') / '国家音乐'
 TMP_DIR = OUTPUT_DIR / '.tmp'
 INDEX_PATH = OUTPUT_DIR / 'index.json'
 
@@ -1115,7 +1116,7 @@ def fetch_track(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description='Download and normalize public-domain country BGM into z-BGM/国家音乐/.')
+    parser = argparse.ArgumentParser(description='Download and normalize public-domain country BGM into b-Data/BGM/国家音乐/.')
     parser.add_argument('--proxy', help='HTTP/HTTPS proxy URL (or "direct" to disable proxy). Defaults to Windows User proxy or env.')
     parser.add_argument('--countries', help='Comma-separated ISO3 codes to process (e.g. AUT,DEU,CHN).')
     parser.add_argument('--workers', type=int, default=3, help='Parallel country download workers (default: 3).')

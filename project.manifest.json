@@ -158,6 +158,10 @@
   },
   "externalDependencies": [
     {
+      "name": "FFmpeg + FFprobe",
+      "purpose": "DATA-047 通过 fetchCountryBgm 规范化并校验 b-Data/BGM/国家音乐 的音频"
+    },
+    {
       "name": "Newberry Atlas of Historical County Boundaries, US_AtlasHCB_StateTerr_Gen001",
       "purpose": "DATA-027 历史美国政区与 DATA-030 按入联日分期的州界、DATA-031 政权场分区网格、DATA-032 历史州界与州名、DATA-035 普通地图政权场分区、DATA-037 国家级美国领土变迁差集；日期依据见北美考据-土地变迁"
     },
