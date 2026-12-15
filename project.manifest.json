@@ -88,6 +88,9 @@
     "prepareCoastline": "python b-Code/Prepare-Coastline.py",
     "prepareGlobalWater": "python b-Code/Prepare-GlobalWater.py",
     "buildOsmHydrology": "python b-Code/Build-OSMHydrology.py",
+    "buildOsmRiverNames": "python -X utf8 b-Code/Build-OSMRiverNames.py",
+    "testOsmRiverNames": "python -X utf8 b-Code/Test-OSMRiverNames.py",
+    "checkOsmRiverNames": "python -X utf8 b-Code/Build-OSMRiverNames.py --check",
     "buildOsmRoads": "python b-Code/Build-OSMRoads.py",
     "testOsmRoads": "python b-Code/Test-OSMRoads.py",
     "buildHydroDivides": "python b-Code/Build-HydroDivides.py",
@@ -156,7 +159,7 @@
     },
     {
       "name": "Osmium Tool and OpenStreetMap Planet PBF",
-      "purpose": "提取固定 ODbL 快照中的行政与道路数据，编译前保留原始节点引用；交通场使用 PyOsmium 和 Shapely 分块编译"
+      "purpose": "提取固定 ODbL 快照中的行政、道路及水系数据。交通场和 DATA-012-RIVER-001 河名索引使用 PyOsmium 和 Shapely 分块编译"
     },
     {
       "name": "Python 3 + numpy + Pillow + scipy + shapely >= 2.1 + pyshp + pyproj",
