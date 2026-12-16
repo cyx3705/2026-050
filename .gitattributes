@@ -3,3 +3,5 @@
 * text=auto
 
 Logo.png -text
+
+.githooks/* text eol=lf

@@ -16,6 +16,7 @@
     "status": "active"
   },
   "paths": {
+    "gitHooksDir": ".githooks",
     "activeRoots": [
       "b-Office",
       "b-Code",
@@ -25,8 +26,7 @@
       "b-Data",
       "b-Backup",
       "z-BGM",
-      "b-Module/高程预测/cuda-runtime",
-      "b-Module/高程预测/models"
+      "b-Module"
     ],
     "sourceRoots": [
       "b-Code"
@@ -83,6 +83,7 @@
     "setup": null,
     "build": null,
     "test": null,
+    "checkLocalResources": "git -c core.hooksPath=.githooks hook run pre-commit",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\b-Code\\Test-ProjectContract.ps1 -Instantiation",
     "run": null,
     "package": null,
@@ -310,7 +311,6 @@
     "b-Data/**",
     "b-Backup/**",
     "z-BGM/**",
-    "b-Module/高程预测/cuda-runtime/**",
-    "b-Module/高程预测/models/**"
+    "b-Module/**"
   ]
 }

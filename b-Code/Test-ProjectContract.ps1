@@ -61,6 +61,8 @@ foreach ($directory in @($manifest.paths.activeRoots)) {
     if ($directory -notin $localOnlyRoots) { Require-Directory $directory }
 }
 if (Test-Path -LiteralPath (Join-Path $repoRoot '.git')) {
+    git -C $repoRoot -c core.hooksPath=.githooks hook run pre-commit
+    if ($LASTEXITCODE -ne 0) { $errors.Add("NOMOS-GIT-001 本机资源索引检查失败") }
     foreach ($directory in $localOnlyRoots) {
         $tracked = git -C $repoRoot ls-files -- $directory
         if ($LASTEXITCODE -ne 0) { throw "无法核对 Git 跟踪目录 $directory" }

@@ -47,3 +47,8 @@
 
 派生实际项目后，必须将 `template.isTemplate` 改为 `false`、替换全部占位符，并运行带
 `-Instantiation` 参数的严格检查。
+
+## 本机资源保护（NOMOS-GIT-001）
+
+- 模型目录（含整个 `b-Module/`）、Data、BGM、Backup 目录一律只存本机，禁止跟踪、强制暂存或随发布快照入库。禁止使用 `--no-verify` 绕过检查。
+- 仓库验证会检查整个索引。提交时使用 `git -c core.hooksPath=.githooks commit` 执行同一检查。发现误跟踪时保留本机文件，只移除索引记录。

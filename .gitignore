@@ -90,11 +90,21 @@ Thumbs.db
 !z-*/**
 # HistoryJanus managed end
 
-# Local GIS source and runtime data
-/b-Data/
-/b-Backup/
-
-# Local music library, CUDA runtime and model weights
-/z-BGM/
-/b-Module/高程预测/cuda-runtime/
-/b-Module/高程预测/models/
+# NOMOS-GIT-001 begin
+# Local-only resources. Keep after the shared z-* exceptions.
+/[bB]-[mM][oO][dD][uU][lL][eE]/
+[mM][oO][dD][eE][lL]/
+[mM][oO][dD][eE][lL][sS]/
+[dD][aA][tT][aA]/
+[bB][gG][mM]/
+[bB][aA][cC][kK][uU][pP]/
+[bB][aA][cC][kK][uU][pP][sS]/
+模型/
+[abzABZ]-[mM][oO][dD][eE][lL]/
+[abzABZ]-[mM][oO][dD][eE][lL][sS]/
+[abzABZ]-[dD][aA][tT][aA]/
+[abzABZ]-[bB][gG][mM]/
+[abzABZ]-[bB][aA][cC][kK][uU][pP]/
+[abzABZ]-[bB][aA][cC][kK][uU][pP][sS]/
+[abzABZ]-模型/
+# NOMOS-GIT-001 end

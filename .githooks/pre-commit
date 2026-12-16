@@ -1,0 +1,26 @@
+#!/bin/sh
+# Use the staged rules and the full index, including forced additions.
+set -eu
+rules=$(git show :.gitignore)
+set --
+inside=no
+while IFS= read -r pattern; do
+    case "$pattern" in
+        '# NOMOS-GIT-001 begin') inside=yes ;;
+        '# NOMOS-GIT-001 end') inside=done; break ;;
+        ''|'#'*) continue ;;
+        *) if [ "$inside" = yes ]; then set -- "$@" "--exclude=$pattern"; fi ;;
+    esac
+done <<EOF
+$rules
+EOF
+if [ "$inside" != done ] || [ "$#" -eq 0 ]; then
+    echo 'Missing NOMOS-GIT-001 rules in staged .gitignore' >&2
+    exit 1
+fi
+blocked=$(git -c core.ignoreCase=true -c core.quotePath=false ls-files -ci "$@")
+if [ -n "$blocked" ]; then
+    echo 'NOMOS-GIT-001: 本地资源禁止跟踪，请从暂存区移除并保留本机文件。' >&2
+    printf '%s\n' "$blocked" | head -n 10 >&2
+    exit 1
+fi
