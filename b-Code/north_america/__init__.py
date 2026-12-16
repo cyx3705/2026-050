@@ -1,0 +1,1 @@
+"""NomosData north america."""

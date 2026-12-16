@@ -92,3 +92,9 @@ Thumbs.db
 
 # Local GIS source and runtime data
 /b-Data/
+/b-Backup/
+
+# Local music library, CUDA runtime and model weights
+/z-BGM/
+/b-Module/高程预测/cuda-runtime/
+/b-Module/高程预测/models/

@@ -82,10 +82,14 @@ foreach ($folder in Get-ChildItem -LiteralPath $repoRoot -Directory) {
     }
 }
 
-# 现行文档里的本地 Markdown 链接必须指向存在的文件（history 只读归档与 z-* 发布区不查）。
+# 两种检查共用文件范围，排除本地数据、依赖环境、构建产物和归档。
 $documentRoots = @(Get-ChildItem -LiteralPath $repoRoot | Where-Object { $_.Name -notin $localOnlyRoots })
-$documents = $documentRoots | Get-ChildItem -Recurse -File -Filter '*.md' |
-    Where-Object { $_.FullName -notmatch '\\(?:bin|obj|node_modules|dist|build|runtime|exports|history|\.git)\\' -and $_.FullName -notmatch '\\z-[^\\]*\\' }
+$excludedDirectories = '[\\/](?:bin|obj|node_modules|venv|\.venv|site-packages|dist|build|runtime|exports|history|\.git|z-[^\\/]*)[\\/]'
+$textFiles = $documentRoots | Get-ChildItem -Recurse -File |
+    Where-Object { $_.Extension -in @('.md', '.json', '.props', '.csproj') -and $_.FullName -notmatch $excludedDirectories }
+
+# 现行文档里的本地 Markdown 链接必须指向存在的文件。
+$documents = $textFiles | Where-Object { $_.Extension -eq '.md' }
 foreach ($document in $documents) {
     $content = Get-Content -LiteralPath $document.FullName -Raw -Encoding UTF8
     foreach ($match in [regex]::Matches($content, '\]\((?<target>[^)#:]+)(?:#[^)]*)?\)')) {
@@ -100,9 +104,6 @@ foreach ($document in $documents) {
 
 # 派生项目不得留下模板占位符 {{…}}；模板自身允许。
 if ($Instantiation) {
-    $textFiles = $documentRoots | Get-ChildItem -Recurse -File |
-        Where-Object { $_.Extension -in @('.md', '.json', '.props', '.csproj') } |
-        Where-Object { $_.FullName -notmatch '\\(?:bin|obj|node_modules|dist|build|runtime|exports|history|\.git)\\' -and $_.FullName -notmatch '\\z-[^\\]*\\' }
     foreach ($file in $textFiles) {
         if ((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8) -match '\{\{.+?\}\}') {
             $errors.Add("存在未实例化占位符: $($file.FullName)")

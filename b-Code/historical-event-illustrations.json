@@ -1,0 +1,428 @@
+{
+  "lexington-concord": {
+    "date": "1775-04-19",
+    "title": "列克星敦镇上的交火",
+    "caption": "据杜利特尔版画翻印，约1940–1950年",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2015650276/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/39700/39753v.jpg",
+    "sha256": "724c8ff2aad7bb7ab81ffe0352fc3e2d7261de655b166cd4714e01da76f16d85"
+  },
+  "westward-seat-philadelphia-1775": {
+    "date": "1775-05-10",
+    "title": "费城州议会大厦",
+    "caption": "塞尔兹1873年版画，描绘1776年旧貌",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/pga.04142/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/pga/04100/04142v.jpg",
+    "sha256": "8598ae4183e0e95542b90b18c9ef1455436477b3d184ce3569a55f6f142060e7",
+    "referenceOnly": true
+  },
+  "declaration-of-independence": {
+    "date": "1776-07-04",
+    "title": "向大陆会议提交宣言草案",
+    "caption": "据特朗布尔画作刻制，1876年",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/96521535/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/pga/02300/02322v.jpg",
+    "sha256": "21cc130c1bbfca401e263bb4dada780d35a8d06af3aa7a8adf596d06e89d5ab4"
+  },
+  "westward-long-island-withdrawal": {
+    "date": "1776-08-30",
+    "title": "华盛顿率军撤离长岛",
+    "caption": "阿米蒂奇据韦格曼画作刻制",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/89709907/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3b40000/3b43000/3b43000/3b43022r.jpg",
+    "sha256": "845e817d947b502f404c76a2d36cab50f8e6b26e7b8d7d0b4a5e8c65347e049e",
+    "referenceOnly": true
+  },
+  "westward-dewitts-corner": {
+    "date": "1777-05-20",
+    "title": "切罗基人的南卡土地",
+    "caption": "科勒姆1802年南卡罗来纳地图局部",
+    "credit": "南卡罗来纳历史学会",
+    "source": "https://schistory.org/may-1777-treaty-of-dewitts-corner/",
+    "download": "https://schistory.org/wp-content/uploads/2023/05/Coram-Map-of-SC-1802-Cherokee-Lands.jpg",
+    "sha256": "daf03e2961916fef334cd408945398523cb89cee02ca88f160f1fe8d85d654f9"
+  },
+  "paris-treaty-us-britain": {
+    "date": "1783-09-03",
+    "title": "《巴黎条约》首页",
+    "caption": "1783年，英国承认美国独立",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/milestone-documents/treaty-of-paris",
+    "download": "https://www.archives.gov/files/milestone-documents/images/doc-006-big.jpg",
+    "sha256": "8977dd466f2fca570e0691bfc7f0cd21fb9a8e976a2e1e43c3d99403d720048e"
+  },
+  "westward-new-york-evacuation": {
+    "date": "1783-11-25",
+    "title": "华盛顿重返纽约",
+    "caption": "柯里尔与艾夫斯，1857年石版画",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2002698178/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/pga/05000/05068v.jpg",
+    "sha256": "413f3f87b7a9e43ea1ae32e6563860580f882ca1d536459aed8fd599c99abd1c",
+    "referenceOnly": true
+  },
+  "state-de": {
+    "date": "1787-12-07",
+    "title": "美国宪法首页",
+    "caption": "1787年费城制宪会议签署的宪法原件",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/founding-docs/downloads",
+    "download": "https://www.archives.gov/files/founding-docs/constitution_1_of_4_630.jpg",
+    "sha256": "d8eb7df75dcb0b3512523c99f1164a3f59c34cc022bd58d353fdbf0c7f9fd148"
+  },
+  "state-ny": {
+    "date": "1788-07-26",
+    "title": "纽约州早期地图",
+    "caption": "德维特1804年纽约州印制地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/g3800.ct001269/",
+    "download": "https://www.loc.gov/exhibits/mapping-a-growing-nation/images/buell004_enlarge.jpg",
+    "sha256": "a26d4929f4a791cb7be3807b4d42fb90cbeeb70b93b37c2a23e442be7e2b6b80"
+  },
+  "westward-vermont": {
+    "date": "1791-03-04",
+    "title": "佛蒙特州实测图",
+    "caption": "杜利特尔1795年印制地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/g3750.ct001262/",
+    "download": "https://www.loc.gov/exhibits/mapping-a-growing-nation/images/buell003_enlarge.jpg",
+    "sha256": "6ae1847584c0853ad9336c687f7500d4c4c9ffa506a6480a5d7cde8a6a17c3dd"
+  },
+  "westward-treaty-greenville": {
+    "date": "1795-08-03",
+    "title": "格林维尔和约",
+    "caption": "1795年条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Batch-24A%2F170281462%2F170281462-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/170281462",
+    "sha256": "3d267f77df9576ab00488b175880c281e8aad941a3fcd70fd6ddc5ef7572b2f5"
+  },
+  "westward-louisiana-purchase": {
+    "date": "1803-04-30",
+    "title": "路易斯安那购地条约",
+    "caption": "1803年，条约封套与印玺",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/milestone-documents/louisiana-purchase-treaty",
+    "download": "https://www.archives.gov/files/milestone-documents/images/doc-018-big.jpg",
+    "sha256": "e8cd69db9bc2c208099ff16ae596ff17b670d0a2b36f2456ea18f9159e7fd441"
+  },
+  "westward-treaty-st-louis": {
+    "date": "1804-11-03",
+    "title": "圣路易斯条约",
+    "caption": "1804年索克与福克斯条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT_May_2020%2F7891102%2F7891102-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/7891102",
+    "sha256": "3df6edf8891e223ea9be8892c24d24572e71fc3ef0dab13fece44f7f2573fafd"
+  },
+  "westward-land-r66": {
+    "date": "1807-11-17",
+    "title": "底特律条约",
+    "caption": "1807年渥太华等四族条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2F161303994%2F161303994-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/161303994",
+    "sha256": "8b48afec4a7e79aac421a8bfe24ac20211bf28c968a3fd750074e6fe0757eb5f"
+  },
+  "westward-treaty-fort-jackson": {
+    "date": "1814-08-09",
+    "title": "杰克逊堡条约",
+    "caption": "1814年克里克条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2F183393123%2F183393123-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/183393123",
+    "sha256": "e57b0751c507411d89bd28d2fc768196c0007b90317efd477df75f8236c761be"
+  },
+  "state-ms": {
+    "date": "1817-12-10",
+    "title": "密西西比与阿拉巴马",
+    "caption": "约1810年代印制地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/g3980.ct001911/",
+    "download": "https://www.loc.gov/exhibits/mapping-a-growing-nation/images/buell019_enlarge.jpg",
+    "sha256": "83d6b7eb4a7c4f74be96c0ff51a1c316bee1bec50e58daf5cf8851c693e1e6dd"
+  },
+  "state-il": {
+    "date": "1818-12-03",
+    "title": "伊利诺伊州地图",
+    "caption": "梅利什1818年印制地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2003627085/",
+    "download": "https://www.loc.gov/exhibits/mapping-a-growing-nation/images/buell0026_enlarge.jpg",
+    "sha256": "f0a8201ca1974e2f1dbf6ca8472ec8b3a36725620db4e728fcbbb036e2ea258d"
+  },
+  "state-me": {
+    "date": "1820-03-15",
+    "title": "缅因州地图",
+    "caption": "格林利夫1820年印制地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/g3730.ct005474/",
+    "download": "https://www.loc.gov/exhibits/mapping-a-growing-nation/images/buell001_enlarge.jpg",
+    "sha256": "0541b4f2d4163e9885a5808dbefdb589dde53716accb335e374623df99c26236"
+  },
+  "westward-land-r117": {
+    "date": "1821-08-29",
+    "title": "芝加哥条约",
+    "caption": "1821年三火联盟条约签署页",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/100378017",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2F100378017%2F100378017-004_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "5441e8a59e35b4e6a6f33ca16a1f818f5f07134006571cf4d8c35b1173e1afb5"
+  },
+  "westward-land-r123": {
+    "date": "1825-06-02",
+    "title": "奥塞奇土地条约",
+    "caption": "1825年条约的总统公告印本",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/197025959",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Oversize%2F197025959%2F197025959-005_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "1adb828b02ce481335f82ff933ccb920ff62089fca147e4502304bd60a3d5b44"
+  },
+  "westward-land-r143": {
+    "date": "1828-05-06",
+    "title": "西部切罗基条约",
+    "caption": "1828年西部切罗基条约原件",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/185842556",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Batch-26%2F185842556%2F185842556-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "e44d51e6d81b37d7353d616aff364b2b5ea0133be783799824eccd52ba76bd74"
+  },
+  "westward-treaty-dancing-rabbit-creek": {
+    "date": "1830-09-27",
+    "title": "舞兔溪条约",
+    "caption": "1830年乔克托条约签署页",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/176532909",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT_June_2020%2F176532909%2F176532909-012_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "e31f9a2fa8559a99ac2a71ceea1269223986d1e589f2b76c73e8346a905c510e"
+  },
+  "westward-land-r175": {
+    "date": "1832-09-21",
+    "title": "索克首领黑鹰",
+    "caption": "1836年石版画，据刘易斯1833年写生",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/pga.11432/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3c00000/3c08000/3c08300/3c08367r.jpg",
+    "sha256": "4d2a7f89f57505dc61e1ebc445eff4c4f9b0ccfb2f74366bd497f300f4bedf89"
+  },
+  "westward-land-r187": {
+    "date": "1833-09-26",
+    "title": "芝加哥条约封面",
+    "caption": "1833年奥吉布瓦等三族条约卷宗",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT_March_2020%2F155390860%2F155390860-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/155390860",
+    "sha256": "0f46c2a81ad99b176b49a37608194cce33c4e00ab813c89add166549c810743c"
+  },
+  "westward-treaty-new-echota": {
+    "date": "1835-12-29",
+    "title": "新埃科塔条约",
+    "caption": "1835年切罗基条约签署页",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/183393855",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Batch-24A%2F183393855%2F183393855-022_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "82b620b281e5c7221a1ba40f676d176d2a131cbb2493ffec3a171dbd9cca4fe7"
+  },
+  "state-mi": {
+    "date": "1837-01-26",
+    "title": "密歇根领地地图",
+    "caption": "1836年密歇根领地地图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2012593319/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/The_states_of_Ohio%2C_Indiana_%26_Illinois_and_Michigan_Territory_-_from_the_latest_authorities._LOC_2012593319.jpg/1280px-The_states_of_Ohio%2C_Indiana_%26_Illinois_and_Michigan_Territory_-_from_the_latest_authorities._LOC_2012593319.jpg",
+    "sha256": "c67b703c846c7b3d361b8dd776f7bef0d495fc5d2388d463e190b47db6bac0c4"
+  },
+  "westward-texas": {
+    "date": "1845-12-29",
+    "title": "得州领袖萨姆·休斯敦",
+    "caption": "1848至1850年休斯敦银版照",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2004663991/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3c10000/3c10000/3c10000/3c10029v.jpg",
+    "sha256": "d4fdd5cae9562b6eb5b46082106cbcbacc71ac1b106f3500f6686f184da3fdf8"
+  },
+  "westward-guadalupe-hidalgo": {
+    "date": "1848-02-02",
+    "title": "美墨和约交换本",
+    "caption": "1848年，条约封面与印玺",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/milestone-documents/treaty-of-guadalupe-hidalgo",
+    "download": "https://www.archives.gov/files/milestone-documents/images/doc-026-big.jpg",
+    "sha256": "441a1d4a588712866593ed57426d2567631c0a113074aa46fd20e93f0ddfdf51"
+  },
+  "state-ca": {
+    "date": "1850-09-09",
+    "title": "淘金潮中的加利福尼亚",
+    "caption": "柯里尔，1849年讽刺画",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/pga.05070/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/pga/05000/05070v.jpg",
+    "sha256": "95f1e4d1e1026cf10d206a86eaeb7cfa7e726560087c923b9c61c72ea9ca4f0d"
+  },
+  "westward-gadsden-signing": {
+    "date": "1853-12-30",
+    "title": "加兹登购地条约",
+    "caption": "1853年条约初稿首页",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/legislative/features/nm-az-statehood/gadsden.html",
+    "download": "https://www.archives.gov/files/legislative/features/nm-az-statehood/images/gadsden-1-l.jpg",
+    "sha256": "26ab8c35ac351a178366b202ae6359c316af57157887eb728aa8985e3f92b15c"
+  },
+  "westward-treaty-la-pointe-1854": {
+    "date": "1854-09-30",
+    "title": "拉普安特条约封面",
+    "caption": "1854年奥吉布瓦条约卷宗",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2F68161618%2F68161618-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/68161618",
+    "sha256": "60c1f018d9fe50c66b0ff0a9c09a6709eb1500132304937fdd5baaee13b0f2f3"
+  },
+  "westward-treaty-yakama": {
+    "date": "1855-06-09",
+    "title": "雅卡马条约",
+    "caption": "1855年雅卡马条约原件",
+    "credit": "美国国家档案馆",
+    "source": "https://catalog.archives.gov/id/178295262",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Batch23%2F178295262%2F178295262-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "sha256": "cfca982a6f1329ba7928b691cb81cb6204f891cd695678d005827e7d2c394f70"
+  },
+  "state-or": {
+    "date": "1859-02-14",
+    "title": "俄勒冈州与华盛顿领地",
+    "caption": "1859年俄勒冈州地图",
+    "credit": "美国国会图书馆，经维基共享资源",
+    "source": "https://www.loc.gov/item/2015591073/",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Map_of_the_state_of_Oregon_and_Washington_territory_LOC_2015591073.jpg/1280px-Map_of_the_state_of_Oregon_and_Washington_territory_LOC_2015591073.jpg",
+    "sha256": "adf91b75408c85abbfae0bdfe3c0401f235f27c343f4a3e9303cdeec0c3d51d3"
+  },
+  "extent-1860-12-20": {
+    "date": "1860-12-20",
+    "title": "南卡罗来纳的最后通牒",
+    "caption": "约1861年，讽刺萨姆特堡争端的漫画",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/resource/pga.05027/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/pga/05000/05027v.jpg",
+    "sha256": "3e7543eb3dabaf788021dd2df4eb42d7fc4ab8f20cfcda174957970877493b6f"
+  },
+  "westward-land-r426": {
+    "date": "1861-02-18",
+    "title": "怀斯堡条约",
+    "caption": "1861年夏延与阿拉帕霍条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2F74799191%2F74799191-001-ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/74799191",
+    "sha256": "29a7d68a7647c4baf5df04a80001166c392a634d7e9b3c5074f4ed681a9dfb9d"
+  },
+  "state-wv": {
+    "date": "1863-06-20",
+    "title": "西弗吉尼亚建州公投",
+    "caption": "1861年惠灵当地报纸刊登的计票结果",
+    "credit": "惠灵每日纪事报；维基共享资源",
+    "source": "https://commons.wikimedia.org/wiki/File:West_Virginia_statehood_vote_Oct._25%2C_1861_in_Wheeling.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/4/44/West_Virginia_statehood_vote_Oct._25%2C_1861_in_Wheeling.jpg",
+    "sha256": "d4abf86debde25423d674fffa9ad8774b5d65904a8aab4b6ddc79728091243ab"
+  },
+  "state-nv": {
+    "date": "1864-10-31",
+    "title": "内华达州宪法电报稿",
+    "caption": "1864年经电报发往华盛顿的州宪法",
+    "credit": "美国国家档案馆；内华达州",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevada_constitution_%281864%29_page_1.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Nevada_constitution_%281864%29_page_1.jpg",
+    "sha256": "dbb657fc74b2866503548e70d5ce86efdd0a89812f3d34b4439f9188f5127604"
+  },
+  "westward-land-r480": {
+    "date": "1866-03-21",
+    "title": "塞米诺尔迁居条约",
+    "caption": "1866年华盛顿条约原件",
+    "credit": "美国国家档案馆",
+    "download": "https://catalog.archives.gov/iiif/3/lz%2Fdc-metro%2Frg-011%2F299798%2FRIT-Batch-24%2F178931070%2F178931070-001_ac.jpg/full/!1600,1600/0/default.jpg",
+    "source": "https://catalog.archives.gov/id/178931070",
+    "sha256": "7db910b9c5591a5c085d3a486c24cbbe71ad1c535f352144c46aa155d86339b9"
+  },
+  "westward-land-r516": {
+    "date": "1868-04-29",
+    "title": "《拉勒米堡条约》首页",
+    "caption": "1868年，美国与苏族各部订约",
+    "credit": "美国国家档案馆",
+    "source": "https://www.archives.gov/milestone-documents/fort-laramie-treaty",
+    "download": "https://www.archives.gov/files/milestone-documents/images/doc-042-big.jpg",
+    "sha256": "a87979a467aa1924def710c90224377e541fa458f617b54c92698cad528d134a"
+  },
+  "westward-land-r566": {
+    "date": "1874-04-29",
+    "title": "犹特首领奥雷",
+    "caption": "奥雷肖像，具体拍摄年份不详",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/95500548/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3c10000/3c12000/3c12500/3c12571r.jpg",
+    "sha256": "d52876ba67ececa4dd1a8e01c8f79ae475ab7cbb5f007ed3cdc096a3386cf0d9"
+  },
+  "state-co": {
+    "date": "1876-08-01",
+    "title": "科罗拉多州宪法首页",
+    "caption": "1876年科罗拉多加入联邦",
+    "credit": "科罗拉多州；维基共享资源",
+    "source": "https://commons.wikimedia.org/wiki/File:Colorado_Constitution_1876_first_page.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/3/30/Colorado_Constitution_1876_first_page.jpg",
+    "sha256": "1eb89e4cd80e8bf6282e0f114e6169862ad2836d42b88ba3ebcc5bdac6a7535e"
+  },
+  "westward-act-black-hills": {
+    "date": "1877-02-28",
+    "title": "黑山地区的戴德伍德",
+    "caption": "莫罗，1876年立体照片",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2005695685/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/stereo/1s00000/1s00000/1s00400/1s00438r.jpg",
+    "sha256": "b19ef6a37ca62d1006941a94a964e8b0d832fcc0b2f62340eec3d179f71f0747"
+  },
+  "westward-land-r616": {
+    "date": "1880-03-06",
+    "title": "犹特代表团在华盛顿",
+    "caption": "1880年谈判代表团合影",
+    "credit": "马修·布雷迪；维基共享资源",
+    "source": "https://commons.wikimedia.org/wiki/File:Ute_delegation.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Ute_delegation.jpg",
+    "sha256": "1b141b3384ddb270c368fe5e197916d7c4b5403891fefc16e06cc739bfd426ae"
+  },
+  "westward-land-r659": {
+    "date": "1886-05-01",
+    "title": "哥伦比亚首领摩西",
+    "caption": "1894年摩西与同伴肖像",
+    "credit": "华盛顿州立大学图书馆",
+    "source": "https://content.libraries.wsu.edu/digital/collection/mcwhorter/id/121/",
+    "download": "https://content.libraries.wsu.edu/digital/api/singleitem/image/mcwhorter/121/default.jpg",
+    "sha256": "2c4d0b0cf1e55bd447aa2a469e31910a554e89b5ebbf68b8c3eb7d0ad41cd1ac"
+  },
+  "westward-act-great-sioux-reservation": {
+    "date": "1889-03-02",
+    "title": "苏族土地谈判代表",
+    "caption": "1889年12月，华盛顿代表团合影",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/pictures/item/91787207/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3b40000/3b42000/3b42000/3b42015v.jpg",
+    "sha256": "4d47fa6c57ad2d42738a7cc3c4def639c5146cd880f857b13083c1f789632adb"
+  },
+  "westward-oklahoma-organic-act": {
+    "date": "1890-05-02",
+    "title": "俄克拉何马的抢地潮",
+    "caption": "1889年《图画报》木刻插图",
+    "credit": "美国国会图书馆",
+    "source": "https://www.loc.gov/item/2002705659/",
+    "download": "https://tile.loc.gov/storage-services/service/pnp/cph/3b20000/3b24000/3b24900/3b24947r.jpg",
+    "sha256": "235ffac918cdb03012aff7d3b10bcdd43574bc6c27d6c61028d136b06707ae82"
+  },
+  "state-ut": {
+    "date": "1896-01-04",
+    "title": "盐湖城庆祝建州",
+    "caption": "1896年建州庆祝照片",
+    "credit": "杨百翰大学图书馆；维基共享资源",
+    "source": "https://commons.wikimedia.org/wiki/File:Statehood_celebration.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Statehood_celebration.jpg",
+    "sha256": "8041d33174ae3e58006b18cfbbf203486b90479eef0d12918b06570a1d15c2a8"
+  }
+}

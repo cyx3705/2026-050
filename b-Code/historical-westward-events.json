@@ -1569,10 +1569,11 @@
   },
   "westward-land-r175": {
     "date": "1832-09-21",
-    "title": "索克艾奥瓦东",
-    "detail": "黑鹰战争后，索克与福克斯于1832年让出密西西比河以东土地，协议并未终结对居地和迁移执行的争议。条款安排美国取得艾奥瓦土地，许多族人被迫离开原有村落。",
+      "title": "索克与福克斯让出艾奥瓦东部土地",
+      "detail": "黑鹰战争后，索克与福克斯代表在阿姆斯特朗堡签约，让出密西西比河西岸、今艾奥瓦州东部的大片土地。条约限令族人最迟于次年六月一日迁出，此后不得在让地上居住、耕种、捕鱼或狩猎。",
     "sources": [
-      "https://archive.org/stream/annualreportofbu218smit#page/736/mode/2up"
+        "https://archive.org/stream/annualreportofbu218smit#page/736/mode/2up",
+        "https://www.sacandfoxnation-nsn.gov/wp-content/uploads/2021/01/Sept_21_1832.pdf"
     ]
   },
   "westward-land-r176": {
