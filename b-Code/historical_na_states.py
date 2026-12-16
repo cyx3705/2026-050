@@ -29,6 +29,11 @@ END = "1901-01-01"
 LIMIT = {"ct": "1800-04-28", "ga": "1802-04-24", "nc": "1790-04-02",
          "va": "1792-06-01", "tx": "1850-12-13"}
 
+# The 1792 outline excludes both Kentucky and Alexandria. Use the first
+# post-retrocession outline for the western limit only. Intersecting it with
+# each dated Virginia record preserves the actual 1791 federal district cut.
+MAINLAND_DATE = {**LIMIT, "va": "1846-09-07"}
+
 
 # DATA-032. Names follow the actual state, including before a later partition.
 ZH = dict(zip(ADMISSION, (
@@ -95,7 +100,7 @@ def state_frames(encode):
     result = []
     for code, start, end, geometry in records:
         if code in LIMIT and start < LIMIT[code]:
-            mask, = (g for key, a, b, g in records if key == code and a <= LIMIT[code] < b)
+            mask, = (g for key, a, b, g in records if key == code and a <= MAINLAND_DATE[code] < b)
             geometry = sh.intersection(geometry, mask, grid_size=.00001)
             geometry = sh.union_all([p for p in sh.get_parts(geometry) if p.geom_type == "Polygon"])
         result.append(dict(code=code, start=start, until=end, geometry=encode(geometry),
@@ -128,6 +133,15 @@ def validate(states):
     assert inside("1788-01-02", -81.10, 32.08) == {"ga"}
     assert not inside("1788-01-01", -81.10, 32.08)
     assert not inside("1790-01-01", -86.8, 33.5)
+    # DATA-050. A federal district is not an admitted state. Test both banks.
+    for point, code in [((-77.0365, 38.8977), "md"), ((-77.046, 38.805), "va"),
+                        ((-77.085, 38.89), "va")]:
+        assert inside(ADMISSION[code], *point) == {code}
+        assert inside("1791-03-29", *point) == {code}
+        for day in ("1791-03-30", "1792-06-01", "1846-09-06"):
+            assert not inside(day, *point)
+        assert inside("1846-09-07", *point) == ({"va"} if code == "va" else set())
+    assert not inside("1791-03-29", -84.50, 38.05)  # Lexington, Kentucky
     assert not inside("1803-02-28", -82.99, 39.96)
     assert inside("1803-03-01", -82.99, 39.96) == {"oh"}
     assert inside("1819-12-01", -69.78, 44.32) == {"ma"}

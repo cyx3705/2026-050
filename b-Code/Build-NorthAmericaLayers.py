@@ -334,7 +334,7 @@ def early_administration(atlas, index_path):
     names = {r["code"]: r["label"][3] for r in atlas["states"] if r["code"] in first}
     # Use the treaty-date survey. Trim remote charter claims just as for
     # admitted states, without retroactively partitioning Maine or Virginia.
-    mainland = {code: state(code+"_state", states.LIMIT.get(code, PARIS)) for code in first}
+    mainland = {code: state(code+"_state", states.MAINLAND_DATE.get(code, PARIS)) for code in first}
     vt = state("vt_republic", PARIS)
     back = Transformer.from_crs(3857, 4326, always_xy=True).transform
     tracts = list(pending_tracts(atlas))
