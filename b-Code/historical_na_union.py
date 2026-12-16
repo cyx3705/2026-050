@@ -155,21 +155,14 @@ def eastern(core, old, emit):
     vermont = take(old("Vermont Republic", "1785-01-01"))
     sequence(vermont, (FIRST, colonies), ("1776-07-04", FEDERAL),
              ("1777-01-15", ("Vermont Republic", "佛蒙特共和国")), ("1791-03-04", FEDERAL))
-    six = take(old("Haudenosaunee", "1775-01-01"))
-    sequence(six, (FIRST, ("Haudenosaunee", "豪德诺索尼联盟")), ("1784-10-22", FEDERAL))
-    # Reuse the Revolution-era evidence, including changes in 1778, 1780 and
-    # 1781. Its western fringe is an estimate, not a surveyed military front.
-    transitions = {}
-    for start, until, year in [(FIRST, "1776-07-04", 1776), ("1776-07-04", "1778-01-01", 1776),
-                               ("1778-01-01", "1780-01-01", 1778), ("1780-01-01", "1781-01-01", 1780),
-                               ("1781-01-01", PARIS, 1781)]:
-        if year not in transitions:
-            edge = old(USA, f"{year}-01-01")
-            transitions[year] = cut(rest, edge), minus(rest, edge)
-        coast, interior = transitions[year]
-        emit(*(colonies if start == FIRST else FEDERAL), coast, start, until)
-        emit("British interior claims", "内陆原住民地区（英国声索）", interior, start, until)
-    emit(*FEDERAL, rest, PARIS, LAST)
+    from historical_na_revolution import REJOIN, partition
+    partition(rest, old, emit)
+    # Keep the later atlas on its original shared vertices. Recombining
+    # wartime coast cuts can otherwise create spurious mainland flashes
+    # when rounding much later snapshots to Float32.
+    previous_core = take(old("Haudenosaunee", FIRST))
+    emit(*FEDERAL, previous_core, REJOIN, LAST)
+    emit(*FEDERAL, rest, REJOIN, LAST)
 
 
 # Secession votes (not the day on which federal forces left each locality).

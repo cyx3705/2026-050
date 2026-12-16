@@ -268,6 +268,24 @@ def validate_copy(item):
             raise ValueError(f"{key} 史料链接无效 {url}")
 
 
+def marker_metadata():
+    """DATA-049. Explicit IDs only. Other series can coexist without a symbol."""
+    data = json.loads(EVENTS.with_name("historical-event-kinds.json").read_bytes())
+    kinds = {}
+    for kind, ids in data["kinds"].items():
+        if kind not in ("conflict seat claim diplomacy transfer dispute survey law ratification "
+                        "union secession land rights relocation taking period surrender war_decl peace coup exile mobilize twist front attack encircle defend siege").split():
+            raise ValueError(f"无效的事件类别 {kind}")
+        for key in ids:
+            if key in kinds:
+                raise ValueError(f"事件分类重复 {key}")
+            kinds[key] = kind
+    for key, target in data["aliases"].items():
+        if target in data["aliases"] or kinds[key] != kinds[target]:
+            raise ValueError(f"重复事件映射不一致 {key}")
+    return kinds, data["aliases"]
+
+
 def historical_events(parcels):
     def unique(pairs):
         values = {}
@@ -277,6 +295,7 @@ def historical_events(parcels):
             values[key] = value
         return values
 
+    kinds, _ = marker_metadata()
     notes = json.loads(EVENTS.read_bytes(), object_pairs_hook=unique)
     seats = {start: (until, town) for start, until, town in SEATS}
     approvals = {APPROVAL_IDS[f["id"]]: f for f in json.loads(ATLAS.read_bytes())["features"]
@@ -290,7 +309,7 @@ def historical_events(parcels):
         if not isinstance(note.get("sources"), list) or not note["sources"]:
             raise ValueError(f"{key} 缺少史料链接")
         source, *extra = note["sources"]
-        row = dict(id=key, date=day, series=SERIES, title=note["title"],
+        row = dict(id=key, date=day, series=SERIES, kind=kinds[key], title=note["title"],
                    description=note["detail"], source=source)
         if extra:
             row["additionalSources"] = extra
@@ -326,6 +345,15 @@ def validate(field, required, parcels):
     assert field["schemaVersion"] == 1
     events = field["events"]
     assert len(events) == len({e["id"] for e in events})
+    kinds, aliases = marker_metadata()
+    index = {e["id"]: e for e in events}
+    for key in kinds.keys() & index.keys():
+        assert index[key]["kind"] == kinds[key], key
+        if key in aliases:
+            assert index[key]["canonicalId"] == aliases[key]
+            assert index[key]["date"] == index[aliases[key]]["date"]
+        else:
+            assert "canonicalId" not in index[key], key
     current = {e["id"]: e for e in events if e.get("series") == SERIES or e["id"].startswith(PREFIX)}
     for item in current.values():
         validate_copy(item)
@@ -396,6 +424,15 @@ def main(check):
         if len({e["id"] for e in field["events"]}) != len(field["events"]):
             raise ValueError("Duplicate event ID in the historical field")
         by_id = {e["id"]: e for e in field["events"] if e["id"] not in previous}
+        # Add display metadata to the named global records only. Keep
+        # each source, date, text and coordinate independently queryable.
+        kinds, aliases = marker_metadata()
+        for key in by_id.keys() & kinds.keys():
+            by_id[key]["kind"] = kinds[key]
+            if key in aliases:
+                by_id[key]["canonicalId"] = aliases[key]
+            else:
+                by_id[key].pop("canonicalId", None)
         by_id.update({e["id"]: e for e in required})
         field["westwardSha256"] = event_digest({e["id"]: e for e in required})
         field["events"] = sorted(by_id.values(), key=lambda e: e["date"])

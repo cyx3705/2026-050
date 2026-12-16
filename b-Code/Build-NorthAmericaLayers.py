@@ -319,20 +319,77 @@ def check_temporary_edges():
     assert (delayed["start"], delayed["until"]) == (second, third)
 
 
+def early_administration(atlas, index_path):
+    """DATA-048. Colonial and confederation jurisdictions confer no statehood."""
+    from pyproj import Transformer
+    from shapely.affinity import translate
+    from historical_na_union import state, PARIS, USA
+    from historical_na_revolution import DECLARATION, VERMONT, DEWITT, COLONIES
+    from historical_north_america import original
+
+    source = json.loads(index_path.read_bytes())
+    if source["source"]["northAmerica1775"]["edition"] < 6:
+        raise ValueError("Build the Revolution-era political atlas before its subdivisions")
+    first = list(states.ADMISSION)[:13]
+    names = {r["code"]: r["label"][3] for r in atlas["states"] if r["code"] in first}
+    # Use the treaty-date survey. Trim remote charter claims just as for
+    # admitted states, without retroactively partitioning Maine or Virginia.
+    mainland = {code: state(code+"_state", states.LIMIT.get(code, PARIS)) for code in first}
+    vt = state("vt_republic", PARIS)
+    back = Transformer.from_crs(3857, 4326, always_xy=True).transform
+    tracts = list(pending_tracts(atlas))
+    # A military handover of an offshore island changes no internal land
+    # stroke. Derive labels from the largest connected controlled component.
+    dates = [FIRST, DECLARATION, VERMONT, DEWITT, PARIS, "1784-10-22"]
+    x, y = polity.ORIGIN
+    with index_path.with_name(source["binFile"]).open("rb") as stream:
+        read = original(source, stream)
+        for day, end in zip(dates, dates[1:]+[max(states.ADMISSION[c] for c in first)]):
+            owner = COLONIES[0] if day < DECLARATION else USA
+            held = read(owner, day)
+            bounds = translate(held.envelope, -x, -y)
+            claims = sh.union_all([g for a, b, g in tracts if a <= day < b and bounds.intersects(g)])
+            controlled = held.difference(translate(claims, x, y))
+            pieces = dict(mainland)
+            if day < VERMONT:
+                pieces["ny"] = pieces["ny"].union(vt)
+            edges = {code: [] for code in first}
+            # Assign each shared edge once. The earlier ratifier takes
+            # over the same edge in the ordinary state atlas at admission.
+            for i, code in enumerate(first):
+                for other in first[i+1:]:
+                    line = pieces[code].boundary.intersection(pieces[other].boundary)
+                    if line.is_empty:
+                        continue
+                    owner_code = min((code, other), key=states.ADMISSION.get)
+                    local = translate(line.intersection(controlled), -x, -y)
+                    edges[owner_code].extend(segments(local))
+            for code in first:
+                land = pieces[code].intersection(controlled)
+                ring = max(sh.get_parts(land), key=lambda g: g.area)
+                label = states.label_for(code, names[code], sh.transform(ring, back, interleaved=False))
+                if day < DECLARATION:
+                    label[4] = "特拉华三县" if code == "de" else states.ZH[code]+"殖民地"
+                yield dict(code=code, start=day, until=min(end, states.ADMISSION[code]),
+                           label=label, edges=encode_lines(edges[code]), releases=[])
+
+
 def province_field(atlas, check):
     """DATA-040. The regional renderer needs only timed lines and label rings."""
     target = DESTINATION.with_name("province-history.json")
     records = list(clipped_provinces(atlas))
+    administrations = list(early_administration(atlas, target.with_name("history-regions.json")))
     releases = [r for rec in records for r in rec["releases"]]
     assert releases and all(rec["start"] < r["start"] < rec["until"]
                             for rec in records for r in rec["releases"])
     temporary = [g for r in records for g in r.get("temporary", [])]
     assert temporary and all(r["start"] <= g["start"] < g["until"] <= r["until"]
                              for r in records for g in r.get("temporary", []))
-    print("Province field", len(records), "state intervals,", len(releases), "staged edge groups,",
+    print("Province field", len(administrations), "civil intervals,", len(records), "state intervals,",
+          len(releases), "staged edge groups,",
           len(temporary), "temporary edge groups")
     field = dict(countryCode="USA", origin=atlas["polity"]["origin"],
-                 first=FIRST, until=LAST, records=records,
+                 first=FIRST, until=LAST, records=records, administrations=administrations,
                  referenceNames=sorted({r["label"][3] for r in records} |
                                        {"Arizona", "New Mexico", "Oklahoma", "Alaska", "Hawaii", "District of Columbia"}))
     assert len({r["code"] for r in records}) == 45
@@ -343,7 +400,25 @@ def province_field(atlas, check):
         # rounding in the common projected grid, including distant states.
         claims = list(pending_tracts(atlas))
         interior = sh.STRtree([g.buffer(-.5, quad_segs=1) for _, _, g in claims])
-        for row in records:
+        # A change in international title at Paris must not promote
+        # still-untransferred land to the controlled colour.
+        for lon, lat, date, pending in [
+            (-82.40, 34.85, "1777-05-20", False),  # Greenville
+            (-83.17, 34.77, "1783-09-03", True),   # retained Cherokee lands
+            (-84.39, 33.76, "1783-09-03", True),   # Muscogee lands
+            (-79.80, 41.50, "1783-09-03", True),   # upper Allegheny
+            (-75.17, 39.95, "1783-09-03", False),  # Philadelphia
+        ]:
+            point = sh.Point(*polity.project(lon, lat))
+            assert any(a <= date < b and geom.contains(point) for a, b, geom in claims) == pending, (
+                lon, lat, date)
+        for day in [FIRST, "1776-07-04", "1777-05-20", "1783-09-03", "1788-01-02", "1790-05-29"]:
+            live = [r for r in administrations+records if r["start"] <= day < r["until"]]
+            assert len(live) == len({r["code"] for r in live}) == 13, day
+            assert all(r["label"][2] > 0 and r["label"][5] for r in live)
+        assert all(r["until"] <= states.ADMISSION[r["code"]] for r in administrations)
+        assert sum(bool(r["edges"]) for r in administrations if r["start"] == FIRST) >= 7
+        for row in records+administrations:
             for group in [row, *row["releases"], *row.get("temporary", [])]:
                 xy = np.frombuffer(b64decode(group["edges"]), dtype="<f4").reshape(-1, 2, 2)
                 lines = sh.linestrings(xy.astype(float))

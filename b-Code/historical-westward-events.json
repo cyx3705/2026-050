@@ -21,6 +21,19 @@
       "https://history.state.gov/departmenthistory/buildings/section3"
     ]
   },
+  "westward-staten-landing": {
+    "date": "1776-07-02",
+    "title": "英军登陆斯塔滕岛",
+    "detail": "大陆会议在费城表决独立的当天，英军在纽约港的斯塔滕岛登陆。岛上没有发生大规模抵抗，英军在这里集结。两天后《独立宣言》通过时，岛上仍由英军控制。",
+    "sources": [
+      "https://npshistory.com/publications/gate/fort-wadsworth-hrs.pdf#page=29",
+      "https://www.archives.gov/milestone-documents/declaration-of-independence"
+    ],
+    "coordinates": [
+      -74.16,
+      40.58
+    ]
+  },
   "declaration-of-independence": {
     "date": "1776-07-04",
     "title": "大陆会议通过《独立宣言》",
@@ -31,6 +44,44 @@
     "coordinates": [
       -75.15,
       39.95
+    ]
+  },
+  "westward-long-island-withdrawal": {
+    "date": "1776-08-30",
+    "title": "大陆军撤出长岛",
+    "detail": "长岛战事失利后，大陆军退至布鲁克林。华盛顿决定收拢兵力，部队连夜渡过东河，至八月三十日撤到曼哈顿。纽约港两岸的控制范围就此分开，长岛留在英军手中。",
+    "sources": [
+      "https://tile.loc.gov/storage-services/service/mss/mgw/mgw2/010/010.pdf#page=114",
+      "https://www.mountvernon.org/george-washington/the-revolutionary-war/washingtons-revolutionary-war-battles"
+    ],
+    "coordinates": [
+      -73.985,
+      40.69
+    ]
+  },
+  "westward-manhattan-control": {
+    "date": "1776-11-16",
+    "title": "英军控制曼哈顿全岛",
+    "detail": "英军九月进入纽约城时，大陆军仍在曼哈顿北部驻守。十一月十六日，岛上的最后一处大陆军据点华盛顿堡陷落，英军至此控制全岛。纽约城的占领一直延续到和约签订之后。",
+    "sources": [
+      "https://www.mountvernon.org/george-washington/the-revolutionary-war/washingtons-revolutionary-war-battles",
+      "https://npgallery.nps.gov/GetAsset/299316bc-9174-4860-beb0-b14d2a6bd37e#page=81"
+    ],
+    "coordinates": [
+      -73.94,
+      40.85
+    ]
+  },
+  "westward-newport-occupation": {
+    "date": "1776-12-08",
+    "title": "英军占领纽波特",
+    "detail": "英军进入纳拉甘西特湾，占领阿奎德内克岛上的纽波特。这个港口原是罗得岛重要的贸易中心。海湾北端的普罗维登斯仍由美方控制，罗得岛的沿海与内陆由此分隔。",
+    "sources": [
+      "https://npgallery.nps.gov/NRHP/GetAsset/NRHP/68000001_text#page=72"
+    ],
+    "coordinates": [
+      -71.31,
+      41.49
     ]
   },
   "westward-seat-baltimore": {
@@ -63,6 +114,19 @@
       "https://history.state.gov/departmenthistory/buildings/section4"
     ]
   },
+  "westward-dewitts-corner": {
+    "date": "1777-05-20",
+    "title": "切罗基下城代表签订德威特角条约",
+    "detail": "南卡罗来纳、佐治亚与切罗基下城代表在德威特角议和。切罗基人被迫让出南卡罗来纳西部大片土地。条约以奥科尼山一带为界，允许居民在当年收获已经种下的玉米。",
+    "sources": [
+      "https://scdah.sc.gov/news/2026-03/transcription-treaty-dewitts-corner-may-20-1777",
+      "https://schistory.org/may-1777-treaty-of-dewitts-corner/"
+    ],
+    "coordinates": [
+      -82.39,
+      34.33
+    ]
+  },
   "westward-seat-lancaster": {
     "date": "1777-09-27",
     "title": "大陆会议在兰开斯特开会一天",
@@ -81,19 +145,6 @@
       "https://history.state.gov/departmenthistory/buildings/section6"
     ]
   },
-  "extent-1778-01-01": {
-    "date": "1778-01-01",
-    "title": "地图分期 · 佛蒙特东部争议",
-    "detail": "佛蒙特宣布独立后，康涅狄格河两岸的城镇对归属仍有分歧。这一年，东岸部分城镇尝试加入佛蒙特。图上的年初界线用于比较年度变化，合并动议在当年稍后才出现。",
-    "sources": [
-      "https://upload.wikimedia.org/wikipedia/commons/9/94/Collections_of_the_Vermont_Historical_Society_%28IA_collectionsofver02vermuoft%29.pdf#page=124",
-      "https://www.colonialsociety.org/node/209"
-    ],
-    "coordinates": [
-      -86.5933862792079,
-      36.80811642116725
-    ]
-  },
   "westward-seat-philadelphia-1778": {
     "date": "1778-07-02",
     "title": "英军撤离后大陆会议重返费城",
@@ -103,30 +154,16 @@
       "https://history.state.gov/departmenthistory/buildings/section3"
     ]
   },
-  "extent-1780-01-01": {
-    "date": "1780-01-01",
-    "title": "地图分期 · 西部土地归属之争",
-    "detail": "多个州依据殖民时代的特许状，对阿巴拉契亚山以西的土地提出重叠主张。年初地图呈现这一时期的疆界。此后大陆会议敦促各州让出西部土地，以争取马里兰批准《邦联条例》。",
+  "westward-newport-evacuation": {
+    "date": "1779-10-25",
+    "title": "英军撤离纽波特",
+    "detail": "英军撤出纽波特，结束对阿奎德内克岛将近三年的占领。罗得岛重新接管这座港口。海湾两岸再次归于同一方，纽约港的长岛和曼哈顿则继续由英军占据。",
     "sources": [
-      "https://tile.loc.gov/storage-services/public/gdcmassbookdig/documentsillustr00hart_0/documentsillustr00hart_0.pdf#page=14",
-      "https://www.vermontpublic.org/local-news/2026-06-25/america-250-what-is-vermonts-story"
+      "https://npgallery.nps.gov/NRHP/GetAsset/NRHP/68000001_text#page=72"
     ],
     "coordinates": [
-      -75.34861092363914,
-      39.99905645227596
-    ]
-  },
-  "extent-1781-01-01": {
-    "date": "1781-01-01",
-    "title": "地图分期 · 佛蒙特跨河结盟",
-    "detail": "年初的地图记录了佛蒙特仍在争取承认的局面。同年，佛蒙特尝试把康涅狄格河东岸和纽约州一侧的部分城镇纳入管辖，引起新罕布什尔与纽约两州的反对。",
-    "sources": [
-      "https://upload.wikimedia.org/wikipedia/commons/9/94/Collections_of_the_Vermont_Historical_Society_%28IA_collectionsofver02vermuoft%29.pdf#page=124",
-      "https://csac.history.wisc.edu/wp-content/uploads/sites/281/2023/12/DC9-14-00-02_Vt.-Chronology.pdf#page=2"
-    ],
-    "coordinates": [
-      -82.94644781011941,
-      32.5198130074779
+      -71.31,
+      41.49
     ]
   },
   "westward-seat-princeton": {
@@ -141,16 +178,30 @@
   "paris-treaty-us-britain": {
     "date": "1783-09-03",
     "title": "英美签署《巴黎条约》",
-    "detail": "英国承认美国独立。条约把美国西界大体划到密西西比河，东北界则要从圣克罗伊河源头向北找到分水高地。双方对河源和高地位置各有解释，争议延续了半个多世纪。",
+    "detail": "英国承认美国独立，双方把美国西界大体划到密西西比河。原住民各族没有参加这场谈判，仍在条约线内生活并治理自己的土地。英美划界并未将这些土地一并交给美国。",
     "sources": [
       "https://www.archives.gov/milestone-documents/treaty-of-paris",
-      "https://www.internationalboundarycommission.org/en/about/history.php"
+      "https://www.internationalboundarycommission.org/en/about/history.php",
+      "https://home.nps.gov/articles/000/treaty-and-land-transaction-of-1784.htm"
     ],
     "coordinates": [
       2.332,
       48.855
     ],
     "until": "1784-03-01"
+  },
+  "westward-new-york-evacuation": {
+    "date": "1783-11-25",
+    "title": "英军撤离纽约城",
+    "detail": "《巴黎条约》签署后，英军仍在纽约港安排人员撤离。十一月二十五日，英军交出纽约城和布鲁克林，华盛顿随美军进入曼哈顿。港内斯塔滕岛上仍有部分英军等待离开。",
+    "sources": [
+      "https://www.nps.gov/resources/event.htm?eventID=474F977E-1DD8-B71B-0B9ED433852837D7",
+      "https://rotunda.upress.virginia.edu/founders/default.xqy?keys=FOEA-print-01-02-02-6084"
+    ],
+    "coordinates": [
+      -74.009,
+      40.708
+    ]
   },
   "westward-seat-annapolis": {
     "date": "1783-11-26",
@@ -159,6 +210,19 @@
     "sources": [
       "https://history.house.gov/People/Continental-Congress/Meeting-Places/",
       "https://history.state.gov/departmenthistory/buildings/section9"
+    ]
+  },
+  "westward-staten-evacuation": {
+    "date": "1783-12-01",
+    "title": "留驻斯塔滕岛的英军离开",
+    "detail": "纽约城交接之后，尚未登船的英军在斯塔滕岛等处短暂停留。十二月一日，最后一批留驻人员离开斯塔滕岛和桑迪胡克，纽约港这一阶段的分批撤离至此结束。",
+    "sources": [
+      "https://history.army.mil/Portals/143/Images/Publications/catalog/71-54.pdf#page=87",
+      "https://rotunda.upress.virginia.edu/founders/default.xqy?keys=FOEA-print-01-02-02-6084"
+    ],
+    "coordinates": [
+      -74.16,
+      40.58
     ]
   },
   "westward-treaty-fort-stanwix": {

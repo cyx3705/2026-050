@@ -396,7 +396,7 @@ def build():
     candidate = INDEX.with_name("history-regions-north-america-candidate.json")
     write_atlas(candidate, atlas, INDEX.with_name(atlas["binFile"]),
                 lambda stream, out: compile_regions(atlas, stream, out), KEY,
-                lambda stats: dict(stats, edition=5, louisianaJunction=True, pearlRiverPocket=True,
+                lambda stats: dict(stats, edition=6, louisianaJunction=True, pearlRiverPocket=True,
                                    canada1867Sha256=north.NRCAN_SHA, inputSha256=hashlib.sha256(active).hexdigest(),
                                    naturalEarthSha256=ADMIN_SHA, baseIndex=baseline.name, baseIndexSha256=digest,
                                    start=FIRST, until=LAST, newberrySha256=ARCHIVE_SHA256,

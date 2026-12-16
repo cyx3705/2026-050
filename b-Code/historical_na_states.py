@@ -39,7 +39,7 @@ ZH = dict(zip(ADMISSION, (
 ).split(), strict=True))
 
 
-def province(code, name, geom, perimeter):
+def label_for(code, name, geom):
     from historical_na_polity import project, ORIGIN
     # Encode the largest connected footprint in the engine's local byte grid.
     land = sh.transform(max(sh.get_parts(geom), key=lambda g: g.area), project, interleaved=False)
@@ -53,6 +53,11 @@ def province(code, name, geom, perimeter):
         if len(np.unique(points, axis=0)) >= 3:
             encoded.append(b64encode(points.tobytes()).decode("ascii"))
     x, y = center + ORIGIN
+    return [round(x), round(y), round(span), name, ZH[code]+"州", ".".join(encoded)]
+
+
+def province(code, name, geom, perimeter):
+    from historical_na_polity import project
     # Remove the continental perimeter before simplifying. Preserve internal
     # boundaries facing unorganized land, other states and territories alike.
     # Snap both inputs before the overlay. Rounding only during difference
@@ -62,7 +67,7 @@ def province(code, name, geom, perimeter):
     xy, index = sh.get_coordinates(paths, return_index=True)
     xy = np.column_stack(project(xy[:, 0], xy[:, 1]))
     edges = np.column_stack((xy[:-1], xy[1:]))[index[1:] == index[:-1]]
-    return dict(label=[round(x), round(y), round(span), name, ZH[code]+"州", ".".join(encoded)],
+    return dict(label=label_for(code, name, geom),
                 edges=b64encode(edges.astype("<f4").tobytes()).decode("ascii"))
 
 

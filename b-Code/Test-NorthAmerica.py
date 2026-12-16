@@ -13,8 +13,29 @@ from historical_hre import iter_shape_parts, canonical_name
 from historical_modern_frontiers import date_range
 from historical_north_america import INDEX, KEY, FIRST, LAST, USA, PROJECT, CODES, modern_records
 
+from historical_na_revolution import BRITISH as OCCUPATION
+
 # Longitude, latitude and dated ownership. The previous day is checked as well.
 CASES = [
+    (-74.16, 40.58, "1776-07-02", "Thirteen Colonies", OCCUPATION[0]),
+    (-73.58, 40.72, "1776-08-30", USA, OCCUPATION[0]),
+    (-73.97, 40.77, "1776-11-16", USA, OCCUPATION[0]),
+    (-71.30, 41.52, "1776-12-08", USA, OCCUPATION[0]),
+    (-71.30, 41.52, "1779-10-25", OCCUPATION[0], USA),
+    (-71.41, 41.82, "1776-12-08", USA, USA),
+    (-74.18, 40.73, "1776-11-16", USA, USA),
+    (-73.58, 40.72, "1783-11-25", OCCUPATION[0], USA),
+    (-73.97, 40.77, "1783-11-25", OCCUPATION[0], USA),
+    (-74.16, 40.58, "1783-12-01", OCCUPATION[0], USA),
+    (-82.40, 34.85, "1777-05-20", "Cherokee country", USA),
+    (-83.17, 34.77, "1777-05-20", "Cherokee country", "Cherokee country"),
+    (-84.39, 33.76, "1783-09-03", "Muscogee country", USA),
+    (-79.80, 41.50, "1783-09-03", "Upper Allegheny country", USA),
+    (-77.61, 43.16, "1783-09-03", "Haudenosaunee", "Haudenosaunee"),
+    (-75.68, 43.09, "1784-10-22", "Haudenosaunee", USA),
+    (-75.24, 43.10, "1776-07-04", "Thirteen Colonies", USA),
+    (-81.10, 32.08, "1780-01-01", USA, USA),
+    (-79.96, 40.44, "1776-07-04", "Thirteen Colonies", USA),
     (-71.06, 42.36, "1776-07-04", "Thirteen Colonies", USA),
     (-73.21, 44.48, "1777-01-15", USA, "Vermont Republic"),
     (-73.21, 44.48, "1791-03-04", "Vermont Republic", USA),
@@ -228,6 +249,11 @@ def check_geography(atlas, metadata, stream):
     dates = sorted({d for r in rows for d in (r["fromDate"], r["untilDate"])})
     assert dates[0] == FIRST and dates[-1] == LAST
     check_shared_borders(rows, names, stream)
+    # No automatic January reshuffles of the thirteen states' mainland.
+    assert metadata["edition"] >= 6
+    assert not any(name == USA and row["fromDate"] in
+                   {"1778-01-01", "1780-01-01", "1781-01-01"} for name, row in zip(names, rows))
+
     claims = metadata["northernClaims"]
     assert [s["claim"] for s in claims] == ["maine", "rush", "calhoun", "polk", "islands"]
     for entry, point in zip(claims, [(-68.35, 47.6), (-122.33, 47.61), (-118.2, 52.1),
