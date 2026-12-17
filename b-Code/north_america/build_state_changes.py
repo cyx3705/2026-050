@@ -13,7 +13,7 @@ from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
 ROOT = PROJECT_ROOT
-SOURCE = BuildPath(ROOT) / "b-Data/区域场/north-america-history.json"
+SOURCE = BuildPath(ROOT) / "b-Data/政权场/north-america-history.json"
 DESTINATION = BuildPath(ROOT) / "b-Data/区域场/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 

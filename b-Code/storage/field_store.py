@@ -16,14 +16,34 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'],
            '水系场': ['coast-sdf', 'river-coverage'], '人口场': ['population', 'admin1']}
-FIELDS = (*RASTERS, '区域场', '交通场', '城市场', '民族场', '事件场')
+FIELDS = (*RASTERS, '区域场', '政权场', '交通场', '城市场', '民族场', '事件场')
 DETAIL = '人口场/detail/'
 RANKS = {'水系场/water-ranks.bin':'水系场/water-lines.bin',
          '水系场/water-lake-ranks.bin':'水系场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','水系场/rivers.bin', '水系场/overview-river.bin', '水系场/water-coast-index.bin',
            '人口场/density.r8.gz'}
 # Do not ingest a legacy version database as a field payload.
-NESTED = '区域场/history-blocks.sqlite'
+NESTED = ('区域场/history-blocks.sqlite', '政权场/history-blocks.sqlite')
+
+
+def region_path(name):
+    """DATA-063. Only sovereign geometry and ownership move out of the administrative field."""
+    layer, _, item = name.partition('/')
+    if layer not in ('区域场', '政权场'):
+        return name
+    political = item.startswith(('history-regions', 'region-perimeters')) or item in {
+        'borders.json', 'global-border-field.json', 'coast-owners.bin', 'overseas.tsv',
+        'history-footprints.json', 'polity-subdivision.json', 'north-america-history.json', 'westward-frontiers.json'}
+    return ('政权场/' if political else '区域场/') + item
+
+
+def physical_layer(db, name):
+    # Preserve the original names and hashes of revisions predating the split.
+    if name.startswith('区域场/') and db.execute("SELECT 1 FROM blocks WHERE layer='政权场' LIMIT 1").fetchone():
+        name = region_path(name)
+    return name.split('/')[0]
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS blocks(layer TEXT NOT NULL, hash TEXT NOT NULL, size INTEGER NOT NULL,
     pos INTEGER NOT NULL, PRIMARY KEY(layer,hash)) WITHOUT ROWID;
@@ -67,7 +87,7 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
     if layer is None:
         row=db.execute('SELECT path FROM files WHERE object=? LIMIT 1',(obj,)).fetchone()
         if not row: raise ValueError('Unknown field object')
-        layer=row[0].split('/')[0]
+        layer=physical_layer(db,row[0])
     size, = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
     if end is None: end=size
     if not 0<=start<=end<=size: raise ValueError('Invalid byte range')
@@ -187,7 +207,7 @@ def layout(root):
             detail[path] = token
         add(src,'detail',slot,path,0,0,(w,n-step,w+step,n))
     for src in ['水系场/water-lines.json','高度场/global-divides.json','区域场/region-field.json',
-                '区域场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
+                '政权场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
             raise ValueError(src)
@@ -195,7 +215,9 @@ def layout(root):
             if kind not in m:
                 continue
             if kind=='chunks':
-                binary, checksum = '区域场/'+m['segments'],m['segmentSha256']
+                binary, checksum = src.split('/')[0]+'/'+m['segments'],m['segmentSha256']
+                if region_path(binary)!=binary:
+                    raise ValueError(f'Wrong field for {binary}')
             elif 'lake' in kind.lower():
                 binary, checksum = '水系场/water-lakes.bin',m['lakeSha256']
             else:
@@ -211,12 +233,12 @@ def layout(root):
     rev = read('交通场/latest.json')['revision']
     if '交通场/transport-'+rev+'.bin' not in checks:
         raise ValueError('Missing selected traffic revision')
-    hist = read('区域场/history-regions.json')
-    checks['区域场/'+hist['binFile']] = hist['binSha256']
+    src = '政权场/history-regions.json'
+    hist = read(src)
+    binary = '政权场/'+hist['binFile']
+    checks[binary] = hist['binSha256']
     def geographic(x,y):
         return math.degrees(x/6378137), math.degrees(math.atan(math.sinh(y/6378137)))
-    src = '区域场/history-regions.json'
-    binary = '区域场/'+hist['binFile']
     for i,t in enumerate(hist['records']):
         x0,y0,x1,y1 = t['bounds']
         add(src,'history',i,binary,t['byteOffset'],t['byteLength'],(*geographic(x0,y0),*geographic(x1,y1)))
@@ -276,6 +298,8 @@ def inventory(root):
             rel = p.relative_to(root).as_posix()
             if not p.is_file() or rel in DERIVED or rel.startswith(NESTED) or rel.endswith(('-wal','-shm')):
                 continue
+            if rel != region_path(rel):
+                raise ValueError(f'Misplaced staging file {rel}, expected {region_path(rel)}')
             if p.is_symlink() or not p.resolve().is_relative_to(root.resolve()):
                 raise ValueError(rel)
             if rel.endswith('.tmp'):
@@ -289,7 +313,8 @@ def validate(db, root, rev):
     if db.execute('PRAGMA quick_check').fetchone()[0]!='ok':
         raise ValueError('Database integrity check failed')
     count = 0
-    for layer,obj in db.execute("SELECT DISTINCT substr(path,1,instr(path,'/')-1),object FROM files WHERE rev=?",(rev,)):
+    for path,obj in db.execute("SELECT path,object FROM files WHERE rev=?",(rev,)):
+        layer=physical_layer(db,path)
         h = sha256()
         for data in chunks(db,root,obj,layer=layer):
             h.update(data)
@@ -336,10 +361,15 @@ def sync(root):
     checks,rasters,detail,spatial=layout(BuildPath(root))
     with closing(sqlite3.connect(catalog(root),uri=True)) as db:
         db.executescript(SCHEMA)
+        # BuildPath still reads the active revision while large snapshots are
+        # ingested. A rollback journal can lock those readers on page spill.
+        db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        if any(region_path(name)!=name for name in files):
+            raise ValueError('Split the combined region pack before syncing')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
         for name in sorted(before):
             obj=ingest(db,root,root/name,name,checks.get(name),rasters.get(name))
@@ -395,6 +425,8 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        if any(region_path(name)!=name for name in current):
+            raise ValueError('Administrative and polity objects are mixed')
         for name,value in checks.items():
             if current.get(name)!=value: raise ValueError(f'Out of date: {name}')
         for name,meta in rasters.items():
@@ -431,13 +463,21 @@ def window(db,src,kind,x,y,w,h,revision=None):
     if not 0<w<=GRID['width'] or not 0<=y<y+h<=GRID['height']:
         raise ValueError('Invalid query')
     digest = stored(db,src,revision)
+    # The spatial index is shared by source hash. Its paths are current, but
+    # a caller inspecting a pre-split revision needs that revision's names.
+    legacy = revision is not None and src.startswith('区域场/') and region_path(src)!=src
     step = GRID['step']
     west = (x%GRID['width'])*step-180
     north = 90-y*step
     for shift in (-360,0,360):
-        yield from db.execute("""SELECT slot,path,pos,size,west,south,east,north FROM spatial
+        rows = db.execute("""SELECT slot,path,pos,size,west,south,east,north FROM spatial
           WHERE source=? AND kind=? AND west<? AND (east>? OR (west=east AND west=?)) AND (south<? OR (south=north AND north=?)) AND north>?""",
           (digest,kind,west+w*step+shift,west+shift,west+shift,north,north,north-h*step))
+        if legacy:
+            for slot,path,*values in rows:
+                yield (slot,path.replace('政权场/', '区域场/', 1),*values)
+        else:
+            yield from rows
 
 
 def restore(root, revision, name, output):
@@ -448,22 +488,91 @@ def restore(root, revision, name, output):
         obj = stored(db,name,revision)
         h = sha256()
         with output.open('xb') as target:
-            for raw in chunks(db,root,obj,layer=name.split('/')[0]):
+            for raw in chunks(db,root,obj,layer=physical_layer(db,name)):
                 h.update(raw)
                 target.write(raw)
         if h.hexdigest()!=obj:
             raise ValueError('Restored object digest mismatch')
 
 
+def split_polities(root, output):
+    """Prepare the two replacement packs and their catalog offline. Never modify the source."""
+    root, output = Path(root).resolve(), Path(output).resolve()
+    if output.is_relative_to(root):
+        raise ValueError('Stage the replacement outside the live dataset')
+    output.mkdir(parents=True, exist_ok=False)
+    with closing(reader(root)) as src, closing(sqlite3.connect(catalog(output))) as db:
+        src.backup(db)
+        db.execute('PRAGMA journal_mode=DELETE')
+        parent, = db.execute('SELECT rev FROM active').fetchone()
+        if db.execute("SELECT 1 FROM blocks WHERE layer='政权场'").fetchone():
+            raise ValueError('Already split')
+        # Preserve every reachable block, including inactive files and compressed
+        # historical baselines. Identical bytes are local to each receiving pack.
+        objects = {'区域场': set(), '政权场': set()}
+        for path,obj in db.execute("SELECT DISTINCT path,object FROM files WHERE path LIKE '区域场/%'"):
+            objects[region_path(path).split('/')[0]].add(obj)
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='history_blocks'").fetchone():
+            objects['政权场'].update(row[0] for row in db.execute('SELECT object FROM history_blocks'))
+        db.execute('BEGIN IMMEDIATE')
+        db.execute("UPDATE blocks SET layer='legacy' WHERE layer='区域场'")
+        with pack_path(root,'区域场').open('rb') as source:
+            for layer, keys in objects.items():
+                blocks = set()
+                for obj in keys:
+                    blocks.update(row[0] for row in db.execute('SELECT block FROM pieces WHERE object=?',(obj,)))
+                with pack_path(output,layer).open('xb') as target:
+                    for key,pos,size in db.execute("SELECT hash,pos,size FROM blocks WHERE layer='legacy' ORDER BY pos"):
+                        if key not in blocks:
+                            continue
+                        source.seek(pos)
+                        raw=source.read(size)
+                        if len(raw)!=size or hash_bytes(raw)!=key:
+                            raise ValueError('Corrupt source block '+key)
+                        db.execute('INSERT INTO blocks VALUES(?,?,?,?)',(layer,key,size,target.tell()))
+                        target.write(raw)
+                        blocks.remove(key)
+                    target.flush()
+                    os.fsync(target.fileno())
+                if blocks:
+                    raise ValueError('Missing source blocks')
+                for obj in keys:
+                    digest=sha256()
+                    for raw in chunks(db,output,obj,layer=layer):
+                        digest.update(raw)
+                    if digest.hexdigest()!=obj:
+                        raise ValueError('Split object mismatch '+obj)
+                print('Verified',layer,len(keys),'objects',flush=True)
+        db.execute("DELETE FROM blocks WHERE layer='legacy'")
+        files = [(region_path(p),obj) for p,obj in db.execute('SELECT path,object FROM files JOIN active USING(rev)')]
+        rev = hash_bytes(json.dumps([GRID,sorted(files)],separators=(',',':')).encode())
+        db.execute('INSERT INTO revisions VALUES(?,?,1,?)',(rev,parent,json.dumps(GRID)))
+        db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,p,obj) for p,obj in files))
+        for path, in db.execute("SELECT DISTINCT path FROM spatial WHERE path LIKE '区域场/%'").fetchall():
+            if region_path(path)!=path:
+                db.execute('UPDATE spatial SET path=? WHERE path=?',(region_path(path),path))
+        db.execute('UPDATE active SET rev=?',(rev,))
+        if db.execute('PRAGMA quick_check').fetchone()!=('ok',):
+            raise ValueError('Catalog integrity check failed')
+        if src.execute('SELECT rev FROM active').fetchone()!=(parent,):
+            raise ValueError('Active revision changed during migration')
+        db.commit()
+        print('Prepared',parent,'->',rev,flush=True)
+
+
 if __name__=='__main__':
     actions = {'sync':sync,'check':check,'index':refresh_spatial}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=(*actions,'restore'))
+    parser.add_argument('mode',choices=(*actions,'restore','split-polities'))
     parser.add_argument('--revision')
     parser.add_argument('--path')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
-    if args.mode=='restore':
+    if args.mode=='split-polities':
+        if not args.output:
+            parser.error('Specify --output for an offline replacement set')
+        split_polities(DATA,args.output)
+    elif args.mode=='restore':
         if not args.path or not args.output:
             parser.error('Specify --path and --output')
         restore(DATA,args.revision,args.path,args.output)

@@ -6,6 +6,17 @@ sys.path.insert(0, str(PROJECT_ROOT.parent/'2026-052-NomosCore/b-code-图引擎/
 from nomos_fields import FieldPath, BuildPath, native_array, read_array
 
 DATA = BuildPath(PROJECT_ROOT) / 'b-Data'
+
+
+def admin_directory(root):
+    """History builders also accept an isolated, combined scratch directory."""
+    return root.with_name('区域场') if root.name == '政权场' else root
+
+
+def polity_directory(root):
+    return root.with_name('政权场') if root.name == '区域场' else root
+
+
 ARCHIVE = DATA / '源数据'
 EUROPE_INPUTS = ARCHIVE / 'Europe' / 'regional-grids'
 TERRARIUM = ARCHIVE / 'Terrarium'

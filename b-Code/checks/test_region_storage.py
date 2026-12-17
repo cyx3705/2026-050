@@ -113,6 +113,20 @@ class RegionStorage(unittest.TestCase):
             self.assertEqual(reader.read(), b"tail")
         self.assertEqual(data["changeYears"], [0, 1, 3, 2000])
 
+    def test_modern_refresh_preserves_dated_suffix(self):
+        from history.compile_region_timeline import compile_country_snapshot
+        data = self.data
+        data["changeYears"] = [0, 1, 2000]
+        north = data["source"]["northAmerica1775"] = dict(firstRecord=2, datedRecords=1)
+        dated = dict(data["records"][1], fromDate="1775-04-19", fromYear=1775, toYear=1782)
+        rows = [data["records"][0], dated]
+        with self.binary.open("rb") as base:
+            compile_country_snapshot(data, rows, Delta(base, BytesIO()), bytes(96), {}, {},
+                                     [(iso, iso, [1, 2, 3, 4], 0, 32, 48) for iso in ("AAA", "BBB")])
+        self.assertEqual(north["firstRecord"], 3)
+        self.assertEqual(data["records"][north["firstRecord"]:], [dated])
+        self.assertEqual([r["fromYear"] for r in rows], [1, 2000, 2000, 1775])
+
     def test_corrupt_input_does_not_publish(self):
         before = self.index.read_bytes()
         self.binary.write_bytes(self.raw[:-1])

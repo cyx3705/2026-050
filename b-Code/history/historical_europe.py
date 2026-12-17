@@ -13,6 +13,7 @@ import shapely
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import substring
 
+from storage.field_sources import admin_directory
 from history.historical_hre import canonical_name, decode_shape, polygonal, record_priority, write_atlas
 from regions.region_index_io import project_lonlat
 
@@ -26,9 +27,12 @@ EUROPEAN_CODES = set(("ALA ALB AND AUT BEL BGR BIH BLR CHE CYP CZE DEU DNK ESP E
 MATCH_DISTANCE = 3500
 MIN_LENGTH = 15000
 MAX_OUTSIDE_AREA = 1
-REGION_INDEXES = ((1, "region-field.json"), (0, "region-perimeters.json"))
 NATIONAL_SIMPLIFICATION = 80
 REVISION = 3
+
+
+def reference_indexes(root):
+    return ((1, admin_directory(root) / "region-field.json"), (0, root / "region-perimeters.json"))
 
 
 def county_fit_scope(iso):
@@ -265,9 +269,9 @@ def refine(index_path: Path, pack_parts, polygon_parts, area_km2, workers):
     root = index_path.parent
     raw_index = index_path.read_bytes()
     manifest = json.loads(raw_index)
-    catalogs = [(level, json.loads((root / filename).read_bytes())) for level, filename in REGION_INDEXES]
+    catalogs = [(level, path.parent, json.loads(path.read_bytes())) for level, path in reference_indexes(root)]
     inputs = {f"ADM{level}": catalog.get("modernSegmentSha256", catalog["segmentSha256"])
-              for level, catalog in catalogs}
+              for level, _, catalog in catalogs}
     previous = manifest["source"].get(SOURCE_KEY)
     if previous:
         if previous["revision"] == REVISION and previous["inputs"] == inputs:
@@ -286,7 +290,7 @@ def refine(index_path: Path, pack_parts, polygon_parts, area_km2, workers):
             pending.write_bytes(raw_index)
             pending.replace(root / base_name)
     scope = (*project_lonlat(*EUROPE[:2]), *project_lonlat(*EUROPE[2:]))
-    references = [read_reference_lines(root, catalog, level) for level, catalog in catalogs]
+    references = [read_reference_lines(folder, catalog, level) for level, folder, catalog in catalogs]
 
     def compile_regions(base, output):
         return apply_frontiers(manifest, base, output, scope, references, pack_parts, polygon_parts, area_km2, workers)

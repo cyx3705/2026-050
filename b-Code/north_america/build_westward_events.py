@@ -26,7 +26,7 @@ GEOD = Geod(ellps="WGS84")
 DATA = BuildPath(PROJECT_ROOT) / "b-Data"
 FIELD = DATA / "事件场/historical-events.json"
 PARCEL_FIELD = DATA / "区域场/westward-parcels.json"
-ATLAS = DATA / "区域场/north-america-history.json"
+ATLAS = DATA / "政权场/north-america-history.json"
 PREFIX = "westward-"
 # DATA-046. This is the sole editable event copy. The independent land
 # catalogue below describes specific tracts, including their areas.
@@ -455,7 +455,7 @@ def main(check, fetch):
     ]}
     from north_america.historical_us_claims import build
     claims = build()
-    target = DATA / "区域场/westward-frontiers.json"
+    target = DATA / "政权场/westward-frontiers.json"
     if check:
         assert json.loads(target.read_bytes()) == claims, "Stale frontier claims"
         validate(field, required, parcels)

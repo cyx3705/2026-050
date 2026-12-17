@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 from storage.region_storage import open_atlas
+from storage.field_sources import BuildPath, admin_directory
 from uuid import uuid4
 import zlib
 
@@ -171,14 +172,14 @@ def splice(atlas, baseline, source, out, roster, fitted, outside):
 
 
 def build(data, workers):
-    directory = data / "区域场"
+    directory = BuildPath(data) / "政权场"
     if not (directory / "history-regions.json").is_file():
         directory /= "fields"
     index = directory / "history-regions.json"
     raw = index.read_bytes()
     atlas = json.loads(raw)
     previous = atlas["source"].get(SOURCE_KEY)
-    fields = read_json(directory / "region-field.json")
+    fields = read_json(admin_directory(directory) / "region-field.json")
     reference = fields["segmentSha256"]
     if previous and previous["revision"] == REVISION and previous["referenceSha256"] == reference:
         print("The European county fit is already active", flush=True)
@@ -215,7 +216,7 @@ def build(data, workers):
         with open_atlas(source_path) as source:
             outside = restore_outside(cache, source, roster, domain)
             result = splice(atlas, baseline, source, output, roster, intervals, outside)
-        if index.read_bytes() != raw or read_json(directory / "region-field.json")["segmentSha256"] != reference:
+        if index.read_bytes() != raw or read_json(admin_directory(directory) / "region-field.json")["segmentSha256"] != reference:
             raise ValueError("The active atlas or its administrative lines changed during the build")
         return result
 

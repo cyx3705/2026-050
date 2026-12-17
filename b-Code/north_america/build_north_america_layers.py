@@ -23,7 +23,7 @@ from north_america import historical_na_laramie as laramie
 from north_america import historical_na_states as states
 from north_america import historical_na_polity as polity
 
-DESTINATION = royce.DATA / "区域场/north-america-history.json"
+DESTINATION = royce.DATA / "政权场/north-america-history.json"
 FIRST, LAST = "1775-01-01", "1901-01-01"
 CANADA_SHA = "a5eec0bee2f13a721578fba96b1bcfc5b1720775179d6dae3d7401cd5c495c5a"
 
@@ -376,9 +376,9 @@ def early_administration(atlas, index_path):
 
 def province_field(atlas, check):
     """DATA-040. The regional renderer needs only timed lines and label rings."""
-    target = DESTINATION.with_name("province-history.json")
+    target = royce.DATA / "区域场/province-history.json"
     records = list(clipped_provinces(atlas))
-    administrations = list(early_administration(atlas, target.with_name("history-regions.json")))
+    administrations = list(early_administration(atlas, DESTINATION.with_name("history-regions.json")))
     releases = [r for rec in records for r in rec["releases"]]
     assert releases and all(rec["start"] < r["start"] < rec["until"]
                             for rec in records for r in rec["releases"])

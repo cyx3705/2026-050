@@ -9,7 +9,8 @@ import struct
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import numpy as np
-from storage.field_sources import read_array
+from storage.field_sources import BuildPath, polity_directory, read_array
+from storage.field_store import region_path
 import shapely as sh
 from shapely.ops import substring
 
@@ -47,7 +48,8 @@ def source_chain(rows, ends, tolerance=1500):
 
 def apply_western_sahara(directory):
     fields = read_json(directory / 'region-field.json')
-    perimeters = read_json(directory / 'region-perimeters.json')
+    polity = polity_directory(directory)
+    perimeters = read_json(polity / 'region-perimeters.json')
     if perimeters.get('sources', {}).get('ESH', {}).get('administrativeRule') == SAHARA_RULE:
         return False
     if (not any(row['iso'] == 'MAR' for row in fields['countries']) or
@@ -58,7 +60,7 @@ def apply_western_sahara(directory):
     seams = {lod: source_chain([rows for chunk, rows in provinces if chunk['lod'] == lod], SAHARA_SEAM)
              for lod in range(len(fields['simplificationMeters']))}
     seam = seams[0]
-    mauritania = [rows for _, rows in segments(directory, perimeters, 'MRT', 0, 0)]
+    mauritania = [rows for _, rows in segments(polity, perimeters, 'MRT', 0, 0)]
     # The existing survey has three breaks on the exterior path. Join the survey endpoints
     # in geographic order; retain the Algeria junction and the exact northern seam junction.
     ends = [((-8.66812, 27.31494), (-12.00028, 25.34896)),
@@ -113,7 +115,7 @@ def apply_western_sahara(directory):
                 bin_segment(admin_bins, ('ESH' if belongs else 'MAR', tier, early, lod), tuple(a), tuple(b))
 
     perimeter_bins = defaultdict(list)
-    for chunk, rows in segments(directory, perimeters, 'MAR'):
+    for chunk, rows in segments(polity, perimeters, 'MAR'):
         lod = chunk['lod']
         for a, b in rows:
             x, y = (a + b) / 2
@@ -123,7 +125,7 @@ def apply_western_sahara(directory):
                 continue
             bin_segment(perimeter_bins, ('MAR', 0, False, lod), tuple(a), tuple(b))
 
-    mauritania_by_lod = list(segments(directory, perimeters, 'MRT'))
+    mauritania_by_lod = list(segments(polity, perimeters, 'MRT'))
     replaced = {}
     for lod in range(len(perimeters['simplificationMeters'])):
         rows = [rows for chunk, rows in mauritania_by_lod if chunk['lod'] == lod]
@@ -146,7 +148,7 @@ def apply_western_sahara(directory):
             bin_segment(perimeter_bins, ('MRT', 0, False, lod), tuple(a[-1]), tuple(b[0]))
 
     # Reassign source interior anchors on the south side so both native atlas paths agree.
-    owners_path = directory / 'coast-owners.bin'
+    owners_path = polity / 'coast-owners.bin'
     owners = bytearray(owners_path.read_bytes())
     magic, version, rings, anchors = struct.unpack_from('<4sIII', owners)
     if (magic, version, len(owners)) != (b'NMSO', 1, 16 + 4*rings + 20*anchors):
@@ -166,8 +168,8 @@ def apply_western_sahara(directory):
         fields['countries'].sort(key=lambda row: row['iso'])
         write_json(directory / 'region-field.json', fields)
     update_region_field_partial({'MAR', 'ESH'}, admin_bins, sources_patch={'ESH': provenance}, out_dir=directory)
-    update_perimeters_partial({'MAR', 'MRT', 'ESH'}, perimeter_bins, sources_patch={'ESH': provenance}, out_dir=directory)
-    with NamedTemporaryFile(dir=directory, prefix='coast-owners-', delete=False) as stream:
+    update_perimeters_partial({'MAR', 'MRT', 'ESH'}, perimeter_bins, sources_patch={'ESH': provenance}, out_dir=polity)
+    with NamedTemporaryFile(dir=polity, prefix='coast-owners-', delete=False) as stream:
         staged = Path(stream.name)
         stream.write(owners)
     try:
@@ -184,22 +186,24 @@ def copyfile(source, target):
 
 
 def prepare(source, destination):
-    from storage.field_sources import BuildPath
     source=BuildPath(source)
     if destination.exists():
         raise FileExistsError(f'Choose a new output directory: {destination}')
+    if (source / '区域场' / 'region-field.json').is_file():
+        source = source / '区域场'
     fields = source / 'fields' if (source / 'fields').is_dir() else source
     with TemporaryDirectory(dir=destination.parent) as temporary:
         package = Path(temporary) / 'package'
         package.mkdir(parents=True)
         for catalog, name in [('region-field.json', 'region-segments.bin'),
                               ('region-perimeters.json', 'region-perimeters.bin')]:
-            index = json.loads((fields / catalog).read_bytes())
+            folder = fields if catalog == 'region-field.json' else polity_directory(fields)
+            index = json.loads((folder / catalog).read_bytes())
             digest = index['segmentSha256']
             if index['segments'] not in (name, f'{Path(name).stem}-{digest[:24]}.bin'):
                 raise ValueError(f'Invalid segment filename in {catalog}')
             payload = package / name
-            copyfile(fields / index['segments'], payload)
+            copyfile(folder / index['segments'], payload)
             with payload.open('rb') as stream:
                 if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
                     raise ValueError(f'Geometry checksum mismatch in {catalog}')
@@ -211,17 +215,18 @@ def prepare(source, destination):
             index['segments'] = name
             (package / catalog).write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n',
                                           encoding='utf8', newline='\n')
-        copyfile(fields / 'coast-owners.bin', package / 'coast-owners.bin')
-        if (fields / 'overseas.tsv').is_file():
-            copyfile(fields / 'overseas.tsv', package / 'overseas.tsv')
-        history = fields / 'history-regions.json'
+        polity = polity_directory(fields)
+        copyfile(polity / 'coast-owners.bin', package / 'coast-owners.bin')
+        if (polity / 'overseas.tsv').is_file():
+            copyfile(polity / 'overseas.tsv', package / 'overseas.tsv')
+        history = polity / 'history-regions.json'
         if history.is_file():
             index = read_json(history)
             name = index['binFile']
             if Path(name).name != name:
                 raise ValueError('Invalid history region payload filename')
             payload = package / name
-            copyfile(fields / name, payload)
+            copyfile(polity / name, payload)
             with payload.open('rb') as stream:
                 if hashlib.file_digest(stream, 'sha256').hexdigest() != index['binSha256']:
                     raise ValueError('Geometry checksum mismatch in history-regions.json')
@@ -236,7 +241,18 @@ def prepare(source, destination):
                     (package / index['segments']).replace(package / stable)
                     index['segments'] = stable
                     write_json(catalog, index)
-        package.rename(destination)
+        # Apply the offline topology rules first, then emit the same two
+        # field directories used by the catalog and the native readers.
+        result = Path(temporary) / 'fields'
+        for folder in ('区域场','政权场'):
+            (result / folder).mkdir(parents=True)
+        for path in package.iterdir():
+            path.rename(result / region_path('区域场/' + path.name))
+        for folder,name in [('区域场','province-history.json'),('政权场','polity-subdivision.json')]:
+            path = (fields if folder == '区域场' else polity) / name
+            if path.is_file():
+                copyfile(path, result / folder / name)
+        result.rename(destination)
 
 
 if __name__ == '__main__':
@@ -248,7 +264,7 @@ if __name__ == '__main__':
     if args.apply_administration:
         if args.destination is not None:
             parser.error('--apply-administration takes one region directory')
-        directory = args.source.resolve()
+        directory = BuildPath(args.source.resolve())
         if (directory / 'fields' / 'region-field.json').is_file():
             directory /= 'fields'
         changed = apply_serbia_administration(directory)

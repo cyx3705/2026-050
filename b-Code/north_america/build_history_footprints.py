@@ -17,9 +17,9 @@ ROOT = PROJECT_ROOT
 from history.historical_hre import iter_shape_parts, polygonal
 from history.historical_modern_frontiers import date_range
 
-INDEX = BuildPath(ROOT) / "b-Data" / "区域场" / "history-regions.json"
-OUTPUT = BuildPath(ROOT) / "b-Data" / "区域场" / "history-footprints.json"
-NORTH_AMERICA = BuildPath(ROOT) / "b-Data" / "区域场" / "north-america-history.json"
+INDEX = BuildPath(ROOT) / "b-Data" / "政权场" / "history-regions.json"
+OUTPUT = BuildPath(ROOT) / "b-Data" / "政权场" / "history-footprints.json"
+NORTH_AMERICA = BuildPath(ROOT) / "b-Data" / "政权场" / "north-america-history.json"
 FIRST = date(1775, 1, 1)
 UNTIL = date(1901, 1, 1)
 # The lower 48 mainland, DC, and nearby coastal islands; excludes Alaska and

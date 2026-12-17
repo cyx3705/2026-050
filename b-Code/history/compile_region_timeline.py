@@ -12,7 +12,8 @@ import subprocess
 from uuid import uuid4
 from tempfile import TemporaryFile
 
-from storage.region_storage import Delta, compact, header, materialize, retire_view
+from storage.region_storage import Delta, compact, header, materialize, open_atlas, retire_view
+from storage.field_sources import BuildPath, admin_directory
 
 from history.historical_global_counties import SOURCE_KEY as COUNTY_FIT, build as build_county_fit
 from regions.region_index_io import ROOT, current_region_chunks, read_json, write_json
@@ -92,6 +93,10 @@ def historical_records(history):
 
 def compile_country_snapshot(history, rows, target, payload, codes, aliases, modern_records):
     polities = history["polities"]
+    # Regional additions are a dated suffix. Replacing ADM0 must not make
+    # modern countries part of that suffix or move a historical row into it.
+    north = history.get("source", {}).get("northAmerica1775")
+    start = len(rows)
     lookup = {row["id"]: i for i, row in enumerate(polities)}
     for code, name, bounds, bounds_start, geometry, end in modern_records:
         if code not in lookup:
@@ -106,6 +111,12 @@ def compile_country_snapshot(history, rows, target, payload, codes, aliases, mod
         rows.append(dict(polityIndex=lookup[code], name=name, fromYear=2000, toYear=2000,
                          area=(bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) / 1e6,
                          bounds=bounds, byteOffset=offset, byteLength=target.tell() - offset))
+    if north:
+        split = start - north["datedRecords"]
+        if split < 0 or any("fromDate" not in row for row in rows[split:start]):
+            raise ValueError("Invalid North America timeline suffix")
+        rows[split:] = rows[start:] + rows[split:start]
+        north["firstRecord"] = len(rows) - north["datedRecords"]
     change_years = {year for row in rows for year in (row["fromYear"], row["toYear"] + 1)}
     history.update(records=rows, recordCount=len(rows), polityCount=len(polities),
                    uniqueShapeCount=len({row["byteOffset"] for row in rows}),
@@ -162,8 +173,9 @@ def staging_directory(directory):
 def publish_indexes(directory, staging, indexes):
     for name, index in indexes:
         write_json(staging / name, index)
-        if (staging / name).read_bytes() != (directory / name).read_bytes():
-            (staging / name).replace(directory / name)
+        destination = (admin_directory(directory) if name == "region-field.json" else directory) / name
+        if (staging / name).read_bytes() != destination.read_bytes():
+            (staging / name).replace(destination)
 
 
 def territory_catalog():
@@ -213,10 +225,12 @@ def installed_rules(directory):
 
 
 def compile_timeline(data, compute, reference_only=False, modern_only=False):
-    directory = data / "区域场"
-    if not (directory / "region-field.json").is_file():
+    directory = BuildPath(data) / "政权场"
+    if not (admin_directory(directory) / "region-field.json").is_file():
         directory /= "fields"
-    fields = read_json(directory / "region-field.json")
+    Path(directory).mkdir(exist_ok=True)
+    Path(admin_directory(directory)).mkdir(exist_ok=True)
+    fields = read_json(admin_directory(directory) / "region-field.json")
     perimeters = read_json(directory / "region-perimeters.json")
     if reference_only:
         for index in (fields, perimeters):
@@ -232,6 +246,15 @@ def compile_timeline(data, compute, reference_only=False, modern_only=False):
     fitted = history["source"].get(COUNTY_FIT)
     if not fitted or not same_modern or fitted["referenceSha256"] != fields["segmentSha256"]:
         build_county_fit(data, workers=3, force=not same_modern)
+
+
+def refresh_snapshot(directory, staging, history, payload, codes, aliases, countries):
+    with open_atlas(directory / history["binFile"]) as base, TemporaryFile(dir=staging) as spool:
+        if base.read(16) != header(history):
+            raise ValueError("Invalid NMHR source")
+        target = Delta(base, spool)
+        compile_country_snapshot(history, historical_records(history), target, payload, codes, aliases, countries)
+        compact(directory, history, base, "timeline", target)
 
 
 def publish_timeline(directory, data, compute, modern_only, fields, perimeters, catalog):
@@ -256,7 +279,6 @@ def publish_timeline(directory, data, compute, modern_only, fields, perimeters, 
         with history_binary.open("rb") as source:
             source.seek(old_modern["byteOffset"])
             same_modern = source.read(old_modern["byteLength"]) == payload
-    rows = historical_records(history)
     with staging_directory(directory) as staging:
         chunks = reference_chunks(fields)
         if modern_only:
@@ -264,18 +286,35 @@ def publish_timeline(directory, data, compute, modern_only, fields, perimeters, 
         else:
             field_payload = staging / "segments.bin"
             reference_size = max(chunk["offset"] + chunk["count"] * STRIDE for chunk in chunks)
-            with field_payload.open("wb") as target, (directory / fields["segments"]).open("rb") as source:
+            with field_payload.open("wb") as target, (admin_directory(directory) / fields["segments"]).open("rb") as source:
                 copy_bytes(source, target, reference_size)
-            segments, digest = publish_payload(field_payload, directory, "region-segments")
+            segments, digest = publish_payload(field_payload, admin_directory(directory), "region-segments")
         fields.update(schemaVersion=2, segments=segments, segmentSha256=digest, modernSegmentSha256=digest,
                       chunks=chunks)
         perimeters.update(schemaVersion=2, chunks=reference_chunks(perimeters))
-        with history_binary.open("rb") as base, TemporaryFile(dir=staging) as spool:
-            if base.read(16) != header(history):
-                raise ValueError("Invalid NMHR source")
-            target = Delta(base, spool)
-            compile_country_snapshot(history, rows, target, payload, codes, aliases, countries)
-            compact(directory, history, base, "timeline", target)
+        north = history["source"].get("northAmerica1775")
+        if north:
+            # Keep the immutable pre-NA input reproducible with exactly the
+            # same modern NMCC as the current timeline (DATA-062).
+            raw = (directory / north["baseIndex"]).read_bytes()
+            if (hashlib.sha256(raw).hexdigest() != north["baseIndexSha256"]
+                    or north["outputSha256"] != history["binSha256"]):
+                raise ValueError("North America baseline changed")
+            if not same_modern:
+                baseline = json.loads(raw)
+                baseline["territories"] = catalog
+                refresh_snapshot(directory, staging, baseline, payload, codes, aliases, countries)
+                write_json(staging / "baseline.json", baseline)
+                digest = sha256_file(staging / "baseline.json")
+                name = f"history-regions-before-na-{digest[:20]}.json"
+                if not (directory / name).exists():
+                    (staging / "baseline.json").rename(directory / name)
+                if sha256_file(directory / name) != digest:
+                    raise ValueError("Invalid refreshed baseline")
+                north.update(baseIndex=name, baseIndexSha256=digest)
+        refresh_snapshot(directory, staging, history, payload, codes, aliases, countries)
+        if north:
+            north["outputSha256"] = history["binSha256"]
         materialize(directory, history)
         if (directory / "history-regions.json").read_bytes() != previous:
             raise ValueError("History index changed during compilation")

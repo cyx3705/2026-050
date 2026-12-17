@@ -12,6 +12,54 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_split_polities_preserves_old_revisions_and_independent_blocks(self):
+        from storage.field_sources import FieldPath
+        from storage.region_storage import StoredAtlas, header
+        import zlib
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)/'combined'
+            root.mkdir()
+            source = root/'fixture'
+            output = Path(tmp)/'split'
+            shared = b'x'*CHUNK
+            atlas = header({'records':[]})+b'baseline'
+            with closing(sqlite3.connect(field_store.catalog(root))) as db,db:
+                db.executescript(SCHEMA)
+                db.execute("INSERT INTO active VALUES(1,'old')")
+                for name in ('region-field.json','province-history.json','region-perimeters.json','history-regions.json'):
+                    source.write_bytes(shared+name.encode())
+                    path = '区域场/'+name
+                    obj = ingest(db,root,source,path)
+                    db.execute("INSERT INTO files VALUES('old',?,?)",(path,obj))
+                db.execute("INSERT INTO spatial VALUES(?,'history','0','区域场/history-regions.json',0,1,0,0,1,1)",(obj,))
+                db.executescript("""
+                    CREATE TABLE history_blocks(id INTEGER PRIMARY KEY, hash BLOB, object TEXT);
+                    CREATE TABLE history_versions(name TEXT, digest TEXT, size INTEGER);
+                    CREATE TABLE history_pieces(name TEXT, start INTEGER, block INTEGER);
+                """)
+                source.write_bytes(zlib.compress(atlas))
+                obj = ingest(db,root,source,'区域场/base')
+                digest = hash_bytes(atlas)
+                db.execute("INSERT INTO history_blocks VALUES(1,?,?)",(bytes.fromhex(digest),obj))
+                db.execute("INSERT INTO history_versions VALUES('old.bin',?,?)",(digest,len(atlas)))
+                db.execute("INSERT INTO history_pieces VALUES('old.bin',0,1)")
+            field_store.split_polities(root,output)
+            with closing(reader(output)) as db:
+                self.assertEqual({r[0] for r in db.execute('SELECT path FROM active JOIN files USING(rev)')},
+                    {'区域场/region-field.json','区域场/province-history.json','政权场/region-perimeters.json','政权场/history-regions.json'})
+                self.assertEqual(db.execute('SELECT path FROM spatial').fetchone()[0],'政权场/history-regions.json')
+                for prefix,rev in [('区域场','old'),('政权场',None)]:
+                    name = prefix+'/history-regions.json'
+                    spans = list(window(db,name,'history',0,0,32768,16384,rev))
+                    self.assertEqual([row[1] for row in spans],[name])
+                self.assertEqual(db.execute('SELECT count(*) FROM blocks WHERE hash=?',(hash_bytes(shared),)).fetchone()[0],2)
+            with StoredAtlas(output/'政权场/old.bin') as stream:
+                self.assertEqual(stream.read(),atlas)
+            field_store.restore(output,'old','区域场/history-regions.json',root/'restored')
+            self.assertEqual((root/'restored').read_bytes(),shared+b'history-regions.json')
+            self.assertEqual(FieldPath(output/'区域场/province-history.json').read_bytes(),shared+b'province-history.json')
+            self.assertFalse(FieldPath(output/'区域场/history-regions.json').exists())
+
     def test_incremental(self):
         with TemporaryDirectory() as tmp, closing(sqlite3.connect(':memory:')) as db:
             root = Path(tmp)

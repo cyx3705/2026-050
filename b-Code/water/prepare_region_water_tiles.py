@@ -34,14 +34,15 @@ def add_segments(buckets, xy, step, extent):
 
 def source_lines(extent, steps):
     groups = {layer: [{}, {}] for layer in LAYERS}
-    region = DATA / '区域场'
-    national = json.loads((region/'global-border-field.json').read_bytes())
+    polity = DATA / '政权场'
+    national = json.loads((polity/'global-border-field.json').read_bytes())
     for line in national['lines']:
         points = np.asarray(line['points'], dtype='<f8')
         xy = np.column_stack((points[:-1], points[1:]))
         for buckets, step in zip(groups['national'], steps):
             add_segments(buckets, xy, step, extent)
     for name in ('region-perimeters.json', 'region-field.json'):
+        region = DATA / '区域场' if name == 'region-field.json' else polity
         idx = json.loads((region/name).read_bytes())
         overview_lod = idx['simplificationMeters'].index(320)
         with (region/idx['segments']).open('rb') as src:

@@ -5,7 +5,7 @@ to Nomos's authoritative land mask in b-Data/水系场/water-coast.bin so coastl
 seas (e.g. Caspian) match the map 1:1.
 
 Output format:
-- b-Data/区域场/history-regions.bin:
+- b-Data/政权场/history-regions.bin:
   Header (16 bytes): magic="NMHR" (0x52484D4E), uint32 version=1, uint32 recordCount, uint32 reserved=0
   Per unique shape block (4-byte aligned, deduplicated by source geometry):
     float64 bounds[4] (x0, y0, x1, y1)
@@ -14,7 +14,7 @@ Output format:
     uint32 ringCount, uint32 totalPts
     uint32 ringCounts[ringCount]
     float32 pts[totalPts * 2]  (closed rings WITHOUT duplicate closing vertex)
-- b-Data/区域场/history-regions.json:
+- b-Data/政权场/history-regions.json:
   Metadata, SHA-256 provenance, changeYears, polities (with optional curated zhName), and records.
 """
 from __future__ import annotations
@@ -86,7 +86,7 @@ HISTOGIS_DIR = BuildPath(ROOT) / "b-Data" / "源数据" / "HistoGIS" / "v2019"
 OSM_MODERN_BIN = BuildPath(ROOT) / "b-Data" / "源数据" / "OSM-Europe-Modern" / "combat-countries-osm.bin"
 CHINA_OFFICIAL_JSON = BuildPath(ROOT) / "b-Data" / "源数据" / "China-Boundaries" / "100000.json"
 COAST_BIN = BuildPath(ROOT) / "b-Data" / "水系场" / "water-coast.bin"
-REGION_DIR = BuildPath(ROOT) / "b-Data" / "区域场"
+REGION_DIR = BuildPath(ROOT) / "b-Data" / "政权场"
 OUT_BIN = REGION_DIR / "history-regions.bin"
 OUT_JSON = REGION_DIR / "history-regions.json"
 
@@ -2657,7 +2657,7 @@ def refine_german_state_frontier(archive):
 
 def refine_european_frontiers(german_archive, workers):
     refine_german_state_frontier(german_archive)
-    if all((REGION_DIR / filename).is_file() for _, filename in historical_europe.REGION_INDEXES):
+    if all(path.is_file() for _, path in historical_europe.reference_indexes(REGION_DIR)):
         historical_europe.refine(OUT_JSON, pack_parts, extract_polygon_parts, _approx_geodesic_km2, workers)
 
 
@@ -2798,7 +2798,7 @@ def main() -> None:
         refine_early_us(early_us_archive, args.workers)
         return
     if args.upgrade_europe_admin_frontiers:
-        if not OUT_JSON.is_file() or not all((REGION_DIR / name).is_file() for _, name in historical_europe.REGION_INDEXES):
+        if not OUT_JSON.is_file() or not all(path.is_file() for _, path in historical_europe.reference_indexes(REGION_DIR)):
             parser.error("--upgrade-europe-admin-frontiers requires the historical atlas and modern region indexes")
         refine_european_frontiers(german_archive, args.workers)
         return

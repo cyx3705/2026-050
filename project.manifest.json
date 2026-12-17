@@ -55,6 +55,7 @@
       "b-Data/城市场",
       "b-Data/人口场",
       "b-Data/区域场",
+      "b-Data/政权场",
       "b-Data/水系场",
       "b-Data/交通场"
     ],
@@ -62,7 +63,7 @@
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "景观场.pack", "经济场.pack", "水系场.pack", "人口场.pack", "区域场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "景观场.pack", "经济场.pack", "水系场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -119,6 +120,7 @@
     "prepareRegionPerimeters": "python -B -X utf8 b-Code regions.prepare_regions --perimeters",
     "buildEuropeLandscape": "python -B -X utf8 b-Code terrain.build_europe_landscape",
     "prepareEconomy": "python -B -X utf8 b-Code terrain.prepare_europe_economy",
+    "splitPolityStore": "python -B -X utf8 b-Code storage.field_store split-polities --output <new-directory>",
     "syncFieldStore": "python -B -X utf8 b-Code storage.field_store sync",
     "checkFieldStore": "python -B -X utf8 b-Code storage.field_store check",
     "indexFieldStore": "python -B -X utf8 b-Code storage.field_store index",
@@ -209,7 +211,7 @@
     },
     {
       "name": "USFS Tribal Ceded Lands, Royce 1899, Saunt Invasion of America, Perreault 2025 Driver map, GNIS and Statutes at Large",
-      "purpose": "DATA-028 美国地块与原住民族分区资料及 DATA-029 晚期协议定位，DATA-040 同步生成区域场/province-history.json，包含逐日省界和名称，DATA-041 按实控日期截断州界，在实控州域与宣称地之间补临时州界。DATA-038 将历史事件和独立地块档案分别写入事件场与区域场。DATA-049 从 historical-event-kinds.json 读取分类和同日别名。DATA-046 统一维护 historical-westward-events.json，构建和回读时核验西进事件的标题、正文及史料链接。DATA-045 从北美历史索引读取美国北部宣称分区，与历史政权面共用几何。事件命令按 DATA-042 从 Newberry、HydroBASINS、具名河线与外交文件生成区域场/westward-frontiers.json。源档、许可差异和校验见土地变迁说明"
+      "purpose": "DATA-028 美国地块与原住民族分区资料及 DATA-029 晚期协议定位，DATA-040 同步生成区域场/province-history.json，包含逐日省界和名称，DATA-041 按实控日期截断州界，在实控州域与宣称地之间补临时州界。DATA-038 将历史事件和独立地块档案分别写入事件场与区域场。DATA-049 从 historical-event-kinds.json 读取分类和同日别名。DATA-046 统一维护 historical-westward-events.json，构建和回读时核验西进事件的标题、正文及史料链接。DATA-045 从北美历史索引读取美国北部宣称分区，与历史政权面共用几何。事件命令按 DATA-042 从 Newberry、HydroBASINS、具名河线与外交文件生成政权场/westward-frontiers.json。源档、许可差异和校验见土地变迁说明"
     },
     {
       "name": "U.S. Census Bureau 2020 DDMV, GeoEPR 2023 + HEG 1.0 (CC BY-NC-SA 4.0), UNSD UNdata POP 26, requests, lxml, pycountry",

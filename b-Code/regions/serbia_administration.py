@@ -6,7 +6,7 @@ import io
 from zipfile import ZipFile
 
 import numpy as np
-from storage.field_sources import read_array, ADMIN_LINES
+from storage.field_sources import read_array, ADMIN_LINES, polity_directory
 import shapefile
 import shapely as sh
 from shapely.geometry import LineString
@@ -96,7 +96,8 @@ def restore_northern_ways(bins, tolerances):
 
 def apply_serbia_administration(directory):
     field_path = directory / "region-field.json"
-    perimeter_path = directory / "region-perimeters.json"
+    polity = polity_directory(directory)
+    perimeter_path = polity / "region-perimeters.json"
     field = read_json(field_path)
     perimeters = read_json(perimeter_path)
     country = next((c for c in field["countries"] if c["iso"] == "SRB"), None)
@@ -110,7 +111,7 @@ def apply_serbia_administration(directory):
     districts = [c for c in modern_chunks if c["iso"] in KOSOVO_CODES and c["count"]]
     if not districts and field_rule not in (PREVIOUS_RULE, RULE):
         return False
-    seam_chunks = [] if perimeter_rule in (PREVIOUS_RULE, RULE) else kosovo_perimeter(directory, perimeters)
+    seam_chunks = [] if perimeter_rule in (PREVIOUS_RULE, RULE) else kosovo_perimeter(polity, perimeters)
     if field_rule != RULE:
         province_tier = 1 if any(c["level"] == 1 for c in districts) else 2
         bins = defaultdict(list)
@@ -127,7 +128,7 @@ def apply_serbia_administration(directory):
                 if chunk["level"] == province_tier:
                     add(chunk, stream, 2, False)
         if districts:
-            with (directory / perimeters["segments"]).open("rb") as stream:
+            with (polity / perimeters["segments"]).open("rb") as stream:
                 for chunk in seam_chunks:
                     if chunk["lod"] <= 2:
                         add(chunk, stream, 1, False)

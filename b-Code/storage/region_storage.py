@@ -15,7 +15,7 @@ from storage.field_sources import BuildPath
 
 def data_root(root):
     root=Path(root)
-    return root.parent if root.name=='区域场' else root
+    return root.parent if root.name in ('区域场','政权场') else root
 BLOCK = 2 << 20
 
 
@@ -112,7 +112,7 @@ class StoredAtlas(io.RawIOBase):
                 if row is None:
                     raise ValueError("Missing history block")
                 self.start, digest, obj = row
-                packed = b"".join(storage.chunks(self.db,self.root,obj,layer='区域场'))
+                packed = b"".join(storage.chunks(self.db,self.root,obj,layer='政权场'))
                 self.data = zlib.decompress(packed)
                 if sha256(self.data).digest() != digest or self.pos >= self.start + len(self.data):
                     raise ValueError("Corrupt history block")
@@ -164,7 +164,7 @@ def save(root, parts, *, atlas=None, suffix=None):
     with closing(connect(root)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         digest, layout, pos = sha256(), [], 0
-        with storage.pack_path(data_root(root),'区域场').open("ab") as pack:
+        with storage.pack_path(data_root(root),'政权场').open("ab") as pack:
             for data in parts:
                 digest.update(data)
                 key = sha256(data).digest()

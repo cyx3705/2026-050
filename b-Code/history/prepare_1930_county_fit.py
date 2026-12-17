@@ -16,6 +16,7 @@ import shapely as sh
 from shapely.geometry import Polygon, box, shape
 
 from regions.region_index_io import project_3857 as project
+from storage.field_sources import BuildPath
 from history.historical_county_fit import MIN_SHARE, MAX_SHARE, allocate_parcels
 from history.historical_europe import EUROPEAN_CODES, county_fit_scope
 from history.historical_global_counties import SOURCE_KEY as GLOBAL_COUNTY_FIT
@@ -244,7 +245,7 @@ def replace_year(atlas, base, output, land, fitted):
 
 
 def build(data, host):
-    directory = data / "区域场"
+    directory = BuildPath(data) / "政权场"
     if not (directory / "history-regions.json").is_file():
         directory /= "fields"
     index = directory / "history-regions.json"

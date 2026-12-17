@@ -16,7 +16,7 @@
 | [`project.manifest.json`](./project.manifest.json) | 项目身份、活动目录与全量离线构建/验证命令 |
 | [`b-Office/现行约定.md`](./b-Office/现行约定.md) | 数据工厂职责边界、路径约定与存量规格入口 |
 | `b-Code/` | Python GIS 数据构建、历史疆界编译与数据验证脚本 |
-| `b-Data/` | 本地数据区（不入 Git）：根目录直接存放 `catalog.sqlite` 和十个场包，上游原件单独归档 |
+| `b-Data/` | 本地数据区（不入 Git）：根目录直接存放 `catalog.sqlite` 和十一个场包，上游原件单独归档 |
 | `b-Backup/` | 本机备份与第三方归档，按需存放，不入 Git，不参与项目文档检查 |
 
 ## Python 工具（DATA-058）
@@ -42,7 +42,7 @@ python -B -X utf8 b-Code storage.field_store check
 
 ## 统一场存储（DATA-057、DATA-059）
 
-十个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
+十一个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
 
 离线构建完成后执行 `python -B -X utf8 b-Code storage.field_store sync`，再执行同一命令的 `check` 模式。验收用 `testFieldStore` 和 `testFieldGenerators`。本机完整的寻址、备份与恢复规则见 `b-Data/数据存储规范.md`。仓库内另见[现行约定](b-Office/现行约定.md)。
 
@@ -52,9 +52,9 @@ python -B -X utf8 b-Code storage.field_store check
 
 配套 NomosCore 的 NOMOS-MAP-FIELD-003 直接读取四个原生场。启动宿主时可用 `NOMOS_GRID_CACHE` 指向同一 F 盘缓存根目录。未配置或缓存失效时按需从原生场计算。运行中的缓存可移走或补回。DATA-054 已将全球显示和战线场生成统一到 NomosCore。数据根无需 `共享显示`。运行 `python -B -X utf8 b-Code storage.display_cache --native-only` 可在无缓存条件下复算全量摘要。
 
-## 历史区域场存储（DATA-052）
+## 历史政权场存储（DATA-052）
 
-区域历史索引及 NMHR 二进制对象按逻辑名读取。历史版本的有序几何引用在共享目录库中，压缩字节存入区域场包。候选通过验收后再同步发布。
+区域历史索引及 NMHR 二进制对象按逻辑名读取。历史版本的有序几何引用在共享目录库中，压缩字节存入政权场包。候选通过验收后再同步发布。
 
 `python -B -X utf8 b-Code storage.maintain_region_storage plan` 只列出可回收的旧文件。维护步骤、校验与清理范围见[现行约定](b-Office/现行约定.md)。
 

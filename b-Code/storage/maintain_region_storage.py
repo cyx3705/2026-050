@@ -7,14 +7,14 @@ from copy import deepcopy
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BuildPath, admin_directory
 import re
 from tempfile import TemporaryDirectory
 
 from storage.region_storage import (StoredAtlas, archive, compact, connect, header,
                             materialize, ranges, read_parts)
 
-ROOT = BuildPath(PROJECT_ROOT) / "b-Data" / "区域场"
+ROOT = BuildPath(PROJECT_ROOT) / "b-Data" / "政权场"
 ACTIVE = "history-regions.json"
 CANDIDATE = "history-regions-north-america-candidate.json"
 ADMIN = ("region-field.json", "region-perimeters.json")
@@ -120,10 +120,11 @@ def inventory(root):
         hashes.update(re.findall(r'"([a-f0-9]{64})"', raw.decode()))
         keep.update(re.findall(r'"(history-regions[-a-z0-9]*\.bin)"', raw.decode()))
     for name in ADMIN:
-        indexes[name] = (root / name).read_bytes()
+        folder = admin_directory(root) if name == "region-field.json" else root
+        indexes[name] = (folder / name).read_bytes()
         data = json.loads(indexes[name])
         keep.add(data["segments"])
-        with (root / data["segments"]).open("rb") as stream:
+        with (folder / data["segments"]).open("rb") as stream:
             checked(stream, data["segmentSha256"])
     active = json.loads(indexes[ACTIVE])["binFile"]
     with (root / active).open("rb") as stream:
