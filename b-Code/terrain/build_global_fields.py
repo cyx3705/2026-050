@@ -97,7 +97,7 @@ def coast_bands(sdf, rivers):
 
 
 def build(staging):
-    from terrain.global_rasters import build_global_coast_sdf, build_global_landscape, build_global_economy
+    from terrain.global_rasters import build_global_coast_sdf, build_global_landscape
 
     source_manifest = TERRARIUM / 'terrarium-z7.json'
     native = json.loads(source_manifest.read_text(encoding='utf8'))
@@ -139,19 +139,13 @@ def build(staging):
     write_field(staging,'landscape',bands(landscape),['landscape'],['1'],sources,'Sentinel-2 native 10 m, exported at grid spacing',
                 all_earth,'European category axis, shared Gaussian reconstruction and European overlap blend')
     del landscape
-    economic,sources = build_global_economy(land, staging)
-    european_economy = EUROPE_INPUTS/'europe-economy.grid'
-    sources.append({'file': european_economy.relative_to(DATA).as_posix(),
-                    'sha256': digest(european_economy),
-                    'role': 'European regional input fused into the global field'})
-    write_field(staging,'economy',bands(economic),['economy'],['1'],sources,'GHSL 30 arc seconds; national/NUTS3 GDP',
-                all_earth,'Built surface weighted by GDP and multi-scale density; European overlap blend')
-    del economic
+    from terrain.build_economy import build as build_economy, PRODUCTS
+    build_economy(staging)
     products = []
     for field, folder in RASTER_FIELDS.items():
         (staging/field).rename(staging/folder)
         (DATA/folder).mkdir(exist_ok=True)
-        products.extend([Path(folder)/'tiles.bin', Path(folder)/'field.json'])
+        products.extend(Path(folder)/p for p in (PRODUCTS if field=='economy' else ('tiles.bin','field.json')))
     install(staging, DATA, products)
 
 

@@ -119,7 +119,8 @@
     "prepareAdministrativeFootprints": "python -B -X utf8 b-Code regions.prepare_combat_countries --admin",
     "prepareRegionPerimeters": "python -B -X utf8 b-Code regions.prepare_regions --perimeters",
     "buildEuropeLandscape": "python -B -X utf8 b-Code terrain.build_europe_landscape",
-    "prepareEconomy": "python -B -X utf8 b-Code terrain.prepare_europe_economy",
+    "prepareEconomy": "python -B -X utf8 b-Code terrain.build_economy <staging>",
+    "activateEconomy": "python -B -X utf8 b-Code terrain.build_economy --activate <staging>",
     "splitPolityStore": "python -B -X utf8 b-Code storage.field_store split-polities --output <new-directory>",
     "syncFieldStore": "python -B -X utf8 b-Code storage.field_store sync",
     "checkFieldStore": "python -B -X utf8 b-Code storage.field_store check",
@@ -234,7 +235,7 @@
       "purpose": "提取固定 ODbL 快照中的行政、道路及水系数据。交通场和 DATA-012-RIVER-001 河名索引使用 PyOsmium 和 Shapely 分块编译"
     },
     {
-      "name": "Python 3 + numpy + Pillow + scipy + shapely >= 2.1 + pyshp + pyproj",
+      "name": "Python 3 + numpy + tifffile + Pillow + scipy + shapely >= 2.1 + pyshp + pyproj",
       "purpose": "离线 GIS 数据清洗、连续场重建、历史疆界求解与独立数值校验"
     },
     {
@@ -274,8 +275,8 @@
       "purpose": "全球行政区几何与边界证据，按逐国 Git LFS SHA-256 校验并登记年份、含义、许可和原件"
     },
     {
-      "name": "JRC Copernicus GHSL R2023A, Eurostat nama_10r_3gdp & World Bank API",
-      "purpose": "建成区面积/三维建筑体积与人均 GDP 大数据，融合为连续经济水平场"
+      "name": "Ye, Yang. Global 500 m Annual GDP Gridded Dataset, Zenodo 23201003 (CC BY 4.0)",
+      "purpose": "DATA-064 全球 2023 GDP，2015 年不变美元，按球面交叠面积分配像元总量。"
     },
     {
       "name": "Cliopatria v0.2.2, CShapes 2.0, HistoGIS (ACDH-ÖAW v2019), Stadestér v1.0",

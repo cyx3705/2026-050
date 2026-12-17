@@ -29,11 +29,26 @@ class DisplayCacheTests(unittest.TestCase):
         data = np.arange(4*6*5, dtype="<f4").reshape(4, 6, 5)
         data[:2, :2, 0] = np.nan
         data[0, 2, 0] = np.nan
+        data[0, 0, 3] = np.nan
         result = reduce_overview(data, step=2)
+        self.assertEqual(result[0, 0, 3], np.nansum(data[:2, :2, 3])/4)
         self.assertTrue(np.isnan(result[0, 0, 0]))
         self.assertEqual(result[0, 1, 0], np.nanmean(data[:2, 2:4, 0]))
         for i in range(1, 5):
             self.assertEqual(result[1, 1, i], data[2:, 2:4, i].mean())
+
+    def test_gdp_source_amounts_at_seam_and_high_latitude(self):
+        from terrain.build_economy import fractions, GRID, pixel_areas
+        step = GRID['step']
+        x = fractions(-step/4, step/2, 1, False)
+        self.assertEqual(x[-1, 0], .5)
+        self.assertEqual(x[0, 0], .5)
+        y = fractions(15+step*.25, step*.5, 10, True)
+        np.testing.assert_allclose(np.asarray(y.sum(axis=0)), 1.)
+        amounts = np.arange(10.) * 12345.
+        area = pixel_areas()
+        density = y.dot(amounts) / area
+        self.assertAlmostEqual(density @ area, amounts.sum())
 
     def test_cache_location(self):
         with self.assertRaises(ValueError):

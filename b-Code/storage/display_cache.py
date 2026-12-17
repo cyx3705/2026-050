@@ -97,6 +97,8 @@ def reduce_overview(band, step=STEP):
             result[:, :, i] = np.divide(np.nansum(cells, axis=(1, 3)), count,
                                         out=np.full(count.shape, np.nan, np.float32), where=count > 0)
         else:
+            if i == 3:
+                cells = np.nan_to_num(cells, nan=0.)
             result[:, :, i] = cells.mean(axis=(1, 3), dtype=np.float32)
     return result
 

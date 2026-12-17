@@ -159,10 +159,11 @@ def ingest(db, root, path, relative, expected=None, raster=None):
     return obj
 
 
-def layout(root):
+def layout(root, economy=None):
     checks, rasters, detail, spatial = {}, {}, {}, []
     def read(name):
-        raw = (root/name).read_bytes()
+        path = economy/Path(name).name if economy and name.startswith('经济场/') else root/name
+        raw = path.read_bytes()
         checks[name] = hash_bytes(raw)
         return json.loads(raw)
     def add(src, kind, slot, path, pos, size, bounds):
@@ -174,11 +175,19 @@ def layout(root):
         src = field+'/field.json'
         m = read(src)
         binary = field+'/tiles.bin'
+        selected = field=='经济场' and economy is not None
+        tiles = economy/'tiles.bin' if selected else root/binary
+        if field=='经济场' and (selected or 'detail' in m):
+            if (m['year']!=2023 or m['units']!=['USD2015/km²'] or set(m['detail'])!={'detail.json','detail.bin'}
+                    or not math.isclose(m['sourceTotal'], m['total'], rel_tol=1e-7)):
+                raise ValueError('Invalid GDP snapshot')
+            for key, digest in m['detail'].items():
+                checks[field+'/'+key] = digest
         stride = CHUNK*len(channels)
         if (m['channels']!=channels or m['sampleSpacing']!=GRID['step'] or m['encoding']!='f32-le'
                 or m['noData']!='0x7fc00000' or len(m['sha256'])!=8192
                 or any(m.get(k, GRID[k])!=GRID[k] for k in ('width','height','tile'))
-                or (root/binary).stat().st_size!=8192*stride):
+                or tiles.stat().st_size!=8192*stride):
             raise ValueError(f'Unaligned {field}')
         rasters[binary] = m
         for i in range(8192):
@@ -354,11 +363,16 @@ def update_river_index(db, root, files):
     db.execute('INSERT INTO river_source VALUES(?,?)',(path,key))
 
 
-def sync(root):
+def sync(root, *, economy=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
-    before=inventory(root)
-    checks,rasters,detail,spatial=layout(BuildPath(root))
+    # A GDP replacement must not publish loose work from unrelated field builds.
+    def inputs():
+        if economy is None: return inventory(root)
+        return {'经济场/'+name:(economy/name).stat().st_mtime_ns
+                for name in ('field.json','tiles.bin','detail.json','detail.bin')}
+    before=inputs()
+    source = BuildPath(root) if economy is None else FieldPath(root)
     with closing(sqlite3.connect(catalog(root),uri=True)) as db:
         db.executescript(SCHEMA)
         # BuildPath still reads the active revision while large snapshots are
@@ -366,24 +380,26 @@ def sync(root):
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
+        checks,rasters,detail,spatial=layout(source, economy)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
         if any(region_path(name)!=name for name in files):
             raise ValueError('Split the combined region pack before syncing')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
         for name in sorted(before):
-            obj=ingest(db,root,root/name,name,checks.get(name),rasters.get(name))
+            path = root/name if economy is None else economy/Path(name).name
+            obj=ingest(db,root,path,name,checks.get(name),rasters.get(name))
             if name.startswith(DETAIL) and name.endswith('.gz') and not obj.startswith(Path(name).name.split('.')[0]):
                 raise ValueError(name)
             files[name]=obj
-        update_river_index(db,root,files)
+        if economy is None: update_river_index(db,root,files)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():
             if name not in before and stored(db,geometry)!=files[geometry]:
                 raise ValueError(f'Rebuild ranks in Core for changed geometry: {geometry}')
             n,=db.execute('SELECT size FROM objects WHERE hash=?',(files[name],)).fetchone()
-            if n*6!=BuildPath(root/geometry).stat().st_size:
+            if n*6!=(source/geometry).stat().st_size:
                 raise ValueError(f'Rank/geometry count mismatch: {name}')
         for name,expected in checks.items():
             if files.get(name)!=expected: raise ValueError(f'Missing or mismatched input {name}')
@@ -404,7 +420,7 @@ def sync(root):
         db.executemany('INSERT OR IGNORE INTO spatial VALUES(?,?,?,?,?,?,?,?,?,?)',spatial)
         print('New unique blocks',db.execute('SELECT count(*) FROM blocks').fetchone()[0]-old_count,flush=True)
         validate(db,root,rev)
-        if before!=inventory(root):
+        if before!=inputs():
             raise ValueError('Data changed before activation')
         db.execute('INSERT OR REPLACE INTO active VALUES(1,?)',(rev,))
         db.commit()
