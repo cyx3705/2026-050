@@ -1,7 +1,6 @@
 """DATA-025. Native GHS-POP display tiles, separate from ADM1 statistics."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import gzip
 import hashlib
 import json
 import re
@@ -15,6 +14,7 @@ import rasterio
 from rasterio.windows import Window
 
 from storage.field_sources import ARCHIVE, DATA
+from storage.field_store import save_detail_tile
 from storage.height_field_install import install
 
 BASE = 'GHS_POP_E2025_GLOBE_R2023A_4326_'
@@ -39,17 +39,6 @@ def encode(counts, north, seconds):
     area = 6371.0088**2 * np.deg2rad(seconds/3600) * -np.diff(np.sin(edge))
     density = counts / np.maximum(area[:, None], 1e-10)
     return (1 + np.rint(254*np.log1p(density)/np.log(100001)).clip(0,254)).astype('uint8')
-
-
-def save(folder, tiles, grid, x, y, pixels):
-    name = f'{grid}-{x}-{y}'
-    if grid == 3 and not pixels.any():
-        tiles[name] = 'empty'
-        return
-    data = gzip.compress(pixels.tobytes(), compresslevel=1 if grid==3 else 3, mtime=0)
-    key = hashlib.sha256(data).hexdigest()[:24]
-    tiles[name] = key
-    (folder / (key+('.f32.gz' if grid==3 else '.r8.gz'))).write_bytes(data)
 
 
 def read(image, x, y, size):
@@ -108,9 +97,9 @@ def generate(path, stage, meta):
                         last = a[:len(edge), -1]
                         last += np.where((edge > 0) & (edge != last), edge, 0)
                     total += a.sum(dtype='f8')
-                    save(folder, meta['tiles'], 30, x, y, encode(a, top-y*10, 30))
+                    save_detail_tile(folder, meta['tiles'], 30, x, y, encode(a, top-y*10, 30))
                     b = a.reshape(600,2,600,2).sum(axis=(1,3), dtype='f8')
-                    save(folder, meta['tiles'], 60, x, y, encode(b, top-y*10, 60))
+                    save_detail_tile(folder, meta['tiles'], 60, x, y, encode(b, top-y*10, 60))
             ref = json.loads((DATA/'人口场/field.json').read_text(encoding='utf8'))['sourceTotal']
             if not np.isclose(total, ref, rtol=1e-6):
                 raise ValueError(f'Population total mismatch {total} vs {ref}')
@@ -147,11 +136,11 @@ def generate(path, stage, meta):
                     total += a.sum(dtype='f8')
                     # Sum residents before taking the logarithm at regional scale.
                     b = a.reshape(600,4,600,4).sum(axis=(1,3), dtype='f8')
-                    save(folder, meta['tiles'], 12, col*5+x, row*5+y, encode(b, top-y*2, 12))
+                    save_detail_tile(folder, meta['tiles'], 12, col*5+x, row*5+y, encode(b, top-y*2, 12))
                     for i in range(2):
                         for j in range(2):
                             c = a[i*1200:(i+1)*1200, j*1200:(j+1)*1200]
-                            save(folder, meta['tiles'], 3, col*10+x*2+j, row*10+y*2+i, c.astype('<f4', copy=False))
+                            save_detail_tile(folder, meta['tiles'], 3, col*10+x*2+j, row*10+y*2+i, c.astype('<f4', copy=False))
     meta['sources'][path.name] = dict(sha256=sha, url=url, people=float(total),
                                      west=left, north=top, seconds=seconds)
     if match and col in (0, 35):

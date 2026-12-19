@@ -40,9 +40,13 @@ python -B -X utf8 b-Code storage.field_store check
 
 `buildMajorCities` 从 Natural Earth 原件生成全球与欧洲主要城市。`buildEuropeLandscape` 与 `prepareEconomy` 生成全球场构建所需的欧洲区域网格。`prepareSolarDiffraction --output <目标文件>` 离线生成图引擎需要的光学表。生成器不会自动修改 Core。
 
+## 建筑场（DATA-065）
+
+`building` 是 2026-11-16 OSM 已绘建筑的占地比例，按约 100 米原格的整格球面面积归一到 0–1，按面积加权生成公共格概览。与人口场共用场包目录、原格浮点分块、多级显示分块和地图主着色器。值为零也可能源于漏绘。用 `map.fields.building.evaluate(lon, lat, undefined, 'native')` 查原格占地率，`map.fields.building.integral(window)` 求公共网格窗口内的占地平方公里数。交互地图在“图层与显示”中开启“建筑场”。离线构建、资源要求和验证见 [现行约定](b-Office/现行约定.md)。
+
 ## 统一场存储（DATA-057、DATA-059）
 
-十一个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
+十二个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
 
 离线构建完成后执行 `python -B -X utf8 b-Code storage.field_store sync`，再执行同一命令的 `check` 模式。验收用 `testFieldStore` 和 `testFieldGenerators`。本机完整的寻址、备份与恢复规则见 `b-Data/数据存储规范.md`。仓库内另见[现行约定](b-Office/现行约定.md)。
 

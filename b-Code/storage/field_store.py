@@ -3,6 +3,7 @@ from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
 import argparse
+import gzip
 import json
 import math
 import os
@@ -14,10 +15,9 @@ from nomos_fields import BLOCK as CHUNK
 DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
-RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'],
+RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '水系场': ['coast-sdf', 'river-coverage'], '人口场': ['population', 'admin1']}
 FIELDS = (*RASTERS, '区域场', '政权场', '交通场', '城市场', '民族场', '事件场')
-DETAIL = '人口场/detail/'
 RANKS = {'水系场/water-ranks.bin':'水系场/water-lines.bin',
          '水系场/water-lake-ranks.bin':'水系场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','水系场/rivers.bin', '水系场/overview-river.bin', '水系场/water-coast-index.bin',
@@ -120,9 +120,9 @@ def detail_bytes(folder, name):
     else:
         root = folder.resolve().parents[1]
         with closing(reader(root)) as db:
-            data = b''.join(chunks(db, root, stored(db, DETAIL+name)))
+            data = b''.join(chunks(db, root, stored(db, path.resolve().relative_to(root).as_posix())))
     if not hash_bytes(data).startswith(name.split('.')[0]):
-        raise ValueError(f'Damaged population tile {name}')
+        raise ValueError(f'Damaged detail tile {name}')
     return data
 
 
@@ -137,6 +137,11 @@ def intern(db, pack, stream, raster=None):
             i=len(refs)//len(raster['channels'])
             if hash_bytes(data)!=raster['sha256'][f'{i//128}-{i%128}.bin']:
                 raise ValueError(f'Native tile checksum {i}')
+            if layer=='建筑场':
+                import numpy as np
+                values=np.frombuffer(data,'<f4')
+                if not (values.min()>=0 and values.max()<=1):
+                    raise ValueError(f'Invalid building coverage tile {i}')
         for i in range(0,len(data),CHUNK):
             raw=data[i:i+CHUNK]
             key=hash_bytes(raw)
@@ -159,10 +164,49 @@ def ingest(db, root, path, relative, expected=None, raster=None):
     return obj
 
 
-def layout(root, economy=None):
+def save_detail_tile(folder, tiles, seconds, x, y, pixels, *, compression=None):
+    """Store one native float32 or display uint8 tile under its content hash."""
+    native = pixels.dtype.str=='<f4'
+    if not native and pixels.dtype.str!='|u1':
+        raise ValueError('Invalid detail tile type')
+    name = f'{seconds}-{x}-{y}'
+    if native and not pixels.any():
+        tiles[name] = 'empty'
+        return
+    level = compression if compression is not None else (1 if native else 3)
+    data = gzip.compress(pixels.tobytes(), compresslevel=level, mtime=0)
+    key = hash_bytes(data)[:24]
+    tiles[name] = key
+    (folder / (key+('.f32.gz' if native else '.r8.gz'))).write_bytes(data)
+
+
+def detail_slots(m, prefix):
+    levels = m.get('levels', [{'seconds':s,'tile':t} for s,t in [(3,1200),(12,600),(30,1200),(60,600)]])
+    spans = {str(level['seconds']):level['seconds']*level['tile']/3600 for level in levels}
+    fine = str(levels[0]['seconds'])
+    local = set(list(spans)[:2])
+    for slot,token in m['tiles'].items():
+        level,col,row = slot.split('-')
+        x,y = int(col),int(row)
+        step = spans[level]
+        if not (0<=x<round(360/step) and 0<=y<round(180/step) and slot==f'{level}-{x}-{y}'):
+            raise ValueError(slot)
+        w = m['fineWest' if level in local else 'west']+x*step
+        n = m['north']-y*step
+        path = None
+        if token!='empty':
+            if not re.fullmatch('[a-f0-9]{24}',token):
+                raise ValueError(slot)
+            path = prefix+token+('.f32.gz' if level==fine else '.r8.gz')
+        yield slot,path,token,(w,n-step,w+step,n)
+
+
+def layout(root, economy=None, building=None):
     checks, rasters, detail, spatial = {}, {}, {}, []
+    overrides = {'经济场': economy, '建筑场': building}
     def read(name):
-        path = economy/Path(name).name if economy and name.startswith('经济场/') else root/name
+        folder = overrides.get(name.split('/')[0])
+        path = folder/name.split("/",1)[1] if folder else root/name
         raw = path.read_bytes()
         checks[name] = hash_bytes(raw)
         return json.loads(raw)
@@ -173,10 +217,21 @@ def layout(root, economy=None):
         spatial.append((checks[src],kind,str(slot),path,pos,size,w,s,e,n))
     for field,channels in RASTERS.items():
         src = field+'/field.json'
-        m = read(src)
         binary = field+'/tiles.bin'
-        selected = field=='经济场' and economy is not None
-        tiles = economy/'tiles.bin' if selected else root/binary
+        selected = overrides.get(field)
+        tiles = selected/'tiles.bin' if selected else root/binary
+        if field=='建筑场' and not selected and not (root/src).exists() and not tiles.exists():
+            continue  # Snapshots before DATA-065.
+        m = read(src)
+        if field=='建筑场' and (m['year']!=2026 or m['units']!=['1'] or m['id']!='building'
+                or m['coverage']!=[-180,-90,180,90] or not m['statistics']['footprints']
+                or m['statistics']['missingNodes'] or not 0 < m['statistics']['maximum'] <= 1):
+            raise ValueError('Invalid building coverage')
+        if field=='建筑场' and (selected or 'detail' in m):
+            stats=m['detailStatistics']
+            if set(m['detail'])!={'detail/index.json'} or not math.isclose(
+                    stats['areaKm2'],m['statistics']['areaKm2'],rel_tol=1e-7):
+                raise ValueError('Invalid building detail totals')
         if field=='经济场' and (selected or 'detail' in m):
             if (m['year']!=2023 or m['units']!=['USD2015/km²'] or set(m['detail'])!={'detail.json','detail.bin'}
                     or not math.isclose(m['sourceTotal'], m['total'], rel_tol=1e-7)):
@@ -195,26 +250,29 @@ def layout(root, economy=None):
             step = GRID['step']*256
             add(src,'grid',f'{x}-{y}',binary,i*stride,stride,
                 (-180+x*step,90-(y+1)*step,-180+(x+1)*step,90-y*step))
-    src = DETAIL+'index.json'
-    m = read(src)
-    g = m['grid']
-    if (g['width'],g['height'],g['tile'],g['pixelsPerDegree'],g['west'],g['north'],g['crs'],g['encoding']) != (
-            432000,216000,1200,1200,m['fineWest'],m['north'],'EPSG:4326','f32-le'):
-        raise ValueError('Misaligned population detail grid')
-    for slot, token in m['tiles'].items():
-        level,x,y = map(int,slot.split('-'))
-        step = {3:1,12:2,30:10,60:10}[level]
-        if not (0<=x<360//step and 0<=y<180//step):
-            raise ValueError(slot)
-        w = m['fineWest' if level<=12 else 'west']+x*step
-        n = m['north']-y*step
-        path = None
-        if token!='empty':
-            if not re.fullmatch('[a-f0-9]{24}',token):
-                raise ValueError(slot)
-            path = DETAIL+token+('.f32.gz' if level==3 else '.r8.gz')
-            detail[path] = token
-        add(src,'detail',slot,path,0,0,(w,n-step,w+step,n))
+    for field in ('人口场','建筑场'):
+        raster = rasters.get(field+'/tiles.bin')
+        if field=='建筑场' and (not raster or 'detail' not in raster):
+            continue
+        prefix = field+'/detail/'
+        src = prefix+'index.json'
+        m = read(src)
+        g = m['grid']
+        width,tile = (432000,1200) if field=='人口场' else (393216,1024)
+        if (g['width'],g['height'],g['tile'],g['pixelsPerDegree'],g['west'],g['north'],g['crs'],g['encoding']) != (
+                width,width//2,tile,width/360,m['fineWest'],m['north'],'EPSG:4326','f32-le'):
+            raise ValueError('Misaligned detail grid '+field)
+        if field=='建筑场':
+            if (checks[src]!=raster['detail']['detail/index.json'] or
+                    (m['version'],m['year'],m['west'],m['fineWest'],m['north'],g['units'])!=(1,2026,-180,-180,90,'1') or
+                    [(l['seconds'],l['tile']) for l in m['levels']]!=[(1296000/width*f,t) for f,t in [(1,1024),(4,768),(12,1024),(24,512)]] or
+                    len(m['tiles'])!=384*192+128*64+2*32*16 or
+                    sum(t!='empty' for t in m['tiles'].values())!=raster['detailStatistics']['pages']):
+                raise ValueError('Invalid building detail index')
+        for slot,path,token,bounds in detail_slots(m,prefix):
+            if path:
+                detail[path] = token
+            add(src,'detail',slot,path,0,0,bounds)
     for src in ['水系场/water-lines.json','高度场/global-divides.json','区域场/region-field.json',
                 '政权场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
@@ -363,16 +421,24 @@ def update_river_index(db, root, files):
     db.execute('INSERT INTO river_source VALUES(?,?)',(path,key))
 
 
-def sync(root, *, economy=None):
+def sync(root, *, economy=None, building=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
-    # A GDP replacement must not publish loose work from unrelated field builds.
+    # Isolated replacements must not publish loose work from unrelated builds.
+    if economy is not None and building is not None:
+        raise ValueError('Select one replacement at a time')
+    replacement = building or economy
     def inputs():
+        if building is not None:
+            names = ['field.json','tiles.bin','detail/index.json']
+            index = json.loads((building/'detail/index.json').read_bytes())
+            names.extend({path for _,path,_,_ in detail_slots(index,'detail/') if path})
+            return {'建筑场/'+name:(building/name).stat().st_mtime_ns for name in names}
         if economy is None: return inventory(root)
         return {'经济场/'+name:(economy/name).stat().st_mtime_ns
                 for name in ('field.json','tiles.bin','detail.json','detail.bin')}
     before=inputs()
-    source = BuildPath(root) if economy is None else FieldPath(root)
+    source = BuildPath(root) if replacement is None else FieldPath(root)
     with closing(sqlite3.connect(catalog(root),uri=True)) as db:
         db.executescript(SCHEMA)
         # BuildPath still reads the active revision while large snapshots are
@@ -380,19 +446,21 @@ def sync(root, *, economy=None):
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
-        checks,rasters,detail,spatial=layout(source, economy)
+        checks,rasters,detail,spatial=layout(source, economy, building)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
         if any(region_path(name)!=name for name in files):
             raise ValueError('Split the combined region pack before syncing')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
+        if building is not None:
+            files={n:o for n,o in files.items() if not n.startswith('建筑场/')}
         for name in sorted(before):
-            path = root/name if economy is None else economy/Path(name).name
+            path = root/name if replacement is None else replacement/name.split("/",1)[1]
             obj=ingest(db,root,path,name,checks.get(name),rasters.get(name))
-            if name.startswith(DETAIL) and name.endswith('.gz') and not obj.startswith(Path(name).name.split('.')[0]):
+            if name in detail and not obj.startswith(Path(name).name.split('.')[0]):
                 raise ValueError(name)
             files[name]=obj
-        if economy is None: update_river_index(db,root,files)
+        if replacement is None: update_river_index(db,root,files)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():

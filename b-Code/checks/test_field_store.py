@@ -155,7 +155,7 @@ class Storage(unittest.TestCase):
                         f.seek(pos)
                         self.assertEqual(f.read(n),b''.join(chunks(db,DATA,stored(db,name),pos,pos+n)))
             for name in list(detail)[::257]:
-                blob = detail_bytes(DATA/'人口场/detail',Path(name).name)
+                blob = detail_bytes(DATA/Path(name).parent,Path(name).name)
                 self.assertEqual(hash_bytes(blob),stored(db,name))
             for row in spatial[::101]:
                 self.assertEqual(db.execute('SELECT * FROM spatial WHERE source=? AND kind=? AND slot=?',

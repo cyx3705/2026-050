@@ -52,6 +52,7 @@
       "b-Data/高程预测",
       "b-Data/景观场",
       "b-Data/经济场",
+      "b-Data/建筑场",
       "b-Data/城市场",
       "b-Data/人口场",
       "b-Data/区域场",
@@ -63,7 +64,7 @@
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "景观场.pack", "经济场.pack", "水系场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "水系场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -119,6 +120,9 @@
     "prepareAdministrativeFootprints": "python -B -X utf8 b-Code regions.prepare_combat_countries --admin",
     "prepareRegionPerimeters": "python -B -X utf8 b-Code regions.prepare_regions --perimeters",
     "buildEuropeLandscape": "python -B -X utf8 b-Code terrain.build_europe_landscape",
+    "buildOsmBuildings": "python -B -X utf8 b-Code terrain.build_osm_buildings <staging> --mount <wsl-mount> --backing <scratch.vhdx>",
+    "activateOsmBuildings": "python -B -X utf8 b-Code terrain.build_osm_buildings --activate <staging>",
+    "testOsmBuildings": "python -B -X utf8 b-Code checks.test_osm_buildings",
     "prepareEconomy": "python -B -X utf8 b-Code terrain.build_economy <staging>",
     "activateEconomy": "python -B -X utf8 b-Code terrain.build_economy --activate <staging>",
     "splitPolityStore": "python -B -X utf8 b-Code storage.field_store split-polities --output <new-directory>",
@@ -229,6 +233,10 @@
     {
       "name": "2026-052-NomosCore 地图服务与 NomosCompute",
       "purpose": "DATA-057 使用 NomosCore 的 nomos_fields.py 和内核块读取接口。1930 年县界拟合从只读 HTTP 接口获取行政外缘和县省几何。现代快照由支持 DATA-020 的 NomosCompute 通过 region.world 生成"
+    },
+    {
+      "name": "WSL2 Linux x86-64, Python 3, GCC C++17/OpenMP, libosmium2-dev, libprotozero-dev, libboost-dev, zlib1g-dev, libpolyclipping-dev (Clipper 6.4.2)",
+      "purpose": "DATA-065 离线建立 OSM 节点索引、组装多边形、计算约 100 米原格的占地并集和公共格概览。使用单独挂载的工作盘，运行时无此依赖。"
     },
     {
       "name": "Osmium Tool and OpenStreetMap Planet PBF",
