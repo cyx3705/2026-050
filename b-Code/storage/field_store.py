@@ -32,7 +32,7 @@ def region_path(name):
     layer, _, item = name.partition('/')
     if layer not in ('区域场', '政权场'):
         return name
-    political = item.startswith(('history-regions', 'region-perimeters')) or item in {
+    political = item.startswith(('history-regions', 'region-perimeters', 'polity-subdivision-')) or item in {
         'borders.json', 'global-border-field.json', 'coast-owners.bin', 'overseas.tsv',
         'history-footprints.json', 'polity-subdivision.json', 'north-america-history.json', 'westward-frontiers.json'}
     return ('政权场/' if political else '区域场/') + item
@@ -237,7 +237,7 @@ def detail_slots(m, prefix):
         yield slot,path,token,(w,n-step,w+step,n)
 
 
-def layout(root, economy=None, building=None, boundaries=None):
+def layout(root, economy=None, building=None, historical=None, boundaries=None):
     checks, rasters, detail, spatial = {}, {}, {}, []
     overrides = {'经济场': economy, '建筑场': building, '边界场': boundaries}
     def read(name):
@@ -392,7 +392,12 @@ def layout(root, economy=None, building=None, boundaries=None):
                 add(src,kind,i,src,0,0,(x,y,x,y))
     import struct
     for binary in ('城市场/history-cities.bin','城市场/minor-cities.bin'):
-        raw = (root/binary).read_bytes()
+        staged = historical and (historical/binary).is_file()
+        raw = ((historical if staged else root)/binary).read_bytes()
+        if staged:
+            meta = json.loads((historical/'城市场/history-cities.json').read_bytes())
+            if meta['binSha256']!=hash_bytes(raw) or meta['binFile']!='history-cities.bin':
+                raise ValueError('Mismatched historical city manifest')
         src = binary
         checks[src] = hash_bytes(raw)
         magic,version,count = struct.unpack_from('<4sII',raw)
@@ -485,17 +490,28 @@ def update_river_index(db, root, files):
     db.execute('INSERT INTO river_source VALUES(?,?)',(path,key))
 
 
-def sync(root, *, economy=None, building=None, boundaries=None):
+def sync(root, *, economy=None, building=None, historical=None, boundaries=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     # Isolated replacements must not publish loose work from unrelated builds.
-    if sum(x is not None for x in (economy, building, boundaries)) > 1:
+    if sum(x is not None for x in (economy, building, historical, boundaries)) > 1:
         raise ValueError('Select one replacement at a time')
-    replacement = boundaries or building or economy
+    replacement = boundaries or historical or building or economy
     def inputs():
         if boundaries is not None:
             return {'边界场/'+name:(boundaries/name).stat().st_mtime_ns
                     for name in ('field.json','edges.bin')}
+        if historical is not None:
+            entries = inventory(historical)
+            pair={'城市场/history-cities.json','城市场/history-cities.bin'}
+            if pair.intersection(entries) and not pair.issubset(entries):
+                raise ValueError('Expected paired historical city files')
+            if not entries or any(not (p.startswith('区域场/province-history-') or
+                                       p.startswith('政权场/polity-subdivision-') or
+                                       p.startswith('区域场/treaty-history-')) or
+                                  not p.endswith('.json') for p in entries if p not in pair):
+                raise ValueError('Expected isolated historical fields')
+            return entries
         if building is not None:
             names = ['field.json','tiles.bin','detail/index.json']
             index = json.loads((building/'detail/index.json').read_bytes())
@@ -513,7 +529,7 @@ def sync(root, *, economy=None, building=None, boundaries=None):
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
-        checks,rasters,detail,spatial=layout(source, economy, building, boundaries)
+        checks,rasters,detail,spatial=layout(source, economy, building, historical, boundaries)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
         if boundaries is not None:
@@ -531,7 +547,8 @@ def sync(root, *, economy=None, building=None, boundaries=None):
         if building is not None:
             files={n:o for n,o in files.items() if not n.startswith('建筑场/')}
         for name in sorted(before):
-            path = root/name if replacement is None else replacement/name.split("/",1)[1]
+            path = (historical/name if historical is not None else
+                    root/name if replacement is None else replacement/name.split("/",1)[1])
             obj=ingest(db,root,path,name,checks.get(name),rasters.get(name))
             if name in detail and not obj.startswith(Path(name).name.split('.')[0]):
                 raise ValueError(name)

@@ -21,6 +21,65 @@ def periods(rows):
     return [(r["fromYear"], r["toYear"]) for r in rows]
 
 
+class ColonialCalendar(unittest.TestCase):
+    def test_foundation_and_stable_indices(self):
+        import struct
+        from north_america.colonial_america import colonial_cities, SITES, POST_NAMES
+        from north_america.canada_colonial import digest
+        st = struct.pack('<ffhhBBBBH', -90.20,38.63,1000,2000,8,0,0,0,0)+b'St Louis'
+        other = struct.pack('<ffhhBBBBH', -76,40,1775,1780,4,0,0,0,0)+b'York'
+        raw = struct.pack('<4s3I',b'NMHC',1,2,0)+st+other
+        manifest = dict(cityCount=2,windowOnlyFrom=1,source={},binSha256=digest(raw),
+                        capitalPeriods=[dict(city=1,start='1777-09-30',until='1778-06-27')])
+        m,data = colonial_cities(manifest,raw)
+        from north_america.colonial_posts import SITES as inland
+        size=len(SITES)+len(POST_NAMES)+len(inland)
+        self.assertEqual(m['source']['inlandStations']['records'],len(inland))
+        first=1+len(SITES)+len(POST_NAMES)
+        for i,(name,_,_,_,a,b,_) in enumerate(inland,first):
+            self.assertIn(name.encode(),data)
+            row,=[r for r in m['presencePeriods'] if r['city']==i]
+            self.assertEqual((row['start'],row['until']),
+                             tuple(t+'-01-01' if len(t)==4 else t for t in (a,b)))
+        self.assertEqual(m['cityCount'],2+size)
+        self.assertEqual(m['capitalPeriods'][0]['city'],1+size)
+        self.assertEqual(m['source']['interiorPosts']['records'],len(POST_NAMES))
+        for i,(name,_,_,_,_,_,_) in enumerate(POST_NAMES,1+len(SITES)):
+            self.assertIn(name.encode(),data)
+            period,=[p for p in m['presencePeriods'] if p['city']==i]
+            if name=='Fort Tombecbe':
+                self.assertEqual((period['start'],period['until']),('1736-01-01','1763-11-01'))
+            if name=='Fort York':
+                self.assertEqual((period['start'],period['until']),('1766-01-01','1768-01-01'))
+        self.assertEqual([p['start'] for p in m['presencePeriods'] if p['city']==0],['1764-01-01'])
+        self.assertTrue(data.endswith(other))
+        self.assertEqual(colonial_cities(m,data),(m,data))
+        self.assertEqual(manifest['capitalPeriods'][0]['city'],1)
+
+
+    def test_opposite_shore_without_a_record_still_limits_extension(self):
+        import shapely as sh
+        from north_america.indigenous import bridge_void
+        gap=sh.box(0,0,140000,60000)
+        north=sh.box(0,60000,140000,80000)
+        south=sh.box(0,-20000,140000,0)
+        for neighbors in ({1:north},{1:north,2:south}):
+            regions=bridge_void(gap,neighbors)
+            self.assertEqual(set(regions),set(neighbors))
+            self.assertTrue(regions[1].covers(sh.Point(70000,34000)))
+            self.assertFalse(regions[1].covers(sh.Point(70000,26000)))
+
+    def test_st_louis_and_cahokia_after_transfer(self):
+        import shapely as sh
+        from north_america.colonial_posts import illinois_handover, PROJECT
+        active={name:g for name,a,b,g in illinois_handover() if a<='1770-01-01'<b}
+        east=active['British Colonial Empire']
+        west=active['Spanish Empire']
+        self.assertTrue(east.contains(sh.Point(PROJECT(-90.19,38.57))))
+        self.assertTrue(west.contains(sh.Point(PROJECT(-90.198,38.627))))
+        self.assertLess(east.intersection(west).area,1)
+
+
 class CapitalCalendar(unittest.TestCase):
     def test_tenure_and_same_name(self):
         towns = [dict(name=name, lon=x, lat=y, zhName="", fromYear=1700, toYear=1900)

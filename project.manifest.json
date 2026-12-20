@@ -184,6 +184,18 @@
     "prepareHistoricalRegionsLouisiana": "python -B -X utf8 b-Code history.prepare_historical_regions --upgrade-louisiana",
     "prepareHistoricalRegionsWestFlorida": "python -B -X utf8 b-Code history.prepare_historical_regions --upgrade-west-florida",
     "prepareHistoricalRegionsEastFlorida": "python -B -X utf8 b-Code history.prepare_historical_regions --upgrade-east-florida",
+    "prepareColonialAmerica": "python -B -X utf8 b-Code north_america.colonial_america",
+    "activateColonialAmerica": "python -B -X utf8 b-Code north_america.colonial_america --activate",
+    "checkColonialAmerica": "python -B -X utf8 b-Code north_america.colonial_america --check",
+    "prepareNewFrance": "python -B -X utf8 b-Code north_america.new_france",
+    "activateNewFrance": "python -B -X utf8 b-Code north_america.new_france --activate",
+    "checkNewFrance": "python -B -X utf8 b-Code north_america.new_france --check",
+    "prepareColonialCanada": "python -B -X utf8 b-Code north_america.canada_colonial",
+    "activateColonialCanada": "python -B -X utf8 b-Code north_america.canada_colonial --activate",
+    "checkColonialCanada": "python -B -X utf8 b-Code north_america.canada_colonial --check",
+    "prepareCanadaFields": "python -B -X utf8 b-Code north_america.build_canada",
+    "activateCanadaFields": "python -B -X utf8 b-Code north_america.build_canada --activate",
+    "checkCanadaFields": "python -B -X utf8 b-Code north_america.build_canada --check",
     "prepareNorthAmerica": "python -B -X utf8 b-Code north_america.historical_north_america",
     "checkNorthAmericaCandidate": "python -B -X utf8 b-Code checks.test_north_america --candidate",
     "activateNorthAmerica": "python -B -X utf8 b-Code checks.test_north_america --activate",
@@ -237,6 +249,22 @@
     {
       "name": "Newberry Atlas of Historical County Boundaries, US_AtlasHCB_StateTerr_Gen001",
       "purpose": "DATA-027 历史美国政区与 DATA-030 按入联日分期的州界、DATA-031 政权场分区网格、DATA-032 历史州界与州名、DATA-035 普通地图政权场分区、DATA-037 国家级美国领土变迁差集、DATA-050 联邦首都特区两岸划界与退还；日期依据见北美考据-土地变迁"
+    },
+    {
+      "name": "HydroBASINS v1c North America level 10, Indiana Historical Bureau, Tippecanoe County Historical Association, NPS, Encyclopedia of Alabama",
+      "purpose": "DATA-071 / DATA-074 概略边界、湖中分界和殖民据点，地点来源见 north_america/colonial_posts.py。沿用 prepareColonialCanada、activateColonialCanada、checkColonialCanada 及 checkColonialAmerica。地理源锁定摘要见 north_america/new_france.py"
+    },
+    {
+      "name": "Driver et al. 1953 (DATA-028), Mississaugas of the Credit First Nation, Library of Congress, NPS",
+      "purpose": "DATA-070 / DATA-072 / DATA-073 / DATA-075 北美政权面共用底图外海岸线，原住民族势力范围与共边，政权面跨内陆水域连续，内水场独立显示，沿用 prepareColonialCanada 和 prepareColonialAmerica，资料登记见 north_america/indigenous.py"
+    },
+    {
+      "name": "Newberry AHCB counties 0.01°, Paullin Historical Atlas plates 60–61, Mitchell 1755, NPS",
+      "purpose": "DATA-069 殖民时期美东、佛罗里达和密西西比河流域分色及据点，出处及原始档案摘要见 north_america/colonial_america.py"
+    },
+    {
+      "name": "Atlas historique du Québec, Musée canadien de l’histoire, Parks Canada, HydroBASINS v1c NA level 6 and Natural Earth 5.1.1",
+      "purpose": "DATA-068 新法兰西主张、实际控制与定居区。历史出处、地理源地址和 SHA-256 在 north_america/new_france.py"
     },
     {
       "name": "NRCan Territorial Evolution, CIRNAC Historic Treaties, Morris 1943, BC Archives and HydroBASINS",

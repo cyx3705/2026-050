@@ -1172,6 +1172,12 @@ def main() -> None:
             },
         },
     }
+    # DATA-067. Preserve the day-gated, non-demographic sites on a full rebuild.
+    from north_america.canada_colonial import city_package
+    manifest, with_sites = city_package(manifest, tmp_bin.read_bytes())
+    from north_america.colonial_america import colonial_cities
+    manifest, with_sites = colonial_cities(manifest, with_sites)
+    tmp_bin.write_bytes(with_sites)
     tmp_json.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     try:
@@ -1183,7 +1189,7 @@ def main() -> None:
         ) from exc
 
     print(
-        f"Built {OUT_BIN.name} ({OUT_BIN.stat().st_size / (1024 * 1024):.2f} MiB, {len(records)} cities) "
+        f"Built {OUT_BIN.name} ({OUT_BIN.stat().st_size / (1024 * 1024):.2f} MiB, {manifest['cityCount']} cities) "
         f"in {time.perf_counter() - t0:.2f}s",
         flush=True,
     )

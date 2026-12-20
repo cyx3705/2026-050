@@ -63,6 +63,15 @@ class Storage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'分水岭场'):
                 field_store.inventory(root)
 
+    def test_historical_city_replacement_requires_both_files(self):
+        with TemporaryDirectory() as tmp:
+            stage=Path(tmp)/'stage'
+            city=stage/'城市场'
+            city.mkdir(parents=True)
+            (city/'history-cities.json').write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'paired historical city'):
+                field_store.sync(Path(tmp)/'catalogue',historical=stage)
+
     def test_split_polities_preserves_old_revisions_and_independent_blocks(self):
         from storage.field_sources import FieldPath
         from storage.region_storage import StoredAtlas, header
