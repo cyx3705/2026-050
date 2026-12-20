@@ -12,6 +12,57 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_split_divides_keeps_history_and_restores_after_interrupted_install(self):
+        from storage.split_divides import prepare, install
+        with TemporaryDirectory() as tmp:
+            root, stage = Path(tmp)/'live', Path(tmp)/'split'
+            root.mkdir()
+            src = root/'input'
+            both = b'x'*CHUNK
+            with closing(sqlite3.connect(field_store.catalog(root))) as db, db:
+                db.executescript(SCHEMA)
+                db.execute("INSERT INTO active VALUES(1,'before')")
+                for name in ['tiles.bin','field.json','global-divides.bin','global-divides.json']:
+                    src.write_bytes(both+name.encode())
+                    path = '高度场/'+name
+                    obj = ingest(db,root,src,path)
+                    db.execute("INSERT INTO files VALUES('before',?,?)", (path,obj))
+                db.execute("INSERT INTO spatial VALUES(?,'tiles','0','高度场/global-divides.bin',0,24,-1,-1,1,1)", (obj,))
+                src.write_bytes(b'old')
+                previous = ingest(db,root,src,'高度场/global-divides.bin')
+                db.execute("INSERT INTO files VALUES('historic','高度场/global-divides.bin',?)", (previous,))
+            prepare(root,stage)
+            old = (root/'高度场.pack').read_bytes()
+            rename = Path.rename
+            def interrupt(path, dest):
+                if path.name == '分水岭场.pack':
+                    raise OSError('interrupted')
+                return rename(path, dest)
+            with patch.object(Path,'rename',interrupt), self.assertRaisesRegex(OSError,'interrupted'):
+                install(root,stage)
+            self.assertEqual((root/'高度场.pack').read_bytes(),old)
+            with closing(reader(root)) as db:
+                self.assertEqual(db.execute('SELECT rev FROM active').fetchone(),('before',))
+            prepare(root,Path(tmp)/'next')
+            install(root,Path(tmp)/'next')
+            with closing(reader(root)) as db:
+                self.assertEqual(stored(db,'分水岭场/global-divides.json'),obj)
+                with self.assertRaises(FileNotFoundError):
+                    stored(db,'高度场/global-divides.json')
+                self.assertEqual(db.execute('SELECT count(*) FROM blocks WHERE hash=?',(hash_bytes(both),)).fetchone(),(2,))
+                self.assertEqual(next(window(db,'分水岭场/global-divides.json','tiles',16384,8192,1,1))[1],
+                                 '分水岭场/global-divides.bin')
+                self.assertEqual(next(window(db,'高度场/global-divides.json','tiles',16384,8192,1,1,'before'))[1],
+                                 '高度场/global-divides.bin')
+            out = Path(tmp)/'restored'
+            field_store.restore(root,'historic','高度场/global-divides.bin',out)
+            self.assertEqual(out.read_bytes(),b'old')
+            misplaced = root/'高度场/global-divides.json'
+            misplaced.parent.mkdir()
+            misplaced.write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'分水岭场'):
+                field_store.inventory(root)
+
     def test_split_polities_preserves_old_revisions_and_independent_blocks(self):
         from storage.field_sources import FieldPath
         from storage.region_storage import StoredAtlas, header

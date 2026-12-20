@@ -1,0 +1,16 @@
+[
+  {"id": "height", "file": "高度场/tiles.bin", "label": "高度场", "geometry": "raster", "aggregation": "areaMean", "layer": "height", "order": 1},
+  {"id": "economy", "file": "经济场/tiles.bin", "label": "经济场 · 2023 GDP", "geometry": "raster", "aggregation": "areaMean", "layer": "economy", "order": 3},
+  {"id": "landscape", "file": "景观场/tiles.bin", "label": "景观场", "geometry": "raster", "aggregation": "areaMean", "layer": "landscape", "order": 2},
+  {"id": "coast", "file": "海岸场/tiles.bin", "label": "海岸场", "geometry": "raster", "aggregation": "areaMean"},
+  {"id": "river", "file": "内水场/tiles.bin", "label": "内水场", "geometry": "raster", "aggregation": "areaMean", "layer": "water", "order": 13},
+  {"id": "population", "file": "人口场/tiles.bin", "label": "人口场 · 格内人数", "geometry": "raster", "aggregation": "sum"},
+  {"id": "traffic", "file": "交通场/latest.json", "label": "交通场", "geometry": "line", "aggregation": "length", "layer": "traffic", "order": 10},
+  {"id": "divides", "file": "分水岭场/global-divides.bin", "label": "分水岭", "geometry": "line", "aggregation": "length", "layer": "divides", "order": 7},
+  {"id": "cities", "file": "城市场/global-cities.json", "label": "城市场", "geometry": "point", "aggregation": "count", "layer": "cities", "order": 11},
+  {"id": "events", "file": "事件场/historical-events.json", "label": "事件场", "geometry": "point", "aggregation": "count", "layer": "events", "order": 8},
+  {"id": "regions", "file": "区域场/region-field.json", "label": "区域场", "geometry": "line", "aggregation": "length", "layer": "borders", "order": 12},
+  {"id": "polities", "file": "政权场/global-border-field.json", "label": "政权场", "geometry": "polygon", "aggregation": "cellCentre", "layer": "regionFill", "order": 9},
+  {"id": "ethnicity", "file": "民族场/field.json", "label": "民族场", "geometry": "polygon", "aggregation": "cellCentre", "layer": "ethnicity", "order": 6},
+  {"id": "building", "file": "建筑场/tiles.bin", "label": "建筑场", "geometry": "raster", "aggregation": "areaMean", "layer": "building", "order": 5}
+]

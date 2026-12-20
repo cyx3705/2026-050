@@ -2,12 +2,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import gzip
-import importlib.util
 import io
 import json
-import os
-from pathlib import Path
 
+from storage.operator_library import operators
 from storage.field_store import DATA, chunks, stored
 
 LAYER = '民族场'
@@ -24,17 +22,6 @@ def sources(db):
     except FileNotFoundError:
         pass
     return result
-
-
-def operators():
-    core = Path(os.environ.get('NOMOS_CORE_DIR', Path(__file__).resolve().parents[3]/'2026-052-NomosCore'))
-    path = core/'b-算子库/src/offline.py'
-    spec = importlib.util.spec_from_file_location('nomos_offline', path)
-    if not path.is_file() or not spec or not spec.loader:
-        raise RuntimeError('Set NOMOS_CORE_DIR to the 052 operator library owner')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def ordered_parts(doc):

@@ -1,0 +1,52 @@
+"""Check registered source objects against the pack writer and optionally live files."""
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+
+from project_paths import PROJECT_ROOT
+from storage.field_store import DERIVED, FIELDS, RASTERS
+
+
+def verify(physical=False):
+    rows = json.loads((PROJECT_ROOT/'b-Code/storage/source-fields.json').read_text('utf8'))
+    root = Path(os.environ.get('NOMOS_DATA_DIR') or PROJECT_ROOT/'b-Data')
+    manifest = json.loads((PROJECT_ROOT/'project.manifest.json').read_text('utf-8-sig'))
+    packs = manifest['paths']['fieldStorage']['payloads']
+    if sorted(packs) != sorted(name+'.pack' for name in FIELDS):
+        raise ValueError('Pack writer and project manifest disagree')
+    by_pack = {}
+    for row in rows:
+        path = row['file']
+        pack, name = path.split('/')
+        if pack not in FIELDS or path in DERIVED:
+            raise ValueError('Not a source object: '+path)
+        if row['geometry'] == 'raster' and (name != 'tiles.bin' or pack not in RASTERS):
+            raise ValueError('Invalid raster input: '+path)
+        by_pack.setdefault(pack, []).append(row['id'])
+    if set(FIELDS) != set(by_pack):
+        raise ValueError('Pack registry drift: '+str(set(FIELDS) ^ set(by_pack)))
+    shared = {name: ids for name, ids in by_pack.items() if len(ids) > 1}
+    if shared:
+        raise ValueError('Shared source pack: '+str(shared))
+    # A checkout may contain only source code. When Data is mounted, require
+    # every logical source file in the active revision even in the normal gate.
+    if physical or (root/'catalog.sqlite').is_file():
+        uri = (root/'catalog.sqlite').resolve().as_uri()+'?mode=ro'
+        with sqlite3.connect(uri, uri=True) as db:
+            db.execute('BEGIN')
+            rev, = db.execute('SELECT rev FROM active').fetchone()
+
+            def present(path):
+                return (root/(path.split('/')[0]+'.pack')).is_file() and bool(db.execute(
+                    'SELECT 1 FROM files WHERE rev=? AND path=?', (rev, path)).fetchone())
+
+            for row in rows:
+                if not present(row['file']):
+                    raise ValueError('Missing active input: '+row['file'])
+        print(len(rows), 'active source objects,', len(by_pack), 'packs', flush=True)
+
+
+if __name__ == '__main__':
+    verify('--physical' in sys.argv)

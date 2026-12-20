@@ -11,6 +11,7 @@ from time import perf_counter
 
 import numpy as np
 
+from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
 
 ROOT = Path(DATA)
@@ -54,7 +55,7 @@ def compile_fine(db, product, inputs, dest):
             raise ValueError('Bad detail tile')
         return np.frombuffer(raw, '<f4')
 
-    kernel = cp.RawKernel(Path(__file__).with_name('display.cu').read_text('utf8'), 'detail')
+    kernel = operators().kernel('encodeDetail')
     spans = {}
     with ThreadPoolExecutor(8) as pool, (dest/'fine.bin').open('xb') as pack:
         for start in range(0, len(files), 24):
@@ -89,7 +90,7 @@ def compile_grid(db, product, inputs, dest):
     import cupy as cp
     code = Path(__file__).with_name('display.cu').read_text('utf8')
     scale = cp.RawKernel(code, 'scale', options=('--fmad=false',))
-    density = cp.RawKernel(code, 'density', options=('--fmad=false',))
+    density = operators().kernel('encodeOverview')
     overview = {}
     for name, obj in inputs.items():
         if not name.endswith('/tiles.bin'):

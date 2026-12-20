@@ -1,5 +1,6 @@
 """DATA-010 acceptance: provenance, paired basin edges, native heights and display halos."""
 from project_paths import PROJECT_ROOT
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -20,12 +21,19 @@ def digest(path):
         return hashlib.file_digest(src, 'sha256').hexdigest()
 
 
-def check_divides():
-    meta = json.loads((ROOT/'global-divides.json').read_bytes())
+def check_divides(archive=None):
+    def source_path(source):
+        relative = Path(source['file'])
+        if '..' in relative.parts or relative.is_absolute():
+            raise ValueError('Invalid source path')
+        return archive/relative.relative_to('源数据') if archive else ROOT.parent/relative
+
+    divides = ROOT.parent/'分水岭场'
+    meta = json.loads((divides/'global-divides.json').read_bytes())
     assert {s['region'] for s in meta['sources']} == set('af ar as au eu gr na sa si'.split())
     for source in meta['sources']:
-        assert digest(ROOT.parent/source['file']) == source['sha256']
-    binary = ROOT/'global-divides.bin'
+        assert digest(source_path(source)) == source['sha256']
+    binary = divides/'global-divides.bin'
     assert digest(binary) == meta['sha256']
     data = native_array(binary,dtype='<f4',mode='r').reshape(-1,6)
     offset = 0
@@ -37,7 +45,7 @@ def check_divides():
 
     # Compare reconstructed EPSG:3857 endpoints with two independent polygon owners.
     source = next(s for s in meta['sources'] if s['region']=='eu')
-    with shapefile.Reader(str(ROOT.parent/source['file'])) as reader:
+    with shapefile.Reader(str(source_path(source))) as reader:
         owners = [shape(s.__geo_interface__).boundary for s in reader.iterShapes(bbox=(9.6,46.6,10.4,47.4))]
     tree = shapely.STRtree(owners)
     matched = 0
@@ -59,13 +67,19 @@ def check_divides():
     print(f'{matched} Alpine segment midpoints verified on adjacent source polygons')
 
 
-def check_height():
+def check_height(archive=None):
+    terrarium = archive/'Terrarium' if archive else TERRARIUM
     meta = json.loads((ROOT/'field.json').read_bytes())
     assert 'divideSource' not in meta and 'OSM' not in meta['generation']
     assert len(meta['sha256']) == 8192
-    for name, expected in meta['sha256'].items():
-        row, col = map(int, Path(name).stem.split('-'))
-        assert hashlib.sha256(read_tile(ROOT, row, col, 128, 256*256*4)).hexdigest() == expected, name
+    # Resolve the packed chunk index once for the complete sequential audit.
+    stride = 256*256*4
+    with (ROOT/'tiles.bin').open('rb') as stream:
+        for i in range(8192):
+            name = f'{i//128}-{i%128}.bin'
+            raw = stream.read(stride)
+            assert len(raw) == stride and hashlib.sha256(raw).hexdigest() == meta['sha256'][name], name
+        assert not stream.read(1)
 
     def native(row,col):
         lat = 90-(row+.5)*180/16384
@@ -73,7 +87,7 @@ def check_height():
             return np.nan
         y = np.clip((1-np.arcsinh(np.tan(np.radians(lat)))/np.pi)*16384-.5,0,32767)
         def pixel(iy):
-            with Image.open(TERRARIUM/f'terrarium-7-{col//256}-{iy//256}.png') as img:
+            with Image.open(terrarium/f'terrarium-7-{col//256}-{iy//256}.png') as img:
                 r,g,b = img.convert('RGB').getpixel((col%256,iy%256))
             return np.float32(r*256+g+b/256-32768)
         f = np.float32(y-int(y))
@@ -90,5 +104,8 @@ def check_height():
 
 
 if __name__ == '__main__':
-    check_divides()
-    check_height()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--archive-root', type=Path, help='Alternate read-only root containing HydroBASINS and Terrarium')
+    args = parser.parse_args()
+    check_divides(args.archive_root)
+    check_height(args.archive_root)

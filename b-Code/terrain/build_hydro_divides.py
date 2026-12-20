@@ -16,7 +16,7 @@ import shapely
 
 from storage.height_field_install import install
 
-ROOT = BuildPath(PROJECT_ROOT) / 'b-Data' / '高度场'
+ROOT = BuildPath(PROJECT_ROOT) / 'b-Data' / '分水岭场'
 ARCHIVE_SHA256 = {
     "af": "257f583e943cd3d7f64c40154db86465ebb6952bc9e2afa4ac17ffd019eb6453",
     "ar": "6a3f0dc2eca705e44589025649b6b85953c811f67e7c65d984d8866115a81233",
@@ -146,6 +146,7 @@ def write_tile(dst, xy):
 
 
 def build():
+    Path(ROOT).mkdir(parents=True,exist_ok=True)
     sources = []
     with tempfile.TemporaryDirectory(dir=ROOT) as directory:
         work = Path(directory)

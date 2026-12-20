@@ -1,16 +1,3 @@
-// Offline display encoding. Code 0 means unavailable, 1 means measured zero.
-extern "C" __global__ void detail(const float* tiles, const double* north, double step,
-                                  int size, int building, unsigned char* bytes) {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= size * size) return;
-    int j = blockIdx.y * size * size + i;
-    double value = fmax(0., (double)tiles[j]);
-    double area = 6371.0088 * 6371.0088 * step * 2. * sin(step*.5)
-                  * cos(north[blockIdx.y] - (i/size+.5)*step);
-    double d = building ? sqrt(value) : log1p(value/fmax(area, 1e-15))/log(100001.);
-    bytes[j] = 1 + (int)floor(254.*fmin(d, 1.)+.5);
-}
-
 // Each warp processes two 16x16 regions, matching the source's float reduction tree.
 // Keep partial sums in registers. Height alone excludes missing cells from its divisor.
 template<bool Height>
@@ -58,30 +45,4 @@ extern "C" __global__ void scale(const float* input, float* output, int level, i
         value=valid ? float(sum/valid) : (channel==0 ? __int_as_float(0x7fc00000) : 0.f);
     }
     output[blockIdx.y*side*side+i]=value;
-}
-
-extern "C" __global__ void density(const float* input, int first, int Building, unsigned char* output) {
-    constexpr double pi=3.14159265358979323846;
-    const int tile=first+blockIdx.y;
-    const int i=blockIdx.x*blockDim.x+threadIdx.x;
-    const int row=tile/128*64+i/64;
-    const int dst=row*8192+tile%128*64+i%64;
-    const int stride=Building ? 1 : 2;
-    const float* base=input + blockIdx.y * 65536 * stride+((i/64)*4*256+(i%64)*4)*stride;
-    const double norm=sin(pi/2-(pi/4096)*row)-sin(pi/2-(pi/4096)*(row+1));
-    double sum=0;
-    for(int y=0;y<4;++y) {
-        double weight=1;
-        if(Building) {
-            int j=row*4+y;
-            weight=(sin(pi/2-(pi/16384)*j)-sin(pi/2-(pi/16384)*(j+1)))/(4*norm);
-        }
-        for(int x=0;x<4;++x) {
-            float v=base[(y*256+x)*stride];
-            if(isfinite(v)) sum+=v*weight;
-        }
-    }
-    const double area=6371.0088*6371.0088*(2*pi/8192)*norm;
-    const double encoded=255*(Building?sqrt(sum):log1p(sum/area)/log(100001.));
-    output[dst]=static_cast<unsigned char>(fmin(255.,fmax(0.,nearbyint(encoded))));
 }

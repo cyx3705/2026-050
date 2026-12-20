@@ -17,7 +17,7 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '水系场': ['coast-sdf', 'river-coverage'], '人口场': ['population', 'admin1']}
-FIELDS = (*RASTERS, '区域场', '政权场', '交通场', '城市场', '民族场', '事件场')
+FIELDS = (*RASTERS, '分水岭场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场')
 RANKS = {'水系场/water-ranks.bin':'水系场/water-lines.bin',
          '水系场/water-lake-ranks.bin':'水系场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','水系场/rivers.bin', '水系场/overview-river.bin', '水系场/water-coast-index.bin',
@@ -37,8 +37,23 @@ def region_path(name):
     return ('政权场/' if political else '区域场/') + item
 
 
+DIVIDES = ('global-divides.json', 'global-divides.bin')
+
+
+def divide_path(name):
+    layer, _, item = name.partition('/')
+    if layer == '高度场' and item in DIVIDES:
+        return '分水岭场/'+item
+    if layer == '分水岭场' and item not in DIVIDES:
+        raise ValueError('Invalid divide payload '+name)
+    return name
+
+
 def physical_layer(db, name):
     # Preserve the original names and hashes of revisions predating the split.
+    if name.startswith('高度场/') and divide_path(name)!=name and db.execute(
+            "SELECT 1 FROM blocks WHERE layer='分水岭场' LIMIT 1").fetchone():
+        return '分水岭场'
     if name.startswith('区域场/') and db.execute("SELECT 1 FROM blocks WHERE layer='政权场' LIMIT 1").fetchone():
         name = region_path(name)
     return name.split('/')[0]
@@ -273,7 +288,7 @@ def layout(root, economy=None, building=None):
             if path:
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
-    for src in ['水系场/water-lines.json','高度场/global-divides.json','区域场/region-field.json',
+    for src in ['水系场/water-lines.json','分水岭场/global-divides.json','区域场/region-field.json',
                 '政权场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
@@ -365,6 +380,8 @@ def inventory(root):
             rel = p.relative_to(root).as_posix()
             if not p.is_file() or rel in DERIVED or rel.startswith(NESTED) or rel.endswith(('-wal','-shm')):
                 continue
+            if rel != divide_path(rel):
+                raise ValueError(f'Misplaced staging file {rel}, expected {divide_path(rel)}')
             if rel != region_path(rel):
                 raise ValueError(f'Misplaced staging file {rel}, expected {region_path(rel)}')
             if p.is_symlink() or not p.resolve().is_relative_to(root.resolve()):
@@ -449,6 +466,8 @@ def sync(root, *, economy=None, building=None):
         checks,rasters,detail,spatial=layout(source, economy, building)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        if any(divide_path(name)!=name for name in files):
+            raise ValueError('Split the height and divide pack before syncing')
         if any(region_path(name)!=name for name in files):
             raise ValueError('Split the combined region pack before syncing')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
@@ -509,6 +528,8 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        if any(divide_path(name)!=name for name in current):
+            raise ValueError('Height and divide objects are mixed')
         if any(region_path(name)!=name for name in current):
             raise ValueError('Administrative and polity objects are mixed')
         for name,value in checks.items():
@@ -549,7 +570,12 @@ def window(db,src,kind,x,y,w,h,revision=None):
     digest = stored(db,src,revision)
     # The spatial index is shared by source hash. Its paths are current, but
     # a caller inspecting a pre-split revision needs that revision's names.
-    legacy = revision is not None and src.startswith('区域场/') and region_path(src)!=src
+    legacy = None
+    if revision is not None:
+        if src.startswith('区域场/') and region_path(src)!=src:
+            legacy = ('政权场/', '区域场/')
+        elif divide_path(src)!=src:
+            legacy = ('分水岭场/', '高度场/')
     step = GRID['step']
     west = (x%GRID['width'])*step-180
     north = 90-y*step
@@ -559,7 +585,7 @@ def window(db,src,kind,x,y,w,h,revision=None):
           (digest,kind,west+w*step+shift,west+shift,west+shift,north,north,north-h*step))
         if legacy:
             for slot,path,*values in rows:
-                yield (slot,path.replace('政权场/', '区域场/', 1),*values)
+                yield (slot,path.replace(*legacy, 1),*values)
         else:
             yield from rows
 
@@ -580,6 +606,10 @@ def restore(root, revision, name, output):
 
 
 def split_polities(root, output):
+    split_pair(root, output, '区域场', '政权场', region_path, history=True)
+
+
+def split_pair(root, output, original, separate, owner, *, history=False):
     """Prepare the two replacement packs and their catalog offline. Never modify the source."""
     root, output = Path(root).resolve(), Path(output).resolve()
     if output.is_relative_to(root):
@@ -589,18 +619,20 @@ def split_polities(root, output):
         src.backup(db)
         db.execute('PRAGMA journal_mode=DELETE')
         parent, = db.execute('SELECT rev FROM active').fetchone()
-        if db.execute("SELECT 1 FROM blocks WHERE layer='政权场'").fetchone():
+        if db.execute("SELECT 1 FROM blocks WHERE layer=?", (separate,)).fetchone():
             raise ValueError('Already split')
         # Preserve every reachable block, including inactive files and compressed
         # historical baselines. Identical bytes are local to each receiving pack.
-        objects = {'区域场': set(), '政权场': set()}
-        for path,obj in db.execute("SELECT DISTINCT path,object FROM files WHERE path LIKE '区域场/%'"):
-            objects[region_path(path).split('/')[0]].add(obj)
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name='history_blocks'").fetchone():
-            objects['政权场'].update(row[0] for row in db.execute('SELECT object FROM history_blocks'))
+        objects = {original: set(), separate: set()}
+        for path,obj in db.execute("SELECT DISTINCT path,object FROM files WHERE path LIKE ?", (original+'/%',)):
+            objects[owner(path).split('/')[0]].add(obj)
+        if history and db.execute("SELECT 1 FROM sqlite_master WHERE name='history_blocks'").fetchone():
+            objects[separate].update(row[0] for row in db.execute('SELECT object FROM history_blocks'))
+        if not all(objects.values()):
+            raise ValueError('Incomplete source pack')
         db.execute('BEGIN IMMEDIATE')
-        db.execute("UPDATE blocks SET layer='legacy' WHERE layer='区域场'")
-        with pack_path(root,'区域场').open('rb') as source:
+        db.execute("UPDATE blocks SET layer='legacy' WHERE layer=?", (original,))
+        with pack_path(root,original).open('rb') as source:
             for layer, keys in objects.items():
                 blocks = set()
                 for obj in keys:
@@ -628,13 +660,13 @@ def split_polities(root, output):
                         raise ValueError('Split object mismatch '+obj)
                 print('Verified',layer,len(keys),'objects',flush=True)
         db.execute("DELETE FROM blocks WHERE layer='legacy'")
-        files = [(region_path(p),obj) for p,obj in db.execute('SELECT path,object FROM files JOIN active USING(rev)')]
+        files = [(owner(p),obj) for p,obj in db.execute('SELECT path,object FROM files JOIN active USING(rev)')]
         rev = hash_bytes(json.dumps([GRID,sorted(files)],separators=(',',':')).encode())
         db.execute('INSERT INTO revisions VALUES(?,?,1,?)',(rev,parent,json.dumps(GRID)))
         db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,p,obj) for p,obj in files))
-        for path, in db.execute("SELECT DISTINCT path FROM spatial WHERE path LIKE '区域场/%'").fetchall():
-            if region_path(path)!=path:
-                db.execute('UPDATE spatial SET path=? WHERE path=?',(region_path(path),path))
+        for path, in db.execute("SELECT DISTINCT path FROM spatial WHERE path LIKE ?", (original+'/%',)).fetchall():
+            if owner(path)!=path:
+                db.execute('UPDATE spatial SET path=? WHERE path=?',(owner(path),path))
         db.execute('UPDATE active SET rev=?',(rev,))
         if db.execute('PRAGMA quick_check').fetchone()!=('ok',):
             raise ValueError('Catalog integrity check failed')

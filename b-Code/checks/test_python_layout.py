@@ -1,5 +1,7 @@
 """DATA-058. Check offline command targets without importing GIS or starting builds."""
 import ast
+import os
+import subprocess
 import json
 import runpy
 import sys
@@ -13,6 +15,11 @@ RUNNER = runpy.run_path(str(CODE_ROOT / '__main__.py'))
 
 
 class PythonLayoutTests(unittest.TestCase):
+    def test_field_identity(self):
+        core = os.environ.get('NOMOS_CORE_DIR', PROJECT_ROOT.parent / '2026-052-NomosCore')
+        subprocess.run(['node', 'b-code-图引擎/tests/field-registry.mjs'], cwd=core, check=True,
+                       env=dict(os.environ, NOMOS_DATA_PROJECT=str(PROJECT_ROOT)))
+
     def test_offline_tools(self):
         self.assertEqual(MANIFEST['paths']['pythonExecution'], 'offline-only')
         for package in ('legacy', 'migrations'):
