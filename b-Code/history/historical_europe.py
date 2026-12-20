@@ -13,7 +13,6 @@ import shapely
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import substring
 
-from storage.field_sources import admin_directory
 from history.historical_hre import canonical_name, decode_shape, polygonal, record_priority, write_atlas
 from regions.region_index_io import project_lonlat
 
@@ -32,7 +31,7 @@ REVISION = 3
 
 
 def reference_indexes(root):
-    return ((1, admin_directory(root) / "region-field.json"), (0, root / "region-perimeters.json"))
+    return ((1, root / "region-field.json"), (0, root / "region-perimeters.json"))
 
 
 def county_fit_scope(iso):

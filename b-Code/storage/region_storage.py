@@ -10,12 +10,14 @@ import struct
 from tempfile import TemporaryDirectory
 import zlib
 
-from storage import field_store as storage
 from storage.field_sources import BuildPath
 
-def data_root(root):
-    root=Path(root)
-    return root.parent if root.name in ('区域场','政权场') else root
+
+def archive_path(root):
+    # NMHR source archives are offline inputs. Never write into an active field catalog.
+    return Path(root) / 'history-blocks.sqlite'
+
+
 BLOCK = 2 << 20
 
 
@@ -52,12 +54,11 @@ def ranges(atlas):
 
 
 def connect(root):
-    path=storage.catalog(data_root(root))
+    path=archive_path(root)
     path.parent.mkdir(exist_ok=True,parents=True)
     db = sqlite3.connect(path,timeout=120)
-    db.executescript(storage.SCHEMA)
     db.executescript("""
-        CREATE TABLE IF NOT EXISTS history_blocks(id INTEGER PRIMARY KEY, hash BLOB UNIQUE, object TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS history_blocks(id INTEGER PRIMARY KEY, hash BLOB UNIQUE, payload BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS history_versions(name TEXT PRIMARY KEY, digest TEXT NOT NULL, size INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS history_pieces(name TEXT, start INTEGER, block INTEGER NOT NULL,
                                          PRIMARY KEY(name, start)) WITHOUT ROWID;
@@ -70,8 +71,7 @@ class StoredAtlas(io.RawIOBase):
     def __init__(self, path):
         self.name = str(path)
         self.key = path.name
-        self.root = data_root(path.parent)
-        self.db = storage.reader(self.root)
+        self.db = sqlite3.connect(archive_path(path.parent).resolve().as_uri()+'?mode=ro',uri=True)
         info = self.db.execute("SELECT size FROM history_versions WHERE name=?", (self.key,)).fetchone()
         if not info:
             self.close()
@@ -106,13 +106,12 @@ class StoredAtlas(io.RawIOBase):
         while done < len(target) and self.pos < self.size:
             if not self.start <= self.pos < self.start + len(self.data):
                 row = self.db.execute("""
-                    SELECT start, hash, object FROM history_pieces JOIN history_blocks ON block=id
+                    SELECT start, hash, payload FROM history_pieces JOIN history_blocks ON block=id
                     WHERE name=? AND start<=? ORDER BY start DESC LIMIT 1
                 """, (self.key, self.pos)).fetchone()
                 if row is None:
                     raise ValueError("Missing history block")
-                self.start, digest, obj = row
-                packed = b"".join(storage.chunks(self.db,self.root,obj,layer='政权场'))
+                self.start, digest, packed = row
                 self.data = zlib.decompress(packed)
                 if sha256(self.data).digest() != digest or self.pos >= self.start + len(self.data):
                     raise ValueError("Corrupt history block")
@@ -128,7 +127,7 @@ def open_atlas(path):
     path=BuildPath(path)
     if path.is_file():
         return path.open("rb")
-    if not storage.catalog(data_root(path.parent)).is_file():
+    if not archive_path(path.parent).is_file():
         raise FileNotFoundError(path)
     return StoredAtlas(path)
 
@@ -164,20 +163,17 @@ def save(root, parts, *, atlas=None, suffix=None):
     with closing(connect(root)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         digest, layout, pos = sha256(), [], 0
-        with storage.pack_path(data_root(root),'政权场').open("ab") as pack:
-            for data in parts:
-                digest.update(data)
-                key = sha256(data).digest()
-                found = db.execute("SELECT id FROM history_blocks WHERE hash=?", (key,)).fetchone()
-                if found:
-                    block=found[0]
-                else:
-                    obj=storage.intern(db,pack,io.BytesIO(zlib.compress(data,1)))
-                    block=db.execute("INSERT INTO history_blocks(hash,object) VALUES(?,?)",(key,obj)).lastrowid
-                layout.append((pos, block))
-                pos += len(data)
-            pack.flush()
-            os.fsync(pack.fileno())
+        for data in parts:
+            digest.update(data)
+            key = sha256(data).digest()
+            found = db.execute("SELECT id FROM history_blocks WHERE hash=?", (key,)).fetchone()
+            if found:
+                block = found[0]
+            else:
+                block = db.execute("INSERT INTO history_blocks(hash,payload) VALUES(?,?)",
+                                   (key,zlib.compress(data,1))).lastrowid
+            layout.append((pos, block))
+            pos += len(data)
         checksum = digest.hexdigest()
         if atlas is not None:
             name = atlas["binFile"]

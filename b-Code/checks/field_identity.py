@@ -38,6 +38,12 @@ def verify(physical=False):
             db.execute('BEGIN')
             rev, = db.execute('SELECT rev FROM active').fetchone()
 
+            if physical:
+                for layer in ('区域场','政权场'):
+                    if (root/(layer+'.pack')).exists() or (root/layer).exists() or db.execute(
+                            'SELECT 1 FROM files WHERE rev=? AND path GLOB ?', (rev,layer+'/*')).fetchone():
+                        raise ValueError('Retired field still mounted: '+layer)
+
             def present(path):
                 return (root/(path.split('/')[0]+'.pack')).is_file() and bool(db.execute(
                     'SELECT 1 FROM files WHERE rev=? AND path=?', (rev, path)).fetchone())

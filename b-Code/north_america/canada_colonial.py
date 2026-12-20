@@ -384,7 +384,7 @@ def administration():
                 palette=dict(interior=dict(rgb=[229,199,178],alpha=.93),colony=dict(rgb=[192,77,98],alpha=.98)),
                 legend=dict(interior='其余英属北美底图范围',colony='东部殖民地（概略）'),
                 vertices=b64encode(buf).decode(),spans=spans,sha256=digest(buf))
-    return {'区域场/province-history-BNA.json':encode(atlas),'政权场/polity-subdivision-BNA.json':encode(colors)}
+    return {'省份归属场/province-history-BNA.json':encode(atlas),'控制等级场/polity-subdivision-BNA.json':encode(colors)}
 
 WORLD = '政权场/history-regions.json'
 
@@ -492,7 +492,7 @@ def main():
         # catchment topology. Activate them with the matching atlas revision.
         from north_america import new_france
         if (ACTIVE/new_france.NAME).exists() and 'relief' in atlas['source'][KEY]:
-            if (ACTIVE/'政权场/polity-subdivision-NA-LAND.json').exists():
+            if (ACTIVE/'控制等级场/polity-subdivision-NA-LAND.json').exists():
                 from north_america import colonial_america
                 pack=colonial_america.build(atlas)
                 colonial_america.validate(pack)

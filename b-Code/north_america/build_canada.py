@@ -229,12 +229,12 @@ def build():
                 r['until']=start
     references = sorted(set(UNITS)|{'Newfoundland and Labrador','Québec','Yukon','Newfoundland & Labrador'})
     return {
-        '区域场/province-history-CAN.json':dict(countryCode='CAN',first=day(1867),until=UNTIL,origin=ORIGIN,
+        '省份归属场/province-history-CAN.json':dict(countryCode='CAN',first=day(1867),until=UNTIL,origin=ORIGIN,
                             source=SERVICE,periods=periods,referenceNames=references,records=records),
-        '政权场/polity-subdivision-CAN.json':dict(owner='Canada',origin=ORIGIN,first=day(1867),until=UNTIL,
+        '控制等级场/polity-subdivision-CAN.json':dict(owner='Canada',origin=ORIGIN,first=day(1867),until=UNTIL,
                             baseInk='territory',palette=PALETTE,spans=spans,vertices=b64encode(buf).decode(),
                             sha256=sha256(buf).hexdigest(),legend={'territory':'联邦辖地','numbered':'编号条约覆盖辖地','province':'已建省'}),
-        '区域场/treaty-history-CAN.json':dict(version=1,source=treaties.SOURCE_PAGE,features=features)
+        '事件场/treaty-history-CAN.json':dict(version=1,source=treaties.SOURCE_PAGE,features=features)
     }
 
 

@@ -6,7 +6,7 @@ import io
 from zipfile import ZipFile
 
 import numpy as np
-from storage.field_sources import read_array, ADMIN_LINES, polity_directory
+from storage.field_sources import read_array, ADMIN_LINES
 import shapefile
 import shapely as sh
 from shapely.geometry import LineString
@@ -96,7 +96,7 @@ def restore_northern_ways(bins, tolerances):
 
 def apply_serbia_administration(directory):
     field_path = directory / "region-field.json"
-    polity = polity_directory(directory)
+    polity = directory
     perimeter_path = polity / "region-perimeters.json"
     field = read_json(field_path)
     perimeters = read_json(perimeter_path)

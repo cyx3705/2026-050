@@ -11,7 +11,7 @@ from storage.region_storage import open_atlas
 import zlib
 
 import numpy as np
-from storage.field_sources import read_array, BuildPath, admin_directory
+from storage.field_sources import read_array, BuildPath
 import shapely as sh
 from shapely.geometry import Polygon, box
 
@@ -120,7 +120,7 @@ def exclusive_footprints(by_iso):
 
 
 def source_lines(directory, fields, chunks):
-    with (admin_directory(directory) / fields["segments"]).open("rb") as stream:
+    with (directory / fields["segments"]).open("rb") as stream:
         groups = []
         for chunk in chunks:
             stream.seek(chunk["offset"])
@@ -386,7 +386,7 @@ def build(data, workers, *, force=False):
     if not (directory / "history-regions.json").is_file():
         directory /= "fields"
     index_path = directory / "history-regions.json"
-    fields = json.loads((admin_directory(directory) / "region-field.json").read_bytes())
+    fields = json.loads((directory / "region-field.json").read_bytes())
     raw = index_path.read_bytes()
     active = json.loads(raw)
     source = active["source"]
@@ -413,7 +413,7 @@ def build(data, workers, *, force=False):
 
     def compile_regions(base, output):
         result = fit_timeline(manifest, evidence, directory, fields, cache, workers, base, output)
-        if index_path.read_bytes() != raw or json.loads((admin_directory(directory) / "region-field.json").read_bytes())["segmentSha256"] != reference:
+        if index_path.read_bytes() != raw or json.loads((directory / "region-field.json").read_bytes())["segmentSha256"] != reference:
             raise ValueError("The historical atlas or its administrative lines changed during the build")
         return result
 

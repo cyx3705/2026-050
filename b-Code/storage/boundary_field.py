@@ -13,11 +13,11 @@ import numpy as np
 from storage.field_store import DATA, chunks, hash_bytes, reader
 
 COAST = '边界场/exterior.bin'
-ADMIN = '区域场/region-field.json'
-PERIMETER = '政权场/region-perimeters.json'
-HISTORY = '政权场/history-regions.json'
-FRONTIERS = '政权场/westward-frontiers.json'
-TREATIES = '区域场/treaty-history-CAN.json'
+ADMIN = '省份归属场/cache/region-field.json'
+PERIMETER = '省份归属场/cache/region-perimeters.json'
+HISTORY = '政权属性场/history-regions.json'
+FRONTIERS = '政权属性场/westward-frontiers.json'
+TREATIES = '事件场/treaty-history-CAN.json'
 RAW = np.dtype([('xy','<f8',4), ('start','<i4'), ('end','<i4')])
 # Proleptic Gregorian days from 1970-01-01, matching fieldDay, including year zero.
 MIN_DAY = -719528
@@ -278,7 +278,7 @@ class Spool:
 def inputs(files):
     names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,TREATIES}
     names.update(f for f in files if f.endswith('.json') and
-                 f.startswith(('区域场/province-history','政权场/polity-subdivision')))
+                 f.startswith(('省份归属场/province-history','控制等级场/polity-subdivision')))
     return sorted(names)
 
 
@@ -332,7 +332,7 @@ def extract(data,work):
         docs = {p:json.loads(read(p)) for p in inputs(files)}
         replaced = defaultdict(list)
         for path,m in docs.items():
-            if path.startswith('区域场/province-history'):
+            if path.startswith('省份归属场/province-history'):
                 scope = interval(m,(MIN_DAY,HISTORICAL_END))
                 if scope[0]>=scope[1]:
                     continue
@@ -344,7 +344,7 @@ def extract(data,work):
                         if span[0]<span[1]:
                             xy = np.frombuffer(base64.b64decode(s['edges'],validate=True),'<f4').reshape(-1,4)
                             spool.add(xy+np.tile(m['origin'],2),[span],'province')
-            elif path.startswith('政权场/polity-subdivision'):
+            elif path.startswith('控制等级场/polity-subdivision'):
                 # coastSha256 describes how the archived subdivision was authored.
                 # It is not an instruction to load its old coastline into the network.
                 if paint_only(m):
@@ -377,7 +377,7 @@ def extract(data,work):
         print('Dated lines and partitions',dict(spool.stats),flush=True)
         for path in (ADMIN,PERIMETER):
             meta = docs[path]
-            temp = binary(path.split('/')[0]+'/'+meta['segments'],meta['segmentSha256'])
+            temp = binary(path.rsplit('/',1)[0]+'/'+meta['segments'],meta['segmentSha256'])
             with temp.open('rb') as f:
                 for c in meta['chunks']:
                     if not include_chunk(path,c):
@@ -392,7 +392,7 @@ def extract(data,work):
             temp.unlink()
             print(path,dict(spool.stats),round(perf_counter()-start,1),flush=True)
         meta = docs[HISTORY]
-        temp = binary('政权场/'+meta['binFile'],meta['binSha256'])
+        temp = binary('省份归属场/cache/'+meta['binFile'],meta['binSha256'])
         with temp.open('rb') as f:
             if f.read(8)!=b'NMHR\x01\x00\x00\x00':
                 raise ValueError('Unknown atlas format')

@@ -7,7 +7,7 @@ from copy import deepcopy
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
-from storage.field_sources import BuildPath, admin_directory
+from storage.field_sources import BuildPath
 import re
 from tempfile import TemporaryDirectory
 
@@ -120,7 +120,7 @@ def inventory(root):
         hashes.update(re.findall(r'"([a-f0-9]{64})"', raw.decode()))
         keep.update(re.findall(r'"(history-regions[-a-z0-9]*\.bin)"', raw.decode()))
     for name in ADMIN:
-        folder = admin_directory(root) if name == "region-field.json" else root
+        folder = root
         indexes[name] = (folder / name).read_bytes()
         data = json.loads(indexes[name])
         keep.add(data["segments"])

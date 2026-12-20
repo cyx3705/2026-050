@@ -17,27 +17,12 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '内水场': ['river-coverage'], '人口场': ['population', 'admin1']}
-FIELDS = (*RASTERS, '分水岭场', '边界场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场',
-          '政权归属场', '控制等级场', '政权属性场')
+FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
+          '政权归属场', '控制等级场', '政权属性场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
            '人口场/density.r8.gz'}
-# Do not ingest a legacy version database as a field payload.
-NESTED = ('区域场/history-blocks.sqlite', '政权场/history-blocks.sqlite')
-
-
-def region_path(name):
-    """DATA-063. Only sovereign geometry and ownership move out of the administrative field."""
-    layer, _, item = name.partition('/')
-    if layer not in ('区域场', '政权场'):
-        return name
-    political = item.startswith(('history-regions', 'region-perimeters', 'polity-subdivision-')) or item in {
-        'borders.json', 'global-border-field.json', 'coast-owners.bin', 'overseas.tsv',
-        'history-footprints.json', 'polity-subdivision.json', 'north-america-history.json', 'westward-frontiers.json'}
-    return ('政权场/' if political else '区域场/') + item
-
-
 DIVIDES = ('global-divides.json', 'global-divides.bin')
 
 
@@ -55,8 +40,6 @@ def physical_layer(db, name):
     if name.startswith('高度场/') and divide_path(name)!=name and db.execute(
             "SELECT 1 FROM blocks WHERE layer='分水岭场' LIMIT 1").fetchone():
         return '分水岭场'
-    if name.startswith('区域场/') and db.execute("SELECT 1 FROM blocks WHERE layer='政权场' LIMIT 1").fetchone():
-        name = region_path(name)
     return name.split('/')[0]
 
 
@@ -95,13 +78,15 @@ def reader(root):
 
 
 def pack_path(root, layer):
-    if layer not in FIELDS: raise ValueError('Invalid layer '+layer)
+    # DATA-089. Read archived revisions for migration without registering an active atlas.
+    if layer not in FIELDS and layer!='政权场': raise ValueError('Invalid layer '+layer)
     return Path(root)/(layer+'.pack')
 
 
 def chunks(db, root, obj, start=0, end=None, *, layer=None):
     if layer is None:
-        row=db.execute('SELECT path FROM files WHERE object=? LIMIT 1',(obj,)).fetchone()
+        row=db.execute('SELECT path FROM files WHERE object=? '
+                       'ORDER BY rev=(SELECT rev FROM active) DESC LIMIT 1',(obj,)).fetchone()
         if not row: raise ValueError('Unknown field object')
         layer=physical_layer(db,row[0])
     size, = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
@@ -299,8 +284,9 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
             if path:
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
-    for src in ['内水场/water-lines.json','分水岭场/global-divides.json','区域场/region-field.json',
-                '政权场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
+    lines=('省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json')
+    read('省份归属场/cache/composition.json')
+    for src in ['内水场/water-lines.json','分水岭场/global-divides.json',*lines, *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
             raise ValueError(src)
@@ -308,9 +294,9 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
             if kind not in m:
                 continue
             if kind=='chunks':
-                binary, checksum = src.split('/')[0]+'/'+m['segments'],m['segmentSha256']
-                if region_path(binary)!=binary:
-                    raise ValueError(f'Wrong field for {binary}')
+                binary, checksum = src.rsplit('/',1)[0]+'/'+m['segments'],m['segmentSha256']
+                if '/' in m['segments'] or '\\' in m['segments']:
+                    raise ValueError(f'Invalid segment name: {binary}')
             elif 'lake' in kind.lower():
                 binary, checksum = '内水场/water-lakes.bin',m['lakeSha256']
             else:
@@ -326,9 +312,9 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
     rev = read('交通场/latest.json')['revision']
     if '交通场/transport-'+rev+'.bin' not in checks:
         raise ValueError('Missing selected traffic revision')
-    src = '政权场/history-regions.json'
+    src = '政权属性场/history-regions.json'
     hist = read(src)
-    binary = '政权场/'+hist['binFile']
+    binary = '省份归属场/cache/'+hist['binFile']
     checks[binary] = hist['binSha256']
     def geographic(x,y):
         return math.degrees(x/6378137), math.degrees(math.atan(math.sinh(y/6378137)))
@@ -420,14 +406,12 @@ def inventory(root):
     for field in FIELDS:
         for p in (root/field).rglob('*'):
             rel = p.relative_to(root).as_posix()
-            if not p.is_file() or rel in DERIVED or rel.startswith(NESTED) or rel.endswith(('-wal','-shm')):
+            if not p.is_file() or rel in DERIVED or p.name=='history-blocks.sqlite' or rel.endswith(('-wal','-shm')):
                 continue
             if rel != divide_path(rel):
                 raise ValueError(f'Misplaced staging file {rel}, expected {divide_path(rel)}')
             if p.name=='exterior.bin' and rel!='边界场/exterior.bin':
                 raise ValueError('Expected 边界场/exterior.bin')
-            if rel != region_path(rel):
-                raise ValueError(f'Misplaced staging file {rel}, expected {region_path(rel)}')
             if p.is_symlink() or not p.resolve().is_relative_to(root.resolve()):
                 raise ValueError(rel)
             if rel.endswith('.tmp'):
@@ -506,9 +490,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             pair={'城市场/history-cities.json','城市场/history-cities.bin'}
             if pair.intersection(entries) and not pair.issubset(entries):
                 raise ValueError('Expected paired historical city files')
-            if not entries or any(not (p.startswith('区域场/province-history-') or
-                                       p.startswith('政权场/polity-subdivision-') or
-                                       p.startswith('区域场/treaty-history-')) or
+            if not entries or any(not (p.startswith('省份归属场/province-history-') or
+                                       p.startswith('控制等级场/polity-subdivision-') or
+                                       p.startswith('事件场/treaty-history-')) or
                                   not p.endswith('.json') for p in entries if p not in pair):
                 raise ValueError('Expected isolated historical fields')
             if staged and pair.intersection(entries):
@@ -543,8 +527,8 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             raise ValueError('Split the height and divide pack before syncing')
         if any(name.split('/',1)[0] not in FIELDS for name in files):
             raise ValueError('Unknown field in active revision')
-        if any(region_path(name)!=name for name in files):
-            raise ValueError('Split the combined region pack before syncing')
+        if any(p.split('/')[0] not in FIELDS for p in files):
+            raise ValueError('Unknown field in active revision')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
         if building is not None:
             files={n:o for n,o in files.items() if not n.startswith('建筑场/')}
@@ -621,8 +605,6 @@ def check(root):
             raise ValueError('Unknown field in active revision')
         if any(divide_path(name)!=name for name in current):
             raise ValueError('Height and divide objects are mixed')
-        if any(region_path(name)!=name for name in current):
-            raise ValueError('Administrative and polity objects are mixed')
         for name,value in checks.items():
             if current.get(name)!=value: raise ValueError(f'Out of date: {name}')
         for name,meta in rasters.items():
@@ -663,9 +645,7 @@ def window(db,src,kind,x,y,w,h,revision=None):
     # a caller inspecting a pre-split revision needs that revision's names.
     legacy = None
     if revision is not None:
-        if src.startswith('区域场/') and region_path(src)!=src:
-            legacy = ('政权场/', '区域场/')
-        elif divide_path(src)!=src:
+        if divide_path(src)!=src:
             legacy = ('分水岭场/', '高度场/')
     step = GRID['step']
     west = (x%GRID['width'])*step-180
@@ -696,11 +676,7 @@ def restore(root, revision, name, output):
             raise ValueError('Restored object digest mismatch')
 
 
-def split_polities(root, output):
-    split_pair(root, output, '区域场', '政权场', region_path, history=True)
-
-
-def split_pair(root, output, original, separate, owner, *, history=False):
+def split_pair(root, output, original, separate, owner):
     """Prepare the two replacement packs and their catalog offline. Never modify the source."""
     root, output = Path(root).resolve(), Path(output).resolve()
     if output.is_relative_to(root):
@@ -717,8 +693,6 @@ def split_pair(root, output, original, separate, owner, *, history=False):
         objects = {original: set(), separate: set()}
         for path,obj in db.execute("SELECT DISTINCT path,object FROM files WHERE path LIKE ?", (original+'/%',)):
             objects[owner(path).split('/')[0]].add(obj)
-        if history and db.execute("SELECT 1 FROM sqlite_master WHERE name='history_blocks'").fetchone():
-            objects[separate].update(row[0] for row in db.execute('SELECT object FROM history_blocks'))
         if not all(objects.values()):
             raise ValueError('Incomplete source pack')
         db.execute('BEGIN IMMEDIATE')
@@ -770,16 +744,12 @@ def split_pair(root, output, original, separate, owner, *, history=False):
 if __name__=='__main__':
     actions = {'sync':sync,'check':check,'index':refresh_spatial}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=(*actions,'restore','split-polities'))
+    parser.add_argument('mode',choices=(*actions,'restore'))
     parser.add_argument('--revision')
     parser.add_argument('--path')
     parser.add_argument('--output',type=Path)
     args = parser.parse_args()
-    if args.mode=='split-polities':
-        if not args.output:
-            parser.error('Specify --output for an offline replacement set')
-        split_polities(DATA,args.output)
-    elif args.mode=='restore':
+    if args.mode=='restore':
         if not args.path or not args.output:
             parser.error('Specify --path and --output')
         restore(DATA,args.revision,args.path,args.output)

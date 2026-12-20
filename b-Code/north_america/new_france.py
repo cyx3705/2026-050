@@ -20,7 +20,7 @@ from north_america.build_canada import ROOT, ORIGIN, project, snapshot
 from storage.field_sources import FieldPath
 from storage.field_store import sync
 
-NAME = '政权场/polity-subdivision-NFR.json'
+NAME = '控制等级场/polity-subdivision-NFR.json'
 CACHE = ROOT / '源数据' / 'NA-New-France'
 SOURCES = {
     'divides': ('https://f000.backblazeb2.com/file/hydrobasins/standard/hybas_na_lev10_v1c.zip',

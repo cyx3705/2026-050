@@ -139,13 +139,13 @@ class Sources:
                 self.meta['sha256']!=self.files['边界场/edges.bin']):
             raise ValueError('Boundary sources changed, rebuild DATA-078')
         self.h = json.loads(self.read(edges.HISTORY))
-        self.binary = '政权场/'+self.h['binFile']
+        self.binary = '省份归属场/cache/'+self.h['binFile']
         if self.files[self.binary]!=self.h['binSha256']:
             raise ValueError('Mismatched historical geometry')
         self.epochs = list(selected(self.h))
         self.partitions = {}
         for path in required:
-            if not path.startswith('政权场/polity-subdivision'):
+            if not path.startswith('控制等级场/polity-subdivision'):
                 continue
             doc = json.loads(self.read(path))
             if 'contactLand' in doc:
@@ -156,7 +156,7 @@ class Sources:
             self.partitions[path] = doc,np.frombuffer(vertices,'<f4').reshape(-1,2)
         self.origins = {(0,0),*(tuple(doc['origin']) for doc,_ in self.partitions.values())}
         self.origins.update(tuple(json.loads(self.read(path))['origin']) for path in required
-                            if path.startswith('区域场/province-history'))
+                            if path.startswith('省份归属场/province-history'))
 
     def read(self,path,start=0,end=None):
         raw = b''.join(chunks(self.db,self.root,self.files[path],start,end,layer=path.split('/')[0]))

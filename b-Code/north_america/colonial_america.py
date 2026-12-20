@@ -386,7 +386,7 @@ def contact_land(atlas=None):
 def build(atlas=None):
     packages = {}
     def save(code,mesh):
-        packages['政权场/polity-subdivision-'+code+'.json']=mesh.finish()
+        packages['控制等级场/polity-subdivision-'+code+'.json']=mesh.finish()
     areas=eastern_areas()
     for code,owner,first,until in [('ENG',EN,'1607-05-13',SPLIT),('GBR',GB,SPLIT,LAST)]:
         m=DatedMesh(owner,first,until,BRITISH,'英方')
@@ -408,7 +408,7 @@ def build(atlas=None):
     save('NLD',dutch)
     save('SWE',swede)
     packages[nf.NAME]=nf.build(atlas)
-    packages['政权场/polity-subdivision-NA-LAND.json']=contact_land(atlas)
+    packages['控制等级场/polity-subdivision-NA-LAND.json']=contact_land(atlas)
     return packages
 
 

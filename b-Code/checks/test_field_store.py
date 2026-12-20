@@ -72,53 +72,18 @@ class Storage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'paired historical city'):
                 field_store.sync(Path(tmp)/'catalogue',historical=stage)
 
-    def test_split_polities_preserves_old_revisions_and_independent_blocks(self):
-        from storage.field_sources import FieldPath
-        from storage.region_storage import StoredAtlas, header
-        import zlib
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp)/'combined'
-            root.mkdir()
-            source = root/'fixture'
-            output = Path(tmp)/'split'
-            shared = b'x'*CHUNK
-            atlas = header({'records':[]})+b'baseline'
-            with closing(sqlite3.connect(field_store.catalog(root))) as db,db:
-                db.executescript(SCHEMA)
-                db.execute("INSERT INTO active VALUES(1,'old')")
-                for name in ('region-field.json','province-history.json','region-perimeters.json','history-regions.json'):
-                    source.write_bytes(shared+name.encode())
-                    path = '区域场/'+name
-                    obj = ingest(db,root,source,path)
-                    db.execute("INSERT INTO files VALUES('old',?,?)",(path,obj))
-                db.execute("INSERT INTO spatial VALUES(?,'history','0','区域场/history-regions.json',0,1,0,0,1,1)",(obj,))
-                db.executescript("""
-                    CREATE TABLE history_blocks(id INTEGER PRIMARY KEY, hash BLOB, object TEXT);
-                    CREATE TABLE history_versions(name TEXT, digest TEXT, size INTEGER);
-                    CREATE TABLE history_pieces(name TEXT, start INTEGER, block INTEGER);
-                """)
-                source.write_bytes(zlib.compress(atlas))
-                obj = ingest(db,root,source,'区域场/base')
-                digest = hash_bytes(atlas)
-                db.execute("INSERT INTO history_blocks VALUES(1,?,?)",(bytes.fromhex(digest),obj))
-                db.execute("INSERT INTO history_versions VALUES('old.bin',?,?)",(digest,len(atlas)))
-                db.execute("INSERT INTO history_pieces VALUES('old.bin',0,1)")
-            field_store.split_polities(root,output)
-            with closing(reader(output)) as db:
-                self.assertEqual({r[0] for r in db.execute('SELECT path FROM active JOIN files USING(rev)')},
-                    {'区域场/region-field.json','区域场/province-history.json','政权场/region-perimeters.json','政权场/history-regions.json'})
-                self.assertEqual(db.execute('SELECT path FROM spatial').fetchone()[0],'政权场/history-regions.json')
-                for prefix,rev in [('区域场','old'),('政权场',None)]:
-                    name = prefix+'/history-regions.json'
-                    spans = list(window(db,name,'history',0,0,32768,16384,rev))
-                    self.assertEqual([row[1] for row in spans],[name])
-                self.assertEqual(db.execute('SELECT count(*) FROM blocks WHERE hash=?',(hash_bytes(shared),)).fetchone()[0],2)
-            with StoredAtlas(output/'政权场/old.bin') as stream:
-                self.assertEqual(stream.read(),atlas)
-            field_store.restore(output,'old','区域场/history-regions.json',root/'restored')
-            self.assertEqual((root/'restored').read_bytes(),shared+b'history-regions.json')
-            self.assertEqual(FieldPath(output/'区域场/province-history.json').read_bytes(),shared+b'province-history.json')
-            self.assertFalse(FieldPath(output/'区域场/history-regions.json').exists())
+    def test_retired_region_pack_is_not_an_input(self):
+        self.assertNotIn('区域场', field_store.FIELDS)
+        with self.assertRaises(ValueError):
+            field_store.pack_path(DATA, '区域场')
+        with closing(reader(DATA)) as db:
+            names = {p for p, in db.execute('SELECT path FROM files JOIN active USING(rev)')}
+            self.assertFalse(any(p.startswith(('区域场/', '政权场/')) for p in names))
+            for name in ('省份归属场/cache/composition.json', '省份归属场/province-history.json',
+                         '省份归属场/province-history-CAN.json', '省份归属场/province-history-BNA.json',
+                         '省份归属场/history-state-changes.json', '事件场/treaty-history-CAN.json',
+                         '事件场/westward-parcels.json'):
+                self.assertEqual(hash_bytes((DATA/name).read_bytes()), stored(db, name))
 
     def test_incremental(self):
         with TemporaryDirectory() as tmp, closing(sqlite3.connect(':memory:')) as db:
@@ -157,18 +122,18 @@ class Storage(unittest.TestCase):
             with closing(sqlite3.connect(field_store.catalog(root))) as db,db:
                 db.executescript(SCHEMA)
                 db.execute("INSERT INTO active VALUES(1,'first')")
-                for layer in ('交通场','区域场'):
+                for layer in ('交通场','省份归属场'):
                     name=layer+'/test.bin'
                     obj=ingest(db,root,source,name)
                     db.execute("INSERT INTO files VALUES('first',?,?)",(name,obj))
                     self.assertEqual(obj,ingest(db,root,source,name))
                     self.assertEqual(field_store.pack_path(root,layer).stat().st_size,CHUNK+5)
                 self.assertEqual(db.execute('SELECT count(*) FROM blocks').fetchone()[0],4)
-            self.assertEqual({p.name for p in root.iterdir()}, {'fixture','catalog.sqlite','交通场.pack','区域场.pack'})
-            field_store.pack_path(root,'区域场').unlink()
+            self.assertEqual({p.name for p in root.iterdir()}, {'fixture','catalog.sqlite','交通场.pack','省份归属场.pack'})
+            field_store.pack_path(root,'省份归属场').unlink()
             self.assertEqual(FieldPath(root/'交通场/test.bin').read_bytes(),source.read_bytes())
             with self.assertRaises(FileNotFoundError):
-                FieldPath(root/'区域场/test.bin').read_bytes()
+                FieldPath(root/'省份归属场/test.bin').read_bytes()
 
     def test_reader_stays_on_last_verified_snapshot(self):
         with TemporaryDirectory() as tmp, patch.object(field_store,'FIELDS',['事件场']), \
@@ -222,6 +187,11 @@ class Storage(unittest.TestCase):
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
             paths={'边界场/field.json','边界场/edges.bin','边界场/exterior.bin'}
+            if '省份归属场/points.bin' in current:
+                paths.update({'边界场/modern-field.json','边界场/modern-edges.bin'})
+                modern=json.loads((root/'边界场/modern-field.json').read_bytes())
+                self.assertEqual(modern['sha256'],current['边界场/modern-edges.bin'])
+                self.assertEqual(modern['exterior']['sha256'],current['边界场/exterior.bin'])
             self.assertEqual({p for p in current if p.startswith('边界场/')},paths)
             meta = json.loads((root/'边界场/field.json').read_bytes())
             self.assertEqual(meta['exterior']['sha256'],current['边界场/exterior.bin'])

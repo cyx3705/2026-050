@@ -13,7 +13,7 @@ from uuid import uuid4
 from tempfile import TemporaryFile
 
 from storage.region_storage import Delta, compact, header, materialize, open_atlas, retire_view
-from storage.field_sources import BuildPath, admin_directory
+from storage.field_sources import BuildPath
 
 from history.historical_global_counties import SOURCE_KEY as COUNTY_FIT, build as build_county_fit
 from regions.region_index_io import ROOT, current_region_chunks, read_json, write_json
@@ -173,7 +173,7 @@ def staging_directory(directory):
 def publish_indexes(directory, staging, indexes):
     for name, index in indexes:
         write_json(staging / name, index)
-        destination = (admin_directory(directory) if name == "region-field.json" else directory) / name
+        destination = directory / name
         if (staging / name).read_bytes() != destination.read_bytes():
             (staging / name).replace(destination)
 
@@ -226,11 +226,11 @@ def installed_rules(directory):
 
 def compile_timeline(data, compute, reference_only=False, modern_only=False):
     directory = BuildPath(data) / "政权场"
-    if not (admin_directory(directory) / "region-field.json").is_file():
+    if not (directory / "region-field.json").is_file():
         directory /= "fields"
     Path(directory).mkdir(exist_ok=True)
-    Path(admin_directory(directory)).mkdir(exist_ok=True)
-    fields = read_json(admin_directory(directory) / "region-field.json")
+    Path(directory).mkdir(exist_ok=True)
+    fields = read_json(directory / "region-field.json")
     perimeters = read_json(directory / "region-perimeters.json")
     if reference_only:
         for index in (fields, perimeters):
@@ -286,9 +286,9 @@ def publish_timeline(directory, data, compute, modern_only, fields, perimeters, 
         else:
             field_payload = staging / "segments.bin"
             reference_size = max(chunk["offset"] + chunk["count"] * STRIDE for chunk in chunks)
-            with field_payload.open("wb") as target, (admin_directory(directory) / fields["segments"]).open("rb") as source:
+            with field_payload.open("wb") as target, (directory / fields["segments"]).open("rb") as source:
                 copy_bytes(source, target, reference_size)
-            segments, digest = publish_payload(field_payload, admin_directory(directory), "region-segments")
+            segments, digest = publish_payload(field_payload, directory, "region-segments")
         fields.update(schemaVersion=2, segments=segments, segmentSha256=digest, modernSegmentSha256=digest,
                       chunks=chunks)
         perimeters.update(schemaVersion=2, chunks=reference_chunks(perimeters))
