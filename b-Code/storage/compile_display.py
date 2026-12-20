@@ -24,6 +24,9 @@ def digest(path):
 
 
 def sources(db, product):
+    if product == 'ethnicity':
+        from storage.ethnicity_display import sources as ethnicity_sources
+        return ethnicity_sources(db)
     if product == 'global':
         names = [layer+'/'+name for layer in GLOBAL for name in ('field.json', 'tiles.bin')]
     else:
@@ -136,7 +139,10 @@ def compile_grid(db, product, inputs, dest):
         (dest/'density.r8.gz').write_bytes(gzip.compress(raw, compresslevel=5, mtime=0))
 
 
-def validate_files(product, directory, names):
+def validate_files(product, directory, names, revision):
+    if product == 'ethnicity':
+        from storage.ethnicity_display import validate
+        return validate(directory, names, revision)
     if product == 'global':
         sizes = {f'{c}-{level}.bin': (32768 >> level)*(16384 >> level)*4
                  for c in range(5) for level in range(5)}
@@ -181,7 +187,7 @@ def build(db, product, check):
         manifest = json.loads((target/'manifest.json').read_bytes())
         if manifest['inputs'] != inputs or not manifest['files']:
             raise ValueError('Incorrect display revision')
-        validate_files(product, target, manifest["files"])
+        validate_files(product, target, manifest["files"], key)
         for name, checksum in manifest['files'].items():
             if digest(target/name) != checksum:
                 raise ValueError('Incorrect display digest '+name)
@@ -190,12 +196,15 @@ def build(db, product, check):
         with TemporaryDirectory(dir=target.parent) as tmp:
             stage = Path(tmp)/'tiles'
             stage.mkdir()
-            if product.endswith('-fine'):
+            if product == 'ethnicity':
+                from storage.ethnicity_display import compile_pages
+                compile_pages(db, inputs, stage, key)
+            elif product.endswith('-fine'):
                 compile_fine(db, product, inputs, stage)
             else:
                 compile_grid(db, product, inputs, stage)
             manifest = dict(inputs=inputs, files={p.name: digest(p) for p in stage.iterdir()})
-            validate_files(product, stage, manifest["files"])
+            validate_files(product, stage, manifest["files"], key)
             (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')
             if sources(db, product) != inputs:
                 raise ValueError('Source changed during compilation')
@@ -205,7 +214,7 @@ def build(db, product, check):
 
 
 if __name__ == '__main__':
-    products = ['global', *LAYERS, *(key+'-fine' for key in LAYERS)]
+    products = ['global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS)]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--only', choices=products, nargs='+')

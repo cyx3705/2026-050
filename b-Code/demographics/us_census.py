@@ -1,7 +1,8 @@
 """DATA-024. Census Bureau DDMV, 2020 tract distribution (not settlement boundaries)."""
 import struct
 from collections import defaultdict
-from PIL import Image, ImageDraw
+from PIL import Image
+from storage.ethnicity_display import operators
 from shapely.geometry import shape
 from storage.field_sources import ARCHIVE
 import json, gzip, requests, concurrent.futures, hashlib
@@ -41,8 +42,7 @@ def build_us(stage):
     seen=set()
     totals=defaultdict(lambda:[0]*8)
     stats=defaultdict(int)
-    atlas=Image.new('RGBA',(8192,4096))
-    draw=ImageDraw.Draw(atlas)
+    paint=[]
     places={}
     # Binary records: length in int32s, two numeric GEOID components, eight counts,
     # bbox, then length-prefixed closed rings in 1e-5 degrees. Holes use odd parity.
@@ -72,7 +72,6 @@ def build_us(stage):
                 tie=nums.count(most)>1
                 group=nums.index(most)
                 color=None if not count else ('#978e7f' if tie else COLORS[group])+'da'
-                west,north,east,south,x0,y0,scale=BOXES[key]
                 rings=[]
                 xs,ys=[],[]
                 for poly in polys:
@@ -84,10 +83,7 @@ def build_us(stage):
                         ys.extend(y for x,y in xyq)
                         rings.extend([len(xyq),*(v for pt in xyq for v in pt)])
                         if color:
-                            pixels=[(x0+int((x-west)*scale),y0+int((north-y)*scale)) for x,y in xy]
-                            if all(x0<=x<x0+(east-west)*scale and y0<=y<y0+(north-south)*scale for x,y in pixels):
-                                if j==0: draw.polygon(pixels,fill=color)
-                                else: draw.polygon(pixels,fill=(0,0,0,0))
+                            paint.append((BOXES[key],int(color[1:],16) if j==0 else 0,xy))
                 if not xs:
                     if count: raise ValueError(code)
                     continue
@@ -103,7 +99,9 @@ def build_us(stage):
     nation=[sum(totals[k][i] for k in ('USA','XAK','XHI')) for i in range(8)]
     if nation!=[191697647,39940338,2251699,19618719,622018,1689833,13548983,62080044]:
         raise ValueError(('2020 P2 verification failed',nation))
-    atlas.save(stage/'us-tracts.png')
+    # One ordered CUDA batch, including transparent holes. Only encode the final source PNG.
+    pixels=operators().polygon_atlas(paint,cropped=True)
+    Image.fromarray(pixels.get()).save(stage/'us-tracts.png')
     print('DDMV',stats,{k:sum(v) for k,v in totals.items()},digest.hexdigest())
     sections={}
     for key,counts in totals.items():
