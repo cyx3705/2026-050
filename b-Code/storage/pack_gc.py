@@ -9,7 +9,7 @@ import sqlite3
 import tempfile
 
 from storage import field_store as fs
-from storage.field_sources import stage_root
+from storage.field_sources import stage_root, cache
 
 
 def encode(value):
@@ -345,7 +345,7 @@ def automatic(root):
     except sqlite3.OperationalError as exc:
         print('Collection deferred until next offline sync:',exc,flush=True)
         return
-    workspace = Path(tempfile.mkdtemp(prefix='nomos-gc-')).resolve()
+    workspace = cache.pack_transaction(root)
     stage = workspace/'candidate'
     try:
         prepare(root,stage)

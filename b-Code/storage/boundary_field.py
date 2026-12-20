@@ -10,7 +10,7 @@ from time import perf_counter
 
 import numpy as np
 
-from storage.field_store import DATA, chunks, hash_bytes, reader
+from storage.field_store import DATA, chunks, hash_bytes, reader, physical_layer
 
 COAST = '边界场/exterior.bin'
 ADMIN = '省份归属场/cache/region-field.json'
@@ -309,7 +309,7 @@ def extract(data,work):
 
         def read(path):
             sources[path] = files[path]
-            raw = b''.join(chunks(db,data,files[path],layer=path.split('/')[0]))
+            raw = b''.join(chunks(db,data,files[path],layer=physical_layer(db,path)))
             if hash_bytes(raw)!=files[path]:
                 raise ValueError(path)
             return raw
@@ -322,7 +322,7 @@ def extract(data,work):
             h = sha256()
             target = work/'source.tmp'
             with target.open('xb') as f:
-                for raw in chunks(db,data,expected,layer=path.split('/')[0]):
+                for raw in chunks(db,data,expected,layer=physical_layer(db,path)):
                     f.write(raw)
                     h.update(raw)
             if h.hexdigest()!=expected:

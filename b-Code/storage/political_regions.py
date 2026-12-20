@@ -15,7 +15,7 @@ import shapely as sh
 
 from storage import boundary_field as edges
 from storage.field_sources import require_staging
-from storage.field_store import DATA, SCHEMA, catalog, reader, chunks, write_blocks
+from storage.field_store import physical_layer, DATA, SCHEMA, catalog, reader, chunks, write_blocks
 from storage.operator_library import operators
 
 DATES = ('1590-01-01','1755-01-01','1763-02-09','1763-02-10','1867-06-30','1867-07-01','2000-01-01')
@@ -160,7 +160,7 @@ class Sources:
                             if path.startswith('省份归属场/province-history'))
 
     def read(self,path,start=0,end=None):
-        raw = b''.join(chunks(self.db,self.root,self.files[path],start,end,layer=path.split('/')[0]))
+        raw = b''.join(chunks(self.db,self.root,self.files[path],start,end,layer=physical_layer(self.db,path)))
         if start==0 and end is None and sha256(raw).hexdigest()!=self.files[path]:
             raise ValueError(path)
         return raw

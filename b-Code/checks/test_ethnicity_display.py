@@ -8,6 +8,7 @@ import json
 import numpy as np
 from PIL import Image
 
+from storage.field_sources import cache as products
 from storage.compile_display import ROOT, build
 from storage.ethnicity_display import FIELD, US, LAYER, operators, ordered_parts, sources
 from storage.field_store import reader, chunks, stored
@@ -39,7 +40,7 @@ def verify(db):
     build(db, 'ethnicity', True)
     inputs = sources(db)
     key = sha256(''.join(inputs.values()).encode()).hexdigest() if US in inputs else inputs[FIELD]
-    folder = ROOT/'display-v3'/'ethnicity'/key
+    folder = products.asset('display.tiles')/'ethnicity'/key
     index = json.loads((folder/'index.json').read_bytes())
     ranges = json.loads((folder/'ranges.json').read_bytes())
     pack = (folder/'fine.bin').read_bytes()

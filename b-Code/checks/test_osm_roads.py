@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -11,6 +12,7 @@ import tempfile
 import numpy as np
 
 from regions.region_index_io import ROOT
+from storage.field_sources import cache as products
 
 from transport import build_osm_roads as roads
 
@@ -85,7 +87,7 @@ def fixture(base):
         # frontline.grid also requires the compiled overview for the same sources.
         inputs=sources(db,'global')
         token=hashlib.sha256(''.join(inputs.values()).encode()).hexdigest()
-        display=base/'display-v3'/'global'/token
+        display=base.parent/'grid-cache'/'display-v3'/'global'/token
         display.mkdir(parents=True)
         (display/'manifest.json').write_text(json.dumps(dict(inputs=inputs)))
         with (display/'overview.bin').open('wb') as stream:
@@ -93,8 +95,11 @@ def fixture(base):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="nomos-traffic-") as scratch:
-        base = Path(scratch)
+    cache = products.cache_root()
+    cache.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nomos-traffic-", dir=cache) as scratch:
+        base = Path(scratch)/"data"
+        base.mkdir()
         source = base / "roads.osm"
         source.write_text(OSM, encoding="utf-8")
         transport = base / "交通场"
@@ -120,7 +125,7 @@ def main():
         fixture(base)
         binary = ROOT.parent / "2026-052-NomosCore/b-code-内核/build/NomosCompute.exe"
         batch = b"".join(request(i, rev) for i, rev in enumerate((None, revision, None, "b" * 64), 1))
-        run = subprocess.run([binary, base], input=batch, capture_output=True, check=True)
+        run = subprocess.run([binary, base], env=dict(os.environ,NOMOS_GRID_CACHE=str(base.parent/"grid-cache")), input=batch, capture_output=True, check=True)
         (ok, legacy), (road_ok, reduced), (restored, replayed), (missing, reason) = responses(run.stdout)
         assert (ok, road_ok, restored, missing) == (0, 0, 0, 2)
         assert reason == b"Requested transport index is unavailable"

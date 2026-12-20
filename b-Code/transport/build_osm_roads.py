@@ -7,11 +7,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from storage.field_sources import BuildPath, cache_path, BUILD, require_staging
+from storage.field_sources import BuildPath, cache, BUILD, require_staging
 import shutil
 import subprocess
 import tempfile
-from uuid import uuid4
 
 import numpy as np
 import osmium
@@ -38,21 +37,16 @@ def json_bytes(value: dict) -> bytes:
 def extract_roads(source: Path, target: Path) -> None:
     if target.is_file():
         return
-    target.parent.mkdir(parents=True, exist_ok=True)
-    pending = target.with_suffix(f".{uuid4().hex}.partial.osm.pbf")
-    command = ["osmium"]
-    paths = [str(source), str(pending)]
-    if not shutil.which("osmium") and shutil.which("wsl.exe"):
-        command = ["wsl.exe", "-e", "osmium"]
-        paths = [subprocess.check_output(["wsl.exe", "-e", "wslpath", "-a", path], encoding="utf-8").strip()
-                 for path in paths]
-    highways = ",".join([*ROAD_CLASSES, *(name + "_link" for name in ROAD_CLASSES)])
-    print(f"Filtering roads from {source.name}", flush=True)
-    try:
+    with cache.pending_file(target) as pending:
+        command = ["osmium"]
+        paths = [str(source), str(pending)]
+        if not shutil.which("osmium") and shutil.which("wsl.exe"):
+            command = ["wsl.exe", "-e", "osmium"]
+            paths = [subprocess.check_output(["wsl.exe", "-e", "wslpath", "-a", path], encoding="utf-8").strip()
+                     for path in paths]
+        highways = ",".join([*ROAD_CLASSES, *(name + "_link" for name in ROAD_CLASSES)])
+        print(f"Filtering roads from {source.name}", flush=True)
         subprocess.run([*command, "tags-filter", paths[0], "w/highway=" + highways, "-t", "-o", paths[1]], check=True)
-        pending.replace(target)
-    finally:
-        pending.unlink(missing_ok=True)
     print(f"Road extract: {target.stat().st_size:,} bytes", flush=True)
 
 
@@ -242,7 +236,7 @@ def main() -> None:
     args.output = require_staging(args.output)
     source = args.source.resolve(strict=True)
     # An optional filtered extract may be reused only for exactly the same source.
-    target = cache_path('roads-v1', digest_file(source), source.stem + ".roads.pbf")
+    target = cache.asset('osm.roads', digest_file(source), source.stem + ".roads.pbf")
     extract_roads(source, target)
     if not args.extract_only:
         compile_roads(source, target, args.output.resolve())

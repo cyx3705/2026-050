@@ -4,6 +4,7 @@ import gzip
 import json
 import numpy as np
 
+from storage.field_sources import cache as products
 from storage.compile_display import LAYERS, ROOT, sources
 from storage.field_store import chunks, reader, stored
 from storage.operator_library import operators
@@ -14,7 +15,7 @@ def compare(db, product):
     layer = LAYERS[product]
     building = np.int32(product == 'building')
     revision, = sources(db, product).values()
-    grid = ROOT/'display-v3'/product/revision/'density.bin'
+    grid = products.asset('display.tiles')/product/revision/'density.bin'
     expected = np.memmap(grid, dtype='u1', mode='r', shape=(4096, 8192))
     # All longitudes at three latitudes, with missing values and both strides.
     row_bytes = 128*256*256*4*(1 if building else 2)
@@ -27,7 +28,7 @@ def compare(db, product):
         np.testing.assert_array_equal(out[band].get(), expected[band])
 
     revision, = sources(db, product+'-fine').values()
-    folder = ROOT/'display-v3'/(product+'-fine')/revision
+    folder = products.asset('display.tiles')/(product+'-fine')/revision
     index = json.loads(b''.join(chunks(db, ROOT, revision, layer=layer)))
     tiles = json.loads((folder/'index.json').read_bytes())['tiles']
     spans = json.loads((folder/'ranges.json').read_bytes())

@@ -22,6 +22,7 @@ import shapely
 from shapely import STRtree, clip_by_rect, make_valid, node, polygonize, union_all
 from shapely.geometry import LineString, Point, Polygon
 
+from storage.field_sources import cache as products
 from regions.region_index_io import (
     CELL,
     OUT,
@@ -201,10 +202,8 @@ def build_or_load_land_tiles(coast_bin: Path, tiles_path: Path) -> dict:
         else:
             grid[(cx, cy)] = (False, u.buffer(150.0))
 
-    tmp = tiles_path.with_suffix(".tmp")
-    with tmp.open("wb") as f:
+    with products.pending_file(tiles_path) as tmp, tmp.open("wb") as f:
         pickle.dump(grid, f, protocol=pickle.HIGHEST_PROTOCOL)
-    tmp.replace(tiles_path)
     print(f"Built {tiles_path.name} ({len(grid)} cells) in {time.perf_counter() - t0:.2f}s", flush=True)
     return grid
 
@@ -398,10 +397,8 @@ def extract_active_osm_data(pbf_path: Path, cache_path: Path, skip_adm1_km2: flo
         way_subrels_plain[wid] = (best_iso, best_tier, ref_count)
 
     payload = (sorted(iso_to_poly), country_levels, skip_adm1_map, way_countries_plain, way_subrels_plain, way_coords_3857)
-    tmp = cache_path.with_suffix(".tmp")
-    with tmp.open("wb") as f:
+    with products.pending_file(cache_path) as tmp, tmp.open("wb") as f:
         pickle.dump(payload, f, protocol=pickle.HIGHEST_PROTOCOL)
-    tmp.replace(cache_path)
     print(f"Cached {cache_path.name} in {time.perf_counter() - t0:.2f}s", flush=True)
     return payload
 
@@ -515,10 +512,8 @@ def _process_shard(task):
                 for a, b in zip(coords, coords[1:]):
                     bin_segment(region_bins, (best_iso, out_level, early, lod), a, b)
 
-    tmp = out_path.with_suffix(".tmp")
-    with tmp.open("wb") as f:
+    with products.pending_file(out_path) as tmp, tmp.open("wb") as f:
         pickle.dump((dict(perim_bins), dict(region_bins), dict(kept_tier), dict(dropped_coastal)), f, protocol=pickle.HIGHEST_PROTOCOL)
-    tmp.replace(out_path)
     return shard_idx, False, len(items), dict(kept_tier), dict(dropped_coastal)
 
 
@@ -534,14 +529,14 @@ def main():
     parser.add_argument("--skip-adm1-km2", type=float, default=2500.0)
     parser.add_argument("--force-shards", action="store_true", help="Recompute shards even if checkpoint exists")
     args = parser.parse_args()
-    from storage.field_sources import cache_path, COAST_RINGS, DATA, require_staging
+    from storage.field_sources import COAST_RINGS, DATA, require_staging
     args.output_dir = require_staging(args.output_dir)
     # Keep administrative tiles and worker checkpoints tied to the same exterior.
     import json
     key = json.loads((DATA/'边界场/field.json').read_bytes())['exterior']['sha256']
     args.tiles = require_staging(args.tiles.with_name(f'{args.tiles.stem}-{key}{args.tiles.suffix}'))
     args.shards_dir = require_staging(args.shards_dir / key)
-    args.cache = cache_path(root=args.cache) if args.cache else cache_path('osm', DEFAULT_CACHE)
+    args.cache = require_staging(args.cache) if args.cache else products.asset('osm.admin', DEFAULT_CACHE)
     args.cache.parent.mkdir(parents=True, exist_ok=True)
 
     t0 = time.perf_counter()

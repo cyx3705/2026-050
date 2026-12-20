@@ -169,9 +169,9 @@ def main():
     from regions import upgrade_boundary_evidence as importer
     base = importer.base
     library = importer.LIB
-    cache = library / "detail/build-cache/global-original"
+    cache = importer.WORK / "global-original"
     cache.mkdir(parents=True, exist_ok=True)
-    out = library / "detail/build-cache/global-field"
+    out = importer.WORK / "global-field"
     region_cache = BUILD / "ModernBorders/generated/region-original"
     edge = math.pi * base.R
     base.BOUNDS = [-edge, -edge, edge, edge]

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from storage import field_store
 from tempfile import TemporaryDirectory
 from contextlib import closing
-from storage.field_sources import DATA, cache_path, stage_root
+from storage.field_sources import DATA, cache as products, stage_root
 from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, reader, stored,
                          layout, window, detail_bytes)
 
@@ -144,7 +144,7 @@ class Storage(unittest.TestCase):
                 field_store.inventory(root)
 
     def test_historical_city_replacement_requires_both_files(self):
-        with TemporaryDirectory(dir=cache_path()) as tmp:
+        with TemporaryDirectory(dir=products.cache_root()) as tmp:
             stage=Path(tmp)/'stage'
             city=stage/'城市场'
             city.mkdir(parents=True)
@@ -222,7 +222,7 @@ class Storage(unittest.TestCase):
         with TemporaryDirectory() as tmp, patch.object(field_store,'FIELDS',['事件场']), \
                 patch.object(field_store,'RANKS',{}), patch.object(field_store,'layout',return_value=({}, {}, {}, [])):
             root = Path(tmp)
-            stage = self.enterContext(TemporaryDirectory(dir=cache_path()))
+            stage = self.enterContext(TemporaryDirectory(dir=products.cache_root()))
             self.enterContext(patch.dict('os.environ', NOMOS_GRID_CACHE=stage))
             path = stage_root(root)/'事件场/sample.bin'
             path.parent.mkdir()
@@ -270,7 +270,7 @@ class Storage(unittest.TestCase):
 
     def test_pack_only_gate(self):
         from storage.field_sources import BuildPath, FieldPath
-        with TemporaryDirectory() as tmp, TemporaryDirectory(dir=cache_path()) as cache, \
+        with TemporaryDirectory() as tmp, TemporaryDirectory(dir=products.cache_root()) as cache, \
                 patch.dict('os.environ',NOMOS_GRID_CACHE=cache):
             root=Path(tmp)
             name='事件场/historical-events.json'
@@ -322,10 +322,56 @@ class Storage(unittest.TestCase):
 
     def test_cache_policy(self):
         with self.assertRaises(ValueError):
-            cache_path(root='relative')
+            products.require_staging('relative')
         if __import__('os').name=='nt':
             with self.assertRaises(ValueError):
-                cache_path(root='C:/forbidden')
+                products.require_staging('C:/forbidden')
+            with patch.dict('os.environ', NOMOS_GRID_CACHE='C:/forbidden'):
+                with self.assertRaises(ValueError):
+                    products.asset('display.tiles', 'global')
+            with patch.dict('os.environ', NOMOS_GRID_CACHE=''):
+                self.assertEqual(products.asset('display.tiles').drive.upper(), 'F:')
+                with patch.object(Path, 'resolve', return_value=Path('C:/redirect')):
+                    with self.assertRaisesRegex(ValueError, 'F:'):
+                        products.asset('display.tiles')
+        check_cache_location = products.check_data
+        with TemporaryDirectory() as tmp:
+            check_cache_location(Path(tmp))
+            (Path(tmp)/'display-v3').mkdir()
+            with self.assertRaisesRegex(ValueError, 'forbidden'):
+                check_cache_location(Path(tmp))
+
+    def test_point_cache_is_external(self):
+        from storage.point_cache import check_external
+        from storage.field_store import ingest, physical_layer
+        point_cache = products.point_object
+        import os
+        if os.name != 'nt' or not Path('F:/').is_dir():
+            self.skipTest('F: is required')
+        with self.assertRaises(ValueError):
+            products.require_workspace('C:/not-cache')
+        with TemporaryDirectory(dir=products.cache_root()) as tmp, patch.dict(os.environ,NOMOS_GRID_CACHE=tmp):
+            root=Path(tmp)/'sources'
+            root.mkdir()
+            name='省份归属场/cache/units.bin'
+            raw=b'v'*(CHUNK+93)
+            src=Path(tmp)/'compiled'
+            src.write_bytes(raw)
+            with closing(sqlite3.connect(':memory:')) as db:
+                db.executescript(SCHEMA)
+                obj=ingest(db,root,src,name)
+                db.execute("INSERT INTO files VALUES('rev',?,?)",(name,obj))
+                self.assertFalse((root/'省份归属场.pack').exists())
+                self.assertEqual(check_external(db),1)
+                layer=physical_layer(db,name)
+                self.assertEqual(b''.join(chunks(db,root,obj,CHUNK-8,CHUNK+8,layer=layer)),b'v'*16)
+                self.assertRaises(ValueError, point_cache, '../invalid')
+                point_cache(obj).write_bytes(b'broken')
+                self.assertRaises(ValueError,check_external,db)
+                self.assertRaises(ValueError,ingest,db,root,src,name)
+                db.execute("INSERT INTO blocks VALUES('省份归属场',?,1,0)",(obj,))
+                point_cache(obj).write_bytes(raw)
+                self.assertRaises(ValueError,check_external,db)
 
     def test_water_generators(self):
         import json

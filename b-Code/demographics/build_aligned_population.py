@@ -5,17 +5,15 @@ import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import zlib
 
 import numpy as np
-from storage.field_sources import DATA, cache_path
+from storage.field_sources import DATA, cache
 from storage.field_store import detail_bytes
 
 WIDTH, HEIGHT, TILE = 32768, 16384, 256
 DEG = 360 / WIDTH
 SOURCE = DATA / '人口场' / 'detail'
-CACHE = cache_path('population-v2')
 
 
 def cuts(start, latitude=False):
@@ -72,7 +70,7 @@ def main():
     raw = (SOURCE / 'index.json').read_bytes()
     meta = json.loads(raw)
     revision = hashlib.sha256(raw).hexdigest()
-    destination = cache_path('population-v2',revision)
+    destination = cache.asset('population.aligned',revision)
     if (destination / 'index.json').is_file():
         print('Already built', destination)
         return
@@ -101,17 +99,13 @@ def main():
                 counts[rows, cols] += a[:rows.stop - rows.start]
             if row % 15 == 14:
                 print('Latitude bands:', row+1, '/ 180', flush=True)
-    CACHE.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=CACHE) as staging:
-        folder = Path(staging) / 'pack'
-        folder.mkdir()
+    with cache.publication('population.aligned',revision) as folder:
         total, tiles = write_cache(folder, counts, flags)
         if not math.isfinite(total) or abs(total - meta['nativeTotal']) > 1:
             raise ValueError(f'Population mismatch: {total} vs {meta["nativeTotal"]}')
         index = dict(version=2, revision=revision, year=meta['year'], width=WIDTH, height=HEIGHT,
                      tile=TILE, total=total, tiles=tiles)
         (folder / 'index.json').write_text(json.dumps(index, separators=(',', ':')), encoding='utf8')
-        folder.rename(destination)
         print(destination, len(tiles), 'tiles, people:', total, 'delta:', total-meta['nativeTotal'])
 
 

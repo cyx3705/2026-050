@@ -1,7 +1,7 @@
 """Extract only river/canal ways, their nodes and waterway relations from Planet."""
 from project_paths import PROJECT_ROOT
-from storage.field_sources import BuildPath, cache_path, BUILD
-import os
+from storage.field_sources import BuildPath, cache as products, BUILD
+from pathlib import Path
 import hashlib
 import osmium
 
@@ -18,22 +18,18 @@ def digest(path):
 def extract(planet=PLANET, cache=None):
     stat = planet.stat()
     key = hashlib.sha256(f"{planet.resolve()}:{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()
-    folder = cache_path(key, root=cache) if cache else cache_path('osm-water-v1',key)
+    folder = products.require_staging(Path(cache)/key) if cache else products.asset('osm.water',key)
     folder.mkdir(parents=True, exist_ok=True)
     ways = folder / "ways.osm.pbf"
     nodes = folder / "nodes.osm.pbf"
     pool = osmium.io.ThreadPool(12)
     def select(path, types, selector):
-        pending = folder / f"{os.getpid()}-{path.name}"
         print(f"Extracting {path.name} from {planet.name}", flush=True)
-        try:
+        with products.pending_file(path) as pending:
             with osmium.io.Reader(planet, types, pool) as reader, osmium.SimpleWriter(pending, thread_pool=pool) as writer:
                 osmium.apply(reader, selector, writer)
             if planet.stat().st_mtime_ns != stat.st_mtime_ns or pending.stat().st_size < 100:
                 raise ValueError("Source changed or empty extraction")
-            pending.replace(path)
-        finally:
-            pending.unlink(missing_ok=True)
         print(f"{path.name}: {path.stat().st_size:,} bytes", flush=True)
     if not ways.exists():
         select(ways, osmium.osm.WAY | osmium.osm.RELATION,

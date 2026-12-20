@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 from project_paths import PROJECT_ROOT
-from storage.field_sources import STAGING_FOLDER, stage_root
+from storage.field_sources import cache, stage_root
 from storage.field_store import DERIVED, FIELDS, RASTERS, check_pack_only
 
 
@@ -17,7 +17,7 @@ def verify(physical=False):
     manifest = json.loads((PROJECT_ROOT/'project.manifest.json').read_text('utf-8-sig'))
     paths = manifest['paths']
     packs = paths['fieldStorage']['payloads']
-    if paths['fieldStorage']['stagingFolder'] != STAGING_FOLDER:
+    if paths['fieldStorage']['stagingId'] != 'field.staging':
         raise ValueError('Field staging folder mismatch')
     if any(Path(p).parts[:2] == ('b-Data', field) for p in paths['generatedRoots'] for field in FIELDS):
         raise ValueError('Live fields cannot be generated roots')
@@ -47,6 +47,17 @@ def verify(physical=False):
             rev, = db.execute('SELECT rev FROM active').fetchone()
 
             if physical:
+                from storage.compile_display import PRODUCTS, display_revision, check_manifest
+                from storage.point_cache import check_external
+                cache.check_data(root)
+                indexed, = db.execute("SELECT coalesce(sum(size),0) FROM blocks WHERE layer='省份归属场'").fetchone()
+                if (root/'省份归属场.pack').stat().st_size != indexed:
+                    raise ValueError('Unexpected unindexed province bytes')
+                print('NOMOS-CACHE-001',check_external(db),'point objects on F:',flush=True)
+                for product in PRODUCTS:
+                    inputs, _, directory = display_revision(db, product)
+                    check_manifest(directory, inputs)
+                print('NOMOS-CACHE-001', len(PRODUCTS), 'active display products on F:', flush=True)
                 for layer in ('区域场','政权场'):
                     if (root/(layer+'.pack')).exists() or (root/layer).exists() or db.execute(
                             'SELECT 1 FROM files WHERE rev=? AND path GLOB ?', (rev,layer+'/*')).fetchone():

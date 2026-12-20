@@ -3,14 +3,16 @@ from contextlib import ExitStack,closing
 from pathlib import Path
 import json
 import numpy as np
+from storage.field_sources import cache as products
 from storage.field_store import DATA,FieldPath,filehash
 from storage.operator_library import operators
 from storage.political_regions import encode
 
 
 def build_lines(base):
+    products.require_workspace(base)
     g=base/'topology'
-    cache=base/'cache'
+    cache=products.point_work(base)
     cache.mkdir(exist_ok=True)
     names=json.loads((base/'政权归属场/index.json').read_bytes())['owners']
     codes=json.loads((FieldPath(DATA)/'政权属性场/index.json').read_bytes())['codes']
@@ -36,9 +38,10 @@ def build_lines(base):
         (cache/(name+'.json')).write_bytes(encode(doc))
 
 def prepare(base):
+    products.require_workspace(base)
     import struct,shutil
     g=base/'topology'
-    cache=base/'cache'
+    cache=products.point_work(base)
     owners=json.loads((base/'政权归属场/index.json').read_bytes())['owners']
     records={}
     dates=np.fromfile(g/'dates.bin','<i4')
@@ -90,7 +93,7 @@ def prepare(base):
 def install(base,root,expected,backup=None,*,verified=None):
     """Append-only install, including source sidecars and a single catalog transaction."""
     import sqlite3,hashlib,os
-    from storage.field_store import catalog,GRID,write_blocks,chunks,reader
+    from storage.field_store import catalog,GRID,chunks,reader,ingest,physical_layer
     with closing(reader(root)) as current:
         if current.execute("SELECT 1 FROM files JOIN active USING(rev) WHERE path='省份归属场/province-history.json'").fetchone():
             raise ValueError('The frozen 1900 trial cannot replace the unified timeline')
@@ -107,11 +110,11 @@ def install(base,root,expected,backup=None,*,verified=None):
         if files['边界场/exterior.bin']!=manifest['inputs']['边界场/exterior.bin']:
             raise ValueError('Exterior mismatch')
         for path,source in assets.items():
-            layer=path.split('/')[0]
-            with (root/(layer+'.pack')).open('ab') as f,source.open('rb') as stream:
-                obj=write_blocks(db,f,stream)
-                f.flush()
-                os.fsync(f.fileno())
+            obj=ingest(db,root,source,path)
+            layer=physical_layer(db,path)
+            if layer!=products.POINT_LAYER:
+                with (root/(layer+'.pack')).open('ab') as pack:
+                    os.fsync(pack.fileno())
             files[path]=obj
             if obj!=(manifest['inputs'].get(path) or filehash(source)):raise ValueError('Invalid asset '+path)
             h=hashlib.sha256()
@@ -158,6 +161,7 @@ def compile_candidate(trial,base):
     """Rebuild the derived files from the three isolated, verified candidate packs."""
     from storage.field_store import reader,chunks
     from storage.point_migration import node_network
+    products.require_workspace(base)
     report=json.loads((trial/'report.json').read_bytes())
     if (base.exists() or base.is_relative_to(Path(DATA).resolve()) or report['landDisagreements']
             or any(p['contradictions'] or p['mismatch'] or p['withoutWitness'] for p in report['periods'])):

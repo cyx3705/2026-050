@@ -49,7 +49,7 @@
       "b-Data/高程预测"
     ],
     "fieldStorage": {
-      "stagingFolder": "field-staging-v1",
+      "stagingId": "field.staging",
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",

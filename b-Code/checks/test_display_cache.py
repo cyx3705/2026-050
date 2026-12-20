@@ -97,7 +97,7 @@ def request(compute, root, operation, **params):
                      separators=(",", ":")).encode()
     result = subprocess.run([compute, root], input=struct.pack("<I", len(raw))+raw,
                             stdout=subprocess.PIPE, check=True, timeout=60,
-                            env=dict(os.environ, NOMOS_GRID_CACHE="", NOMOS_CPP_THREADS="8")).stdout
+                            env=dict(os.environ, NOMOS_CPP_THREADS="8")).stdout
     size, = struct.unpack_from("<I", result)
     header = json.loads(result[4:4+size])
     body = result[4+size:]
@@ -107,6 +107,16 @@ def request(compute, root, operation, **params):
 
 
 def compare_windows(compute):
+    from unittest.mock import patch
+    for forbidden in ('relative', 'C:/invalid-cache'):
+        with patch.dict(os.environ, NOMOS_GRID_CACHE=forbidden):
+            try:
+                request(compute, DATA, 'field.catalog')
+            except RuntimeError as exc:
+                if 'F:' not in str(exc):
+                    raise
+            else:
+                raise AssertionError('Native cache drive gate failed')
     catalog = json.loads(request(compute, DATA, "field.catalog"))
     count = 0
     with closing(reader(DATA)) as db:

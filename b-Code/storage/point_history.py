@@ -8,8 +8,9 @@ from pathlib import Path
 from hashlib import sha256
 
 import numpy as np
+from storage.field_sources import cache as products
 from storage import boundary_field as edges
-from storage.field_store import GRID, catalog, filehash, chunks, write_blocks, reader
+from storage.field_store import GRID, catalog, filehash, chunks, reader, ingest, physical_layer
 from storage.point_migration import POINT
 from storage.political_regions import encode
 
@@ -19,8 +20,10 @@ def date(day):
 
 
 def assemble(work,root):
+    products.require_workspace(work)
     source=work/'historical'
     graph=source/'topology'
+    history_work=products.point_work(source)
     output=work/'release'
     output.mkdir(exist_ok=True)
     files=json.loads((work/'inputs.json').read_bytes())
@@ -35,9 +38,8 @@ def assemble(work,root):
     def save(name,value):
         dest(name).write_bytes(encode(value))
     def append(name,extra):
-        layer=name.split('/')[0]
         with closing(reader(root)) as db,dest(name).open('wb') as f:
-            for block in chunks(db,root,files[name],layer=layer):f.write(block)
+            for block in chunks(db,root,files[name],layer=physical_layer(db,name)):f.write(block)
             offset=f.tell()
             with extra.open('rb') as src:shutil.copyfileobj(src,f,8<<20)
         return offset
@@ -86,9 +88,9 @@ def assemble(work,root):
     for name in ('region-field','region-perimeters'):
         key=cache+name+'.json'
         index=read(key)
-        history=read('historical/cache/'+name+'.json')
+        history=json.loads((history_work/(name+'.json')).read_bytes())
         binary=index['segments']
-        offset=append(cache+binary,source/'cache'/binary)
+        offset=append(cache+binary,history_work/binary)
         index['chunks'].extend(dict(row,offset=row['offset']+offset) for row in history['chunks'])
         index['segmentSha256']=filehash(assets[cache+binary])
         save(key,index)
@@ -176,6 +178,7 @@ def assemble(work,root):
 
 def publish(work,root,*,backup=None,verified=None):
     """Publish only the pinned inputs. First run against an isolated copy without the old pack."""
+    products.require_workspace(work)
     files=json.loads((work/'inputs.json').read_bytes())
     parent=(work/'revision').read_text()
     output=work/'release'
@@ -194,10 +197,11 @@ def publish(work,root,*,backup=None,verified=None):
         for name,path in sorted(assets.items()):
             layer=name.split('/')[0]
             if layer not in ('边界场','省份归属场','政权归属场','控制等级场','政权属性场'):raise ValueError(name)
-            with (root/(layer+'.pack')).open('ab') as stream,path.open('rb') as f:
-                obj=write_blocks(db,stream,f)
-                stream.flush()
-                os.fsync(stream.fileno())
+            obj=ingest(db,root,path,name)
+            layer=physical_layer(db,name)
+            if layer!=products.POINT_LAYER:
+                with (root/(layer+'.pack')).open('ab') as pack:
+                    os.fsync(pack.fileno())
             check=sha256()
             for block in chunks(db,root,obj,layer=layer):check.update(block)
             if check.hexdigest()!=obj or obj!=filehash(path):raise ValueError(name)
@@ -236,6 +240,7 @@ def validate_layout(work,stage):
 
 
 def compile_history(root,base,proof):
+    products.require_workspace(base)
     """Reconstruct the frozen DATA-086 migration from the pre-switch archive, offline."""
     if base.exists() or base.resolve().is_relative_to(root.resolve()):
         raise ValueError('Use a new work folder outside the input archive')
@@ -261,7 +266,7 @@ def compile_history(root,base,proof):
             if path.exists() and filehash(path)==obj:return
             path.parent.mkdir(exist_ok=True,parents=True)
             with path.open('wb') as f:
-                for block in chunks(db,root,obj,layer=name.split('/')[0]):f.write(block)
+                for block in chunks(db,root,obj,layer=physical_layer(db,name)):f.write(block)
             assert filehash(path)==obj
         for name in files:
             if name.startswith(('政权归属场/','政权属性场/','控制等级场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)

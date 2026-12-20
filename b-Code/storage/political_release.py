@@ -100,11 +100,7 @@ def prepare(out):
                 shutil.copyfile(path,out/path.name)
             else:
                 os.link(path,out/path.name)
-        for path in (root/'display-v3').rglob('*'):
-            if path.is_file():
-                target = out/path.relative_to(root)
-                target.parent.mkdir(parents=True,exist_ok=True)
-                os.link(path,target)
+        # Display products are shared by source digest on F:, never linked into Data.
         with closing(sqlite3.connect(catalog(out))) as target,target:
             db.backup(target)
             target.execute('BEGIN IMMEDIATE')

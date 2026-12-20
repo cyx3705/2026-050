@@ -5,7 +5,7 @@ import json
 import zlib
 
 import numpy as np
-from storage.field_sources import DATA, cache_path
+from storage.field_sources import DATA, cache as products
 from storage.field_store import detail_bytes
 
 
@@ -14,7 +14,7 @@ def main():
     raw = (source / 'index.json').read_bytes()
     detail = json.loads(raw)
     revision = hashlib.sha256(raw).hexdigest()
-    folder = cache_path('population-v2',revision)
+    folder = products.asset('population.aligned',revision)
     meta = json.loads((folder / 'index.json').read_text(encoding='utf8'))
     assert (meta['revision'], meta['year'], meta['width'], meta['height'], meta['tile'], meta['version']) == (
         revision, detail['year'], 32768, 16384, 256, 2)

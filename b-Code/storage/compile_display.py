@@ -6,11 +6,11 @@ import gzip
 from hashlib import sha256, file_digest
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
 
+from storage.field_sources import cache
 from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
 
@@ -233,26 +233,41 @@ def validate_files(product, directory, names, revision):
             raise ValueError('Invalid display file size '+name)
 
 
-def build(db, product, check):
+PRODUCTS = ('global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS))
+
+
+def display_revision(db, product):
     inputs = sources(db, product)
     key = ''.join(inputs.values())
     if len(inputs) > 1:
         key = sha256(key.encode()).hexdigest()
-    target = ROOT/'display-v3'/product/key
+    target = cache.asset('display.tiles', product, key)
+    return inputs, key, target
+
+
+def check_manifest(target, inputs):
+    if any(entry.is_symlink() or entry.resolve().parent != target for entry in target.iterdir()):
+        raise ValueError('Invalid display cache link')
+    manifest = json.loads((target/'manifest.json').read_bytes())
+    if manifest['inputs'] != inputs or not manifest['files']:
+        raise ValueError('Incorrect display revision')
+    for name in manifest['files']:
+        if not name or Path(name).name != name or not (target/name).is_file():
+            raise ValueError('Invalid display file '+name)
+    return manifest
+
+
+def build(db, product, check):
+    inputs, key, target = display_revision(db, product)
     start = perf_counter()
     if target.exists() or check:
-        manifest = json.loads((target/'manifest.json').read_bytes())
-        if manifest['inputs'] != inputs or not manifest['files']:
-            raise ValueError('Incorrect display revision')
+        manifest = check_manifest(target, inputs)
         validate_files(product, target, manifest["files"], key)
         for name, checksum in manifest['files'].items():
             if digest(target/name) != checksum:
                 raise ValueError('Incorrect display digest '+name)
     else:
-        target.parent.mkdir(exist_ok=True, parents=True)
-        with TemporaryDirectory(dir=target.parent) as tmp:
-            stage = Path(tmp)/'tiles'
-            stage.mkdir()
+        with cache.publication('display.tiles', product, key) as stage:
             if product == 'ethnicity':
                 from storage.ethnicity_display import compile_pages
                 compile_pages(db, inputs, stage, key)
@@ -265,13 +280,12 @@ def build(db, product, check):
             (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')
             if sources(db, product) != inputs:
                 raise ValueError('Source changed during compilation')
-            stage.rename(target)
     print(product, key, sum(p.stat().st_size for p in target.iterdir()), 'bytes',
           round(perf_counter()-start, 3), 's', flush=True)
 
 
 if __name__ == '__main__':
-    products = ['global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS)]
+    products = PRODUCTS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--only', choices=products, nargs='+')

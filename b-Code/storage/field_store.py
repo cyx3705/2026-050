@@ -10,7 +10,7 @@ import os
 import re
 import sqlite3
 from storage.field_sources import DATA, FieldPath, stage_root, require_staging
-from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, point_cache, decode_block
+from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, cache, decode_block
 
 ENCODED_LAYERS = frozenset(('交通场','内水场','分水岭场'))
 
@@ -50,7 +50,7 @@ def divide_path(name):
 def physical_layer(db, name):
     # Preserve the original names and hashes of revisions predating the split.
     if name.startswith(POINT_PREFIX):
-        return 'point-polities-v1'
+        return cache.POINT_LAYER
     if name.startswith('高度场/') and divide_path(name)!=name and db.execute(
             "SELECT 1 FROM blocks WHERE layer='分水岭场' LIMIT 1").fetchone():
         return '分水岭场'
@@ -109,8 +109,8 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
     cursor=start
     sql="""SELECT p.pos,b.pos,b.hash,b.size FROM pieces p JOIN blocks b ON b.hash=p.block AND b.layer=?
            WHERE p.object=? AND p.pos>=? AND p.pos<? ORDER BY p.pos"""
-    if layer=='point-polities-v1':
-        source=point_cache(obj)
+    if layer==cache.POINT_LAYER:
+        source=cache.point_object(obj)
         rows=db.execute('SELECT pos,pos,block,min(?,?-pos) FROM pieces WHERE object=? AND pos>=? AND pos<? ORDER BY pos',
                         (CHUNK,size,obj,start//CHUNK*CHUNK,end))
     else:
@@ -191,6 +191,9 @@ def write_blocks(db,pack,stream,raster=None):
 
 def ingest(db, root, path, relative, expected=None, raster=None):
     stat=path.stat()
+    if relative.startswith(POINT_PREFIX):
+        from storage.point_cache import store_cache
+        return store_cache(db,path,expected)
     with pack_path(root,relative.split('/')[0]).open('ab') as pack, path.open('rb') as stream:
         obj=intern(db,pack,stream,raster)
     if (expected and obj!=expected) or path.stat().st_mtime_ns!=stat.st_mtime_ns:
@@ -428,6 +431,7 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
 
 
 def check_pack_only(root):
+    cache.check_data(root)
     # NOMOS-STAGE-001. Inspect physical names, including empty and broken links.
     folder = Path(root)
     if not folder.exists():

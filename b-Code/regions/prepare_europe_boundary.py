@@ -4,6 +4,7 @@ Global channels use fixed grids, never camera-dependent regeneration. Downloaded
 archives are validated and installed atomically. Re-running reuses exact originals.
 """
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD
 import concurrent.futures
 import datetime
 import hashlib
@@ -23,8 +24,8 @@ from shapely.geometry import shape, box, MultiLineString
 from scipy.ndimage import distance_transform_edt
 
 ROOT = PROJECT_ROOT
-OUT = ROOT / 'b-Data/BoundaryLibrary'
-RAW = OUT / 'original'
+OUT = BUILD / 'BoundaryLibrary'
+RAW = ROOT / 'b-Data/BoundaryLibrary/original'
 YEARS = [1500, 1600, 1700, 1800, 1815, 1878, 1900, 1914, 1920, 1938, 1945, 1960, 1994, 2010]
 BOUNDS = [-3757032.814272983, 2504688.542848654, 6261721.357121639, 12523442.714243278]
 R = 6378137.
@@ -143,6 +144,7 @@ class Channel:
 
 
 def main():
+    OUT.mkdir(parents=True,exist_ok=True)
     RAW.mkdir(parents=True,exist_ok=True)
     jobs = [
         ('modern.zip','https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_boundary_lines_land.zip','Public domain','Natural Earth land boundaries; disputed classifications remain in original.'),

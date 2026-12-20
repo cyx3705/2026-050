@@ -2,6 +2,7 @@
 segments for fixed 256 m coefficient sampling instead of a continent-sized image.
 """
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD
 import concurrent.futures
 import datetime
 import hashlib
@@ -22,8 +23,9 @@ from shapely.geometry import shape, MultiLineString, LineString
 sys.stdout.reconfigure(encoding='utf8')
 ROOT=PROJECT_ROOT
 LIB=ROOT/'b-Data/BoundaryLibrary'
-OUT=LIB/'detail'
-RAW=OUT/'original'
+OUT=BUILD/'BoundaryLibrary/detail'
+RAW=LIB/'detail/original'
+WORK=BUILD/'BoundaryLibrary/scratch'
 from regions import prepare_europe_boundary as base
 base.RAW=RAW
 base.OUT=OUT
@@ -34,7 +36,7 @@ def archive_geometries(path, geographic_bounds=(-34, 21, 57, 75)):
     """Keep source records/units count; iterate without loading all global geometry."""
     with zipfile.ZipFile(path) as z:
         stem=next(n[:-4] for n in z.namelist() if n.endswith('.shp'))
-        cache=OUT/'build-cache'/path.stem
+        cache=WORK/path.stem
         cache.mkdir(parents=True,exist_ok=True)
         for ext in ('.shp','.shx','.dbf'):
             dest=cache/('geometry'+ext)
@@ -92,6 +94,8 @@ class Segments:
 
 
 def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    WORK.mkdir(parents=True,exist_ok=True)
     RAW.mkdir(parents=True,exist_ok=True)
     jobs=[
       ('lau-2024.zip','https://gisco-services.ec.europa.eu/distribution/v2/lau/shp/LAU_RG_01M_2024_4326.shp.zip','Eurostat GISCO / EuroGeographics administrative data conditions','LAU 2024 1:1m municipal boundaries; not a 1m accuracy product.'),
@@ -141,7 +145,7 @@ def main():
     # Shared polygon edge multiplicity rejects coastline and catchment outer edges.
     shared_counts={}
     for region in ('eu','af'):
-        edge_file=OUT/'build-cache'/f'{region}-shared-edges.bin'
+        edge_file=WORK/f'{region}-shared-edges.bin'
         edge_writer=edge_file.open('wb')
         for g,_ in archive_geometries(RAW/f'hybas_{region}_lev12_v1c.zip'):
             for line in base.lines(g):

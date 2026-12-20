@@ -8,9 +8,10 @@ import struct
 import shutil
 
 import numpy as np
+from storage.field_sources import cache as products
 
 from storage import boundary_field as edges
-from storage.field_store import DATA, reader, chunks, filehash, write_blocks
+from storage.field_store import physical_layer, DATA, reader, chunks, filehash, write_blocks
 from storage.operator_library import operators
 from storage.political_regions import MODERN, encode
 
@@ -18,6 +19,7 @@ SIDES=np.dtype([('xy','<f4',4),('start','<i4'),('end','<i4'),('owner','<i4'),('l
 
 
 def inventory(out):
+    products.require_workspace(out)
     out.mkdir(parents=True,exist_ok=False)
     with closing(reader(DATA)) as db:
         db.execute('BEGIN')
@@ -26,7 +28,7 @@ def inventory(out):
         def copy(path,dest):
             obj=files[path]
             with (out/dest).open('xb') as f:
-                for block in chunks(db,DATA,obj,layer=path.split('/')[0]):
+                for block in chunks(db,DATA,obj,layer=physical_layer(db,path)):
                     f.write(block)
             if filehash(out/dest)!=obj:
                 raise ValueError(path)
@@ -167,6 +169,7 @@ def restore_contacts(root,out):
     return resolved
 
 def node_network(folder,work):
+    products.require_workspace(work)
     from storage import boundary_cycles as cycles
     import subprocess
     work.mkdir(parents=True)
