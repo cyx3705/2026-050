@@ -91,6 +91,9 @@ def install(base,root,expected,backup=None,*,verified=None):
     """Append-only install, including source sidecars and a single catalog transaction."""
     import sqlite3,hashlib,os
     from storage.field_store import catalog,GRID,write_blocks,chunks,reader
+    with closing(reader(root)) as current:
+        if current.execute("SELECT 1 FROM files JOIN active USING(rev) WHERE path='省份归属场/province-history.json'").fetchone():
+            raise ValueError('The frozen 1900 trial cannot replace the unified timeline')
     assets=prepare(base)
     with closing(sqlite3.connect(catalog(root),timeout=60)) as db,db:
         if backup:

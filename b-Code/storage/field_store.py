@@ -591,7 +591,11 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         except sqlite3.OperationalError:
             pass  # A concurrent reader still holds a snapshot.
         print('Active',rev,len(files),'paths',len(spatial),'spatial records',flush=True)
-        return rev
+    # Readers can retain physical offsets. Collect only after the writer closes.
+    if '省份归属场/cache/composition.json' in files:
+        from storage.pack_gc import automatic
+        automatic(root)
+    return rev
 
 
 def check(root):

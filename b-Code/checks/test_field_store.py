@@ -12,6 +12,62 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_collection_preserves_shared_blocks_and_supports_rollback(self):
+        from storage import pack_gc as gc
+        from storage.field_store import catalog
+        with TemporaryDirectory() as temp, patch.object(field_store,'FIELDS',('事件场',)), \
+                patch.object(field_store,'layout',return_value=({}, {}, {}, [])), patch.object(field_store,'RANKS',{}):
+            root, stage = Path(temp).resolve()/'live', Path(temp).resolve()/'stage'
+            root.mkdir()
+            pack = root/'事件场.pack'
+            src = root/'sample'
+            payload = b'x'*CHUNK
+            with closing(sqlite3.connect(catalog(root))) as db, db:
+                db.executescript(SCHEMA)
+                db.execute('PRAGMA journal_mode=WAL')
+                for rev in ('old','new'):
+                    src.write_bytes(payload+rev.encode())
+                    obj=ingest(db,root,src,'事件场/a')
+                    db.execute('INSERT INTO files VALUES(?,?,?)',(rev,'事件场/a',obj))
+                    db.execute('INSERT INTO files VALUES(?,?,?)',(rev,'事件场/b',obj))
+                db.execute("INSERT INTO active VALUES(1,'new')")
+            with pack.open('ab') as out:
+                out.write(b'uncommitted')
+            before=pack.read_bytes()
+            gc.prepare(root,stage)
+            self.assertEqual(pack.read_bytes(),before)
+            rename=Path.rename
+            def interrupted(path,target):
+                if path==catalog(stage):
+                    raise OSError('interrupted')
+                return rename(path,target)
+            with patch.object(Path,'rename',interrupted), self.assertRaisesRegex(OSError,'interrupted'):
+                gc.install(root,stage)
+            self.assertEqual(pack.read_bytes(),before)
+            gc.install(root,stage)
+            self.assertEqual(pack.read_bytes(),payload+b'new')
+            gc.install(root,stage,rollback=True)
+            self.assertEqual(pack.read_bytes(),before)
+            with closing(reader(root)) as db:
+                self.assertEqual(stored(db,'事件场/a','old'),hash_bytes(payload+b'old'))
+            gc.automatic(root)
+            self.assertEqual(pack.read_bytes(),payload+b'new')
+            clean=gc.state(root)
+            gc.automatic(root)
+            self.assertEqual(gc.state(root),clean)
+
+    def test_timeline_half_open_epochs(self):
+        from storage.pack_gc import select_pages
+        def page(a,b,offset=0):
+            return dict(start=a,end=b,offset=offset,size=1)
+        old=page(-30000,-25567)
+        replaced=page(-25567,11323,1)
+        modern=page(-25567,11323)
+        self.assertEqual(select_pages(dict(pages=[old,replaced]),dict(pages=[modern])),
+                         [(0,old),(1,modern)])
+        with self.assertRaisesRegex(ValueError,'Mixed'):
+            select_pages(dict(pages=[page(-30000,0)]),dict(pages=[modern]))
+
     def test_split_divides_keeps_history_and_restores_after_interrupted_install(self):
         from storage.split_divides import prepare, install
         with TemporaryDirectory() as tmp:
@@ -187,13 +243,13 @@ class Storage(unittest.TestCase):
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
             paths={'边界场/field.json','边界场/edges.bin','边界场/exterior.bin'}
-            if '省份归属场/points.bin' in current:
-                paths.update({'边界场/modern-field.json','边界场/modern-edges.bin'})
-                modern=json.loads((root/'边界场/modern-field.json').read_bytes())
-                self.assertEqual(modern['sha256'],current['边界场/modern-edges.bin'])
-                self.assertEqual(modern['exterior']['sha256'],current['边界场/exterior.bin'])
             self.assertEqual({p for p in current if p.startswith('边界场/')},paths)
             meta = json.loads((root/'边界场/field.json').read_bytes())
+            self.assertEqual(meta['sha256'],current['边界场/edges.bin'])
+            for layer in ('省份归属场','政权归属场'):
+                points=json.loads((root/layer/'points.json').read_bytes())
+                self.assertNotIn('historicalBoundary',points)
+                self.assertEqual(points['boundary'],dict(edges=meta['sha256'],exterior=current['边界场/exterior.bin']))
             self.assertEqual(meta['exterior']['sha256'],current['边界场/exterior.bin'])
             desc = json.loads((root/'内水场/water-lines.json').read_bytes())['waterField']
             self.assertEqual(set(desc['assets']),{'water-lines.bin','water-lakes.bin','water-ranks.bin','water-lake-ranks.bin','field.json'})
