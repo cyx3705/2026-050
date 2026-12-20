@@ -553,6 +553,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             if name in detail and not obj.startswith(Path(name).name.split('.')[0]):
                 raise ValueError(name)
             files[name]=obj
+        if boundaries is not None and '政权归属场/index.json' in files:
+            from storage.political_release import refresh_boundary_dependencies
+            refresh_boundary_dependencies(db,root,files)
         if replacement is None: update_river_index(db,root,files)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)

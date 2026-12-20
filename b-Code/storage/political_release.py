@@ -24,6 +24,16 @@ def append(db,root,values,parent):
     if active(db)!=parent:
         raise ValueError('Parent revision changed')
     files = dict(db.execute('SELECT path,object FROM files WHERE rev=?',(parent,)))
+    write_tables(db,root,files,values)
+    rev = revision(files)
+    if rev!=parent:
+        if db.execute('INSERT OR IGNORE INTO revisions VALUES(?,?,1,?)',(rev,parent,json.dumps(GRID))).rowcount:
+            db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in files.items()))
+        db.execute('UPDATE active SET rev=? WHERE rev=?',(rev,parent))
+    return rev
+
+
+def write_tables(db,root,files,values):
     for name,data in values.items():
         layer = name.split('/')[0]
         if layer not in LAYERS.values():
@@ -35,12 +45,14 @@ def append(db,root,values,parent):
         if b''.join(chunks(db,root,obj,layer=layer))!=data:
             raise ValueError('Corrupt relation table '+name)
         files[name] = obj
-    rev = revision(files)
-    if rev!=parent:
-        if db.execute('INSERT OR IGNORE INTO revisions VALUES(?,?,1,?)',(rev,parent,json.dumps(GRID))).rowcount:
-            db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in files.items()))
-        db.execute('UPDATE active SET rev=? WHERE rev=?',(rev,parent))
-    return rev
+
+
+def refresh_boundary_dependencies(db,root,files):
+    # Share the boundary install transaction. A standalone boundary revision
+    # would invalidate the two geometry digests in the membership index.
+    src = Sources(db,root=root,pending_files=files)
+    changes = {k:v for k,v in compile_tables(src).items() if files.get(k)!=hash_bytes(v)}
+    write_tables(db,root,files,changes)
 
 
 def compile_tables(src):

@@ -116,10 +116,12 @@ def coast_rings(data,extent):
 
 
 class Sources:
-    def __init__(self,db,*,geometry_origins=None):
+    def __init__(self,db,*,geometry_origins=None,root=DATA,pending_files=None):
         self.db = db
         self.rev, = db.execute('SELECT rev FROM active').fetchone()
-        self.files = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        self.root = root
+        self.files = (dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+                      if pending_files is None else pending_files)
         self.meta = json.loads(self.read('边界场/field.json'))
         self.cache = {}
         if geometry_origins is not None:
@@ -156,7 +158,7 @@ class Sources:
                             if path.startswith('区域场/province-history'))
 
     def read(self,path,start=0,end=None):
-        raw = b''.join(chunks(self.db,DATA,self.files[path],start,end,layer=path.split('/')[0]))
+        raw = b''.join(chunks(self.db,self.root,self.files[path],start,end,layer=path.split('/')[0]))
         if start==0 and end is None and sha256(raw).hexdigest()!=self.files[path]:
             raise ValueError(path)
         return raw

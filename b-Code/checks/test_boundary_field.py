@@ -120,6 +120,88 @@ class Boundaries(unittest.TestCase):
         expected = [a[1:],[(10,0),(12,2),(10,3)],wedge]
         np.testing.assert_array_equal(result,b.ring_edges(np.vstack(expected),np.array([5,3,5])))
 
+    def test_contact_underlays_are_not_frontiers(self):
+        self.assertTrue(b.paint_only(dict(contact=True,underlay=True)))
+        self.assertTrue(b.paint_only(dict(contactLand=True)))
+        self.assertFalse(b.paint_only(dict(contact=True)))
+        self.assertFalse(b.paint_only(dict(underlay=True)))
+        self.assertFalse(b.paint_only(dict(spans=[])))
+
+    def test_cycles_bridges_and_temporal_junctions(self):
+        # Two edges joining a contracted shore and a junction form a cycle.
+        self.assertEqual(set(b.bridges([(0,1),(0,1),(1,2),(2,3),(3,4),(4,2)])),{2})
+        square = np.array([[0,0,4,0],[4,0,4,4],[4,4,0,4],[0,4,0,0]],float)
+        xy = np.vstack((square,[[2,0,2,4],[0,2,4,2],[2,2,3,3]]))
+        result = b.partition_edges(xy,{})
+        self.assertEqual(len(result),12)
+        summary = b.closure_report(result,[],(-1,-1,5,5))
+        self.assertEqual(summary['crossings'],0)
+        self.assertFalse(summary['dangles'] or summary['cuts'] or summary['invalid'])
+        self.assertEqual(summary['faces'],5)
+        self.assertEqual(len(b.partition_edges(square,{})),4)
+        # An inland break cannot be healed by the diagnostic frame.
+        r = b.closure_report(square[:3],[],(-1,-1,5,5))
+        self.assertTrue(r['dangles'])
+        through = b.closure_report([[-2,0,2,0]],[],(-1,-1,1,1))
+        self.assertFalse(through['dangles'])
+
+    def test_coast_reuse_no_lake_clipping_or_temporal_leak(self):
+        import shapely as sh
+        land = sh.box(0,0,10000,10000)
+        shore = np.array([[0,0,5000,50],[5000,50,10000,0],[10000,0,10000,10000],
+                          [10000,10000,0,10000],[0,10000,0,0]],float)
+        raw = np.array([([0,0,10000,0],1,3),([0,0,10000,10000],1,3),
+                        ([0,10000,10000,0],2,3)],b.RAW)
+        steps = list(b.colonial_partitions(raw,shore,(-1,-1,10001,10001),land))
+        self.assertEqual([(a,c,len(xy)) for a,c,xy in steps],[(1,2,1),(2,3,4)])
+        self.assertTrue((steps[1][2].reshape(-1,2)==[5000,5000]).all(1).any())
+        np.testing.assert_array_equal(b.interior(np.array([[0,0,2,1],[2,1,8,1],[1,2,2,3]]),
+                                                (-1,-1,5,5)),[False,False,True])
+
+    def test_parallel_crossings_and_land_approaches(self):
+        shore = b.ring_edges(np.array([[0,0],[20000,0],[20000,10000],[0,10000]],float),np.array([4]))
+        xy = np.array([[2000,120,4000,-120],[4000,-120,6000,100], # repeated intersections
+                       [7000,100,9000,100],                     # parallel, disjoint
+                       [10000,-80,10000,120],                   # transverse
+                       [11000,0,11050,120],                     # ends at shore
+                       [12000,300,13500,300],[13500,300,13500,3000], # bend into interior
+                       [15000,1600,17500,1600]],float)
+        drop,edits = b.shore_duplicates(xy,shore,np.ones(len(xy),int),np.tile([-10,10],(len(xy),1)))
+        self.assertEqual(drop.tolist(),[True,True,True,False,False,False,False,False])
+        self.assertFalse(edits)
+        np.testing.assert_array_equal(b.shore_filter(shore)(xy),np.arange(len(xy)))
+
+    def test_shortcuts_across_bay_and_different_islands(self):
+        coast = b.ring_edges(np.array([[0,0],[4000,0],[4000,5000],[6000,5000],[6000,0],
+                                       [10000,0],[10000,8000],[0,8000],[11000,0],[14000,0],
+                                       [14000,4000],[11000,4000]],float),np.array([8,4]))
+        xy = np.array([[3000,0,7000,0],[9000,0,12000,0]],float)
+        drop,_ = b.shore_duplicates(xy,coast,np.ones(2,int),np.array([[0,1],[0,1]]))
+        self.assertFalse(drop.any())
+
+    def test_temporal_coast_cleanup_across_pages(self):
+        shore = np.array([[0,0],[20000,0],[20000,10000],[0,10000]],'<f8')
+        raw = struct.pack('<II',1,4)+shore.tobytes()
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            meta = dict(inputs={b.COAST:b.hash_bytes(raw)},omitted=0,count=3,periods=4,pages=[])
+            with (folder/'edges.bin').open('wb') as out:
+                for xy,t in [([2000,100,4000,100],[[-10,10]]),
+                             ([4000,100,4000,4000],[[-5,-2],[2,6]]),
+                             ([5000,-50,8000,50],[[0,10]])]:
+                    blob,page = b.packed_page(np.array([xy],'<f8'),np.array([len(t)],'<u4'),np.array(t,'<i4'))
+                    meta['pages'].append(dict(page,offset=out.tell()))
+                    out.write(blob)
+            meta['sha256'] = b.hash_bytes((folder/'edges.bin').read_bytes())
+            (folder/'field.json').write_text(json.dumps(meta))
+            target = folder/'new'
+            b.clean_coastal(folder,target,raw,1)
+            data = b.verify(target)
+            self.assertEqual((data['count'],data['periods']),(2,4))
+            for day,expected in [(2,2),(6,0),(-2,0),(-5,2),(-6,0),(2,2)]:
+                date = str(np.datetime64(day,'D'))
+                self.assertEqual(sum(map(len,b.query(target,date,(0,0,10000,10000)))),expected)
+
     def test_stored_query_t_and_page_integrity(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)

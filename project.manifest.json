@@ -134,6 +134,7 @@
     "buildBoundaryField": "python -B -X utf8 b-Code storage.boundary_field build --output <new-directory>",
     "installBoundaryField": "python -B -X utf8 b-Code storage.boundary_field install --input <directory>",
     "checkBoundaryField": "python -B -X utf8 b-Code storage.boundary_field check",
+    "auditBoundaryField": "python -B -X utf8 b-Code storage.boundary_field audit",
     "queryBoundaryField": "python -B -X utf8 b-Code storage.boundary_field query",
     "testBoundaryField": "python -B -X utf8 b-Code checks.test_boundary_field",
     "politicalRelease": "python -B -X utf8 b-Code storage.political_release",
