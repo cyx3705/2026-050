@@ -13,7 +13,7 @@ Sources:
 - DATA-042 Stanford CESTA census series and matching Blevins/Helbock post office intervals.
   Only the trailing records starting at windowOnlyFrom are presence-only local labels.
 
-Binary format NMHC v1 (b-Data/城市场/history-cities.bin):
+Binary format NMHC v1 (城市场/history-cities.bin):
   Header (16 bytes): magic="NMHC", uint32 version=1, uint32 cityCount, uint32 reserved=0
   Per city record (sequential):
     float32 lonDeg, float32 latDeg
@@ -29,7 +29,7 @@ Binary format NMHC v1 (b-Data/城市场/history-cities.bin):
 """
 from __future__ import annotations
 
-from project_paths import CODE_ROOT, PROJECT_ROOT
+from project_paths import CODE_ROOT
 import argparse
 from collections import defaultdict
 import csv
@@ -40,17 +40,15 @@ import json
 import lzma
 import math
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import DATA, BUILD
 import re
 import struct
 import time
 from north_america import historical_us_cities as us
 
-ROOT = PROJECT_ROOT
-DATA = BuildPath(ROOT) / "b-Data"
 STADESTER_DIR = DATA / "源数据" / "Stadester" / "v1.0"
 CSHAPES_TOPO_XZ = DATA / "源数据" / "CShapes" / "v2.0" / "cshapes_2_gw.topojson.xz"
-CITY_DIR = DATA / "城市场"
+CITY_DIR = BUILD / "城市场"
 OUT_BIN = CITY_DIR / "history-cities.bin"
 OUT_JSON = CITY_DIR / "history-cities.json"
 REVOLUTION_CITIES = (CODE_ROOT / "historical-cities-american-revolution.json")

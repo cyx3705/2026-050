@@ -15,7 +15,7 @@ from north_america.historical_north_america import area, INDEX, KEY as NA
 from north_america.historical_na_union import PROJECT, window
 from north_america.build_canada import ROOT, ORIGIN, snapshot, label, edges, project
 from regions.region_index_io import pack_parts
-from storage.field_sources import FieldPath
+from storage.field_sources import FieldPath, BUILD
 from storage.region_storage import materialize, open_atlas
 from storage import field_store
 
@@ -437,29 +437,29 @@ def activate(atlas, files):
                         '政权场/'+original['binFile'],'政权场/'+CANDIDATE.name}
     if staged not in (live,encode_index):
         allowed.add('政权场/'+intermediate['binFile'])
-    for name in field_store.inventory(ROOT):
+    for name in field_store.inventory(Path(BUILD)):
         if name in allowed:
             continue
         if name.startswith('政权场/history-regions-') and (ACTIVE/name).exists():
             from hashlib import file_digest
-            with (ROOT/name).open('rb') as stage, (ACTIVE/name).open('rb') as live:
+            with (Path(BUILD)/name).open('rb') as stage, (ACTIVE/name).open('rb') as live:
                 if file_digest(stage,'sha256').digest()==file_digest(live,'sha256').digest():
                     continue
         raise ValueError('Unrelated staged change: '+name)
     for name,data in files.items():
-        target=ROOT/name
+        target=Path(BUILD)/name
         if target.exists() and target.read_bytes()!=data:
             if not (ACTIVE/name).exists() or target.read_bytes()!=(ACTIVE/name).read_bytes():
                 raise ValueError('Outstanding changes to '+name)
-    with TemporaryDirectory(dir=ROOT) as tmp:
+    with TemporaryDirectory(dir=BUILD) as tmp:
         for name,data in files.items():
-            target=ROOT/name
+            target=Path(BUILD)/name
             target.parent.mkdir(parents=True,exist_ok=True)
             staged=Path(tmp)/target.name
             staged.write_bytes(data)
             staged.replace(target)
     if Path(CANDIDATE).is_file():
-        Path(CANDIDATE).replace(ROOT/WORLD)
+        Path(CANDIDATE).replace(BUILD/WORLD)
     print('Activating Canadian fields',flush=True)
     field_store.sync(ROOT)
 

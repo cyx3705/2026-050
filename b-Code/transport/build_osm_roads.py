@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from storage.field_sources import BuildPath, cache_path
+from storage.field_sources import BuildPath, cache_path, BUILD, require_staging
 import shutil
 import subprocess
 import tempfile
@@ -21,7 +21,7 @@ from regions.region_index_io import MAX_LAT, RADIUS, ROOT, WORLD, project_3857_c
 from water.water_vector_tiles import midpoint_cells
 
 PLANET = BuildPath(ROOT) / "b-Data/源数据/90g数据暂存/planet-261116.osm.pbf"
-OUTPUT = BuildPath(ROOT) / "b-Data/交通场"
+OUTPUT = BUILD / "交通场"
 ROAD_CLASSES = ("motorway", "trunk", "primary", "secondary", "tertiary")
 HALF_WIDTHS = dict(zip(ROAD_CLASSES, (14, 11, 8, 6, 4)))
 
@@ -239,6 +239,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--extract-only", action="store_true")
     args = parser.parse_args()
+    args.output = require_staging(args.output)
     source = args.source.resolve(strict=True)
     # An optional filtered extract may be reused only for exactly the same source.
     target = cache_path('roads-v1', digest_file(source), source.stem + ".roads.pbf")

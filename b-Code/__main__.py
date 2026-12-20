@@ -46,8 +46,19 @@ def main(args):
                 defaults.pop()
             break
         defaults.append(token)
+    build = (package not in ('checks', 'media') and module != 'storage.field_store'
+             and not {'--help', '-h'}.intersection(extra))
+    if build:
+        from storage.field_sources import BUILD, DATA
+        from storage.field_store import FIELDS, check_pack_only
+        check_pack_only(DATA)
+        if '--check' not in (*defaults, *extra):
+            for field in FIELDS:
+                (BUILD/field).mkdir(parents=True, exist_ok=True)
     sys.argv = [str(target), *defaults, *extra]
     runpy.run_module(module, run_name='__main__', alter_sys=True)
+    if build:
+        check_pack_only(DATA)
 
 
 if __name__ == '__main__':

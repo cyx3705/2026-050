@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
-from storage.field_sources import ARCHIVE, GHSL, EUROSTAT_GDP, EUROPE_INPUTS
+from storage.field_sources import ARCHIVE, GHSL, EUROSTAT_GDP, EUROPE_INPUTS, BUILD
 from terrain.europe_grid import EDGES, LATITUDE, LONGITUDE
 
 import numpy as np
@@ -217,7 +217,7 @@ def build_regional_gdp_grid(bounds: list[float], nuts3_gdp: dict[str, float], wb
         py = (y1 - arr[:, 1]) / dy
         return list(zip(px.tolist(), py.tolist()))
 
-    countries_path = ROOT / 'b-Data' / 'ModernBorders' / 'generated' / 'countries.json'
+    countries_path = BUILD / 'ModernBorders' / 'generated' / 'countries.json'
     if countries_path.is_file():
         countries = json.loads(countries_path.read_text(encoding='utf-8')).get('countries', [])
         for c in countries:

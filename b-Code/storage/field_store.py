@@ -9,8 +9,8 @@ import math
 import os
 import re
 import sqlite3
-from storage.field_sources import DATA, FieldPath, BuildPath
-from nomos_fields import BLOCK as CHUNK
+from storage.field_sources import DATA, FieldPath, stage_root, require_staging
+from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, point_cache
 
 DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
@@ -37,6 +37,8 @@ def divide_path(name):
 
 def physical_layer(db, name):
     # Preserve the original names and hashes of revisions predating the split.
+    if name.startswith(POINT_PREFIX):
+        return 'point-polities-v1'
     if name.startswith('高度场/') and divide_path(name)!=name and db.execute(
             "SELECT 1 FROM blocks WHERE layer='分水岭场' LIMIT 1").fetchone():
         return '分水岭场'
@@ -95,8 +97,15 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
     cursor=start
     sql="""SELECT p.pos,b.pos,b.hash,b.size FROM pieces p JOIN blocks b ON b.hash=p.block AND b.layer=?
            WHERE p.object=? AND p.pos>=? AND p.pos<? ORDER BY p.pos"""
-    with pack_path(root,layer).open('rb') as stream:
-        for pos,addr,key,n in db.execute(sql,(layer,obj,start//CHUNK*CHUNK,end)):
+    if layer=='point-polities-v1':
+        source=point_cache(obj)
+        rows=db.execute('SELECT pos,pos,block,min(?,?-pos) FROM pieces WHERE object=? AND pos>=? AND pos<? ORDER BY pos',
+                        (CHUNK,size,obj,start//CHUNK*CHUNK,end))
+    else:
+        source=pack_path(root,layer)
+        rows=db.execute(sql,(layer,obj,start//CHUNK*CHUNK,end))
+    with source.open('rb') as stream:
+        for pos,addr,key,n in rows:
             stream.seek(addr)
             raw=stream.read(n)
             if len(raw)!=n or hash_bytes(raw)!=key or not pos<=cursor<pos+n:
@@ -400,6 +409,27 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
     return checks,rasters,detail,spatial
 
 
+def check_pack_only(root):
+    # NOMOS-STAGE-001. Inspect physical names, including empty and broken links.
+    folder = Path(root)
+    if not folder.exists():
+        return
+    reserved = set(FIELDS) | {'政权场','区域场'}
+    reserved.update(p.stem for p in folder.glob('*.pack'))
+    extra = set()
+    for item in folder.iterdir():
+        if item.name in reserved:
+            raise ValueError('Loose field directory forbidden in live Data: '+str(item))
+        if item.is_file() and item.suffix != '.pack' and item.name not in (DB, DB+'-wal', DB+'-shm'):
+            extra.add(item.name.casefold())
+    # Also catch a payload copied directly to the root without its field directory.
+    if extra and catalog(folder).is_file():
+        with closing(reader(folder)) as db:
+            for name, in db.execute('SELECT path FROM files JOIN active USING(rev)'):
+                if name.rsplit('/', 1)[-1].casefold() in extra:
+                    raise ValueError('Loose field object forbidden in live Data: '+name)
+
+
 def inventory(root):
     root = Path(root)
     paths = {}
@@ -440,7 +470,7 @@ def update_river_index(db, root, files):
     """Keep the searchable index and its original byte image on one activation boundary."""
     name='内水场/water-lines.json'
     if name not in files: return
-    meta=json.loads((BuildPath(root)/name).read_bytes())
+    meta=json.loads((root/name).read_bytes())
     info=meta.get('waterField',{}).get('riverNames')
     if not info: return
     key=info['sha256']
@@ -469,6 +499,11 @@ def update_river_index(db, root, files):
 def sync(root, *, economy=None, building=None, historical=None, boundaries=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
+    check_pack_only(root)
+    workspace = stage_root(root)
+    for candidate in (economy, building, historical, boundaries):
+        if candidate is not None:
+            require_staging(candidate)
     # Isolated replacements must not publish loose work from unrelated builds.
     if sum(x is not None for x in (economy, building, historical or boundaries)) > 1:
         raise ValueError('Select one replacement at a time')
@@ -503,11 +538,11 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             index = json.loads((building/'detail/index.json').read_bytes())
             names.extend({path for _,path,_,_ in detail_slots(index,'detail/') if path})
             return {'建筑场/'+name:(building/name).stat().st_mtime_ns for name in names}
-        if economy is None: return inventory(root)
+        if economy is None: return inventory(workspace)
         return {'经济场/'+name:(economy/name).stat().st_mtime_ns
                 for name in ('field.json','tiles.bin','detail.json','detail.bin')}
     before=inputs()
-    source = BuildPath(root) if replacement is None else FieldPath(root)
+    source = workspace if replacement is None else FieldPath(root)
     with closing(sqlite3.connect(catalog(root),uri=True)) as db:
         db.executescript(SCHEMA)
         # BuildPath still reads the active revision while large snapshots are
@@ -534,7 +569,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             files={n:o for n,o in files.items() if not n.startswith('建筑场/')}
         for name in sorted(before):
             path = (historical/name if historical is not None and not name.startswith('边界场/') else
-                    root/name if replacement is None else replacement/name.split("/",1)[1])
+                    Path(workspace)/name if replacement is None else replacement/name.split("/",1)[1])
             obj=ingest(db,root,path,name,checks.get(name),rasters.get(name))
             if name in detail and not obj.startswith(Path(name).name.split('.')[0]):
                 raise ValueError(name)
@@ -547,7 +582,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         if boundaries is not None and '政权归属场/index.json' in files:
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
-        if replacement is None: update_river_index(db,root,files)
+        if replacement is None: update_river_index(db,workspace,files)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():
@@ -577,6 +612,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         validate(db,root,rev)
         if before!=inputs():
             raise ValueError('Data changed before activation')
+        check_pack_only(root)
         previous_exterior = files.get('边界场/exterior.bin')
         changed = boundaries is not None and stored(db,'边界场/exterior.bin')!=previous_exterior
         db.execute('INSERT OR REPLACE INTO active VALUES(1,?)',(rev,))
@@ -599,6 +635,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
 
 
 def check(root):
+    check_pack_only(root)
     root=FieldPath(root)
     with closing(reader(root)) as db:
         rev,=db.execute('SELECT rev FROM active').fetchone()

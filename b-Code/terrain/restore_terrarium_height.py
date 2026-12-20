@@ -4,11 +4,11 @@ import hashlib
 import json
 import tempfile
 from pathlib import Path
-from storage.field_sources import BuildPath, TERRARIUM
+from storage.field_sources import DATA, TERRARIUM, BUILD
 
 from storage.height_field_install import install
 
-BASE = BuildPath(PROJECT_ROOT) / 'b-Data' / '高度场'
+BASE = BUILD / '高度场'
 from terrain import build_global_fields as gis
 W, H, TILE = gis.W, gis.H, gis.TILE
 
@@ -17,7 +17,7 @@ def restore():
     original = TERRARIUM / 'terrarium-z7.json'
     manifest = json.loads(original.read_bytes())
     for record in manifest['tiles']:
-        record['file'] = (original.parent / Path(record['file']).name).relative_to(BASE.parent).as_posix()
+        record['file'] = (original.parent / Path(record['file']).name).relative_to(DATA).as_posix()
     with tempfile.TemporaryDirectory(dir=BASE) as directory:
         stage = Path(directory)
         native = stage/BASE.name
@@ -35,7 +35,7 @@ def restore():
         meta = json.loads((BASE/'field.json').read_bytes())
         meta.pop('divideSource', None)
         meta.update(sha256=hashes, generation='Native Terrarium z7 decode and latitude reprojection')
-        meta['sources'][0]['file'] = original.relative_to(BASE.parent).as_posix()
+        meta['sources'][0]['file'] = original.relative_to(DATA).as_posix()
         meta['sources'][0]['sha256'] = gis.digest(original)
         gis.write_json(native/'field.json',meta)
         install(stage, BASE.parent, [Path(BASE.name)/'tiles.bin', Path(BASE.name)/'field.json'])

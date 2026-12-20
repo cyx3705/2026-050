@@ -37,11 +37,11 @@ cp = None
 HAS_CUPY = False
 
 from regions.region_index_io import MAX_LAT, RADIUS, ROOT
-from storage.field_sources import COAST_RINGS
+from storage.field_sources import COAST_RINGS, BUILD, require_staging
 from water.water_vector_tiles import midpoint_cells, write_tiled_binaries
 
-STAGE_DIR = ROOT / "b-Data/ModernBorders/generated/osm-planet-stage"
-PLANET_PBF = ROOT / "b-Data/ModernBorders/generated/osm-test/planet-261116.osm.pbf"
+STAGE_DIR = BUILD / "ModernBorders/generated/osm-planet-stage"
+PLANET_PBF = BUILD / "ModernBorders/generated/osm-test/planet-261116.osm.pbf"
 HYDRO_PBF = STAGE_DIR / "hydro-only.osm.pbf"
 HYDRO_AREAS_PBF = STAGE_DIR / "hydro-water-areas.osm.pbf"
 HYDRO_RIVERS_PBF = STAGE_DIR / "hydro-rivers.osm.pbf"
@@ -464,6 +464,8 @@ def main():
     parser.add_argument("--workers", type=int, default=min(8, max(2, (os.cpu_count() or 8) // 4)))
     parser.add_argument("--force-extract", action="store_true")
     args = parser.parse_args()
+    args.hydro_pbf = require_staging(args.hydro_pbf)
+    args.out_dir = require_staging(args.out_dir)
 
     t_all = time.perf_counter()
     print(f"Build-OSMHydrology: CPUs={os.cpu_count()}, workers={args.workers}", flush=True)

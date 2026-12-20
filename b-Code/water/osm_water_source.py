@@ -1,13 +1,13 @@
 """Extract only river/canal ways, their nodes and waterway relations from Planet."""
 from project_paths import PROJECT_ROOT
-from storage.field_sources import BuildPath, cache_path
+from storage.field_sources import BuildPath, cache_path, BUILD
 import os
 import hashlib
 import osmium
 
 ROOT = PROJECT_ROOT
 PLANET = BuildPath(ROOT) / "b-Data/源数据/90g数据暂存/planet-261116.osm.pbf"
-WATER = BuildPath(ROOT) / "b-Data/内水场"
+WATER = BUILD / "内水场"
 
 
 def digest(path):

@@ -6,7 +6,7 @@ from base64 import b64decode, b64encode
 from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 import json
-from storage.field_sources import BuildPath
+from storage.field_sources import BUILD
 
 import numpy as np
 import shapely
@@ -17,9 +17,9 @@ ROOT = PROJECT_ROOT
 from history.historical_hre import iter_shape_parts, polygonal
 from history.historical_modern_frontiers import date_range
 
-INDEX = BuildPath(ROOT) / "b-Data" / "政权场" / "history-regions.json"
-OUTPUT = BuildPath(ROOT) / "b-Data" / "政权属性场" / "history-footprints.json"
-NORTH_AMERICA = BuildPath(ROOT) / "b-Data" / "政权属性场" / "north-america-history.json"
+INDEX = BUILD / "政权场" / "history-regions.json"
+OUTPUT = BUILD / "政权属性场" / "history-footprints.json"
+NORTH_AMERICA = BUILD / "政权属性场" / "north-america-history.json"
 FIRST = date(1775, 1, 1)
 UNTIL = date(1901, 1, 1)
 # The lower 48 mainland, DC, and nearby coastal islands; excludes Alaska and

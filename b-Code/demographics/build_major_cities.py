@@ -8,7 +8,7 @@ import zipfile
 
 import numpy as np
 
-from storage.field_sources import DATA, CITY_PLACES
+from storage.field_sources import CITY_PLACES, BUILD
 from storage.shapefile_zip import read_shapefile_zip
 from terrain.europe_grid import EDGES, LONGITUDE, LATITUDE
 
@@ -96,7 +96,7 @@ def main():
         source=dict(url='https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places_simple.zip',
                     license='Natural Earth public domain', sha256=digest))
     world = build_global_cities(archive)
-    output = DATA / '城市场'
+    output = BUILD / '城市场'
     output.mkdir(exist_ok=True)
     for name, raw in (
         ('europe-cities.json', json.dumps(europe, ensure_ascii=False, indent=2) + '\n'),

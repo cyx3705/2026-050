@@ -27,8 +27,8 @@ def main():
     source = (args.input or planet.SOURCE / planet.NAME).resolve()
     if not source.is_file() or (args.input is None and source.stat().st_size != planet.SIZE):
         parser.error("The verified snapshot must be available. Run fetchOsmPlanet first.")
-    stage = source.parent / (source.name + ".regions")
-    stage.mkdir(exist_ok=True)
+    stage = planet.SOURCE / (source.name + ".regions")
+    stage.mkdir(parents=True, exist_ok=True)
     metadata_path = stage / "source.json"
     metadata_path.unlink(missing_ok=True)
     relations = stage / "administrative.osm.pbf"

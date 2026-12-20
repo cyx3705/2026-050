@@ -124,7 +124,7 @@ class StoredAtlas(io.RawIOBase):
 
 
 def open_atlas(path):
-    path=BuildPath(path)
+    if not isinstance(path,BuildPath): path=BuildPath(path)
     if path.is_file():
         return path.open("rb")
     if not archive_path(path.parent).is_file():

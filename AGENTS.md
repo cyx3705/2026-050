@@ -48,6 +48,12 @@
 派生实际项目后，必须将 `template.isTemplate` 改为 `false`、替换全部占位符，并运行带
 `-Instantiation` 参数的严格检查。
 
+## 正式场只允许入包，编译暂存只允许放在 F 盘（NOMOS-STAGE-001）
+
+- 正式 Data 中的场对象只通过 `catalog.sqlite` 和对应的 `.pack` 发布。禁止保留已入包的散装文件、同名目录、空目录或目录联接。包内逻辑路径不能用作正式目录下的写入路径。`源数据` 中的原始档案独立保留。
+- 050 通过 `storage.field_sources.BUILD` 或 `stage_root(data)` 在 `F:/NomosCache/field-staging-v1/<正式目录路径摘要>/` 编译。自定义 `NOMOS_GRID_CACHE` 和隔离暂存路径都须为 F 盘绝对路径，解析联接后仍须位于 F 盘。禁止回退到 Data、系统临时目录或其他盘符。
+- 仅离线编译器可叠加读取暂存结果。052 正式读取只认已激活的目录库和场包。050 在同步前、激活前和验库时检查目录，跨仓门禁 `node b-code-图引擎/tests/field-registry.mjs` 同步检查。发现残留立即失败，禁止自动导入或删除。
+
 ## 本机资源保护（NOMOS-GIT-001）
 
 - 模型目录（含整个 `b-Module/`）、Data、BGM、Backup 目录一律只存本机，禁止跟踪、强制暂存或随发布快照入库。禁止使用 `--no-verify` 绕过检查。

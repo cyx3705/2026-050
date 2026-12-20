@@ -1,5 +1,6 @@
 """Build the global country selection geometry and land adjacency from Natural Earth."""
 from project_paths import CODE_ROOT, PROJECT_ROOT
+from storage.field_sources import BUILD
 import hashlib
 import argparse
 import io
@@ -23,7 +24,7 @@ def main():
                         help='Build administrative footprints for the given codes, or all cached codes when omitted')
     args = parser.parse_args()
     source = ROOT/'b-Data/BoundaryExperiment/original/countries.zip'
-    out = ROOT/'b-Data/ModernBorders/generated'
+    out = BUILD / 'ModernBorders/generated'
     border_path = out/'global-border-field.json'
     if not border_path.is_file():
         subprocess.run([sys.executable, "-B", str(CODE_ROOT), "regions.import_borders", '--global-field'], check=True)

@@ -13,7 +13,7 @@ from uuid import uuid4
 from tempfile import TemporaryFile
 
 from storage.region_storage import Delta, compact, header, materialize, open_atlas, retire_view
-from storage.field_sources import BuildPath
+from storage.field_sources import stage_root
 
 from history.historical_global_counties import SOURCE_KEY as COUNTY_FIT, build as build_county_fit
 from regions.region_index_io import ROOT, current_region_chunks, read_json, write_json
@@ -225,7 +225,7 @@ def installed_rules(directory):
 
 
 def compile_timeline(data, compute, reference_only=False, modern_only=False):
-    directory = BuildPath(data) / "政权场"
+    directory = stage_root(data) / "政权场"
     if not (directory / "region-field.json").is_file():
         directory /= "fields"
     Path(directory).mkdir(exist_ok=True)

@@ -1,5 +1,6 @@
 """Compile a staged OSM polygon export into an audited, shared edge network."""
 import argparse
+from storage.field_sources import require_staging
 from collections import defaultdict
 import hashlib
 import json
@@ -28,6 +29,7 @@ def main():
     parser.add_argument("--land", type=Path, default=WATER_LAND,
                         help="WGS84 land polygons, defaulting to the water field source")
     args = parser.parse_args()
+    args.stage = require_staging(args.stage)
     source = json.loads((args.stage / "source.json").read_bytes())
     levels = json.loads(args.levels.read_bytes())
     for code, ranks in levels.items():

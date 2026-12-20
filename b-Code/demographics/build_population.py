@@ -14,7 +14,7 @@ from rasterio.features import rasterize
 from rasterio.transform import from_bounds
 from scipy.sparse import csr_matrix
 
-from storage.field_sources import ARCHIVE, DATA
+from storage.field_sources import ARCHIVE, DATA, BUILD
 from storage.height_field_install import install
 
 from terrain import build_global_fields as fields
@@ -181,7 +181,7 @@ def build():
     ]
     grid, units = admin_grid()
     print(f'{len(units)-1} administrative units', flush=True)
-    with tempfile.TemporaryDirectory(dir=DATA) as work:
+    with tempfile.TemporaryDirectory(dir=BUILD) as work:
         stage = Path(work)
         totals = dict(source=0., output=0.)
         with zipfile.ZipFile(POP) as z:
@@ -209,8 +209,8 @@ def build():
                 raise ValueError('Unexpected trailing population data')
         meta.update(year=2025, width=W, height=H, tile=TILE, divisions=units, total=totals['output'], sourceTotal=totals['source'])
         fields.write_json(folder/'field.json', meta)
-        (DATA/FOLDER).mkdir(exist_ok=True)
-        install(stage, DATA, [Path(FOLDER)/name for name in ('tiles.bin', 'field.json')])
+        (BUILD/FOLDER).mkdir(exist_ok=True)
+        install(stage, BUILD, [Path(FOLDER)/name for name in ('tiles.bin', 'field.json')])
         print(f'Population totals: {totals}', flush=True)
 
 

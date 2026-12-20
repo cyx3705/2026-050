@@ -1,5 +1,6 @@
 """Projected ADM footprints shared by the scene and country compilers."""
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD
 import json
 import math
 
@@ -8,7 +9,7 @@ from shapely.geometry import MultiPolygon, shape
 from shapely.ops import transform
 
 ROOT = PROJECT_ROOT
-CACHE = ROOT / "b-Data/ModernBorders/generated/region-original/9469f09"
+CACHE = BUILD / "ModernBorders/generated/region-original/9469f09"
 RADIUS = 6378137
 
 

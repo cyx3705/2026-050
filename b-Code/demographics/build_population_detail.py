@@ -13,7 +13,7 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-from storage.field_sources import ARCHIVE, DATA
+from storage.field_sources import ARCHIVE, DATA, BUILD
 from storage.field_store import save_detail_tile
 from storage.height_field_install import install
 
@@ -100,7 +100,7 @@ def generate(path, stage, meta):
                     save_detail_tile(folder, meta['tiles'], 30, x, y, encode(a, top-y*10, 30))
                     b = a.reshape(600,2,600,2).sum(axis=(1,3), dtype='f8')
                     save_detail_tile(folder, meta['tiles'], 60, x, y, encode(b, top-y*10, 60))
-            ref = json.loads((DATA/'人口场/field.json').read_text(encoding='utf8'))['sourceTotal']
+            ref = json.loads((BUILD/'人口场/field.json').read_text(encoding='utf8'))['sourceTotal']
             if not np.isclose(total, ref, rtol=1e-6):
                 raise ValueError(f'Population total mismatch {total} vs {ref}')
         else:
@@ -173,7 +173,7 @@ def main():
     inputs.add_argument('--add', type=Path, nargs='+', help='Validated JRC 3ss tile ZIP files to import')
     inputs.add_argument('--from-dir', type=Path, help='Import a complete JRC 3ss collection')
     args = parser.parse_args()
-    dest = DATA / DETAIL
+    dest = BUILD / DETAIL
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest) as work:
         stage = Path(work)
@@ -219,7 +219,7 @@ def main():
                     or abs(meta['nativeTotal'] - reference) > .001):
                 raise ValueError('Incomplete world population coverage')
         (folder/'index.json').write_text(json.dumps(meta, sort_keys=True), encoding='utf8')
-        install(stage, DATA, [p.relative_to(stage) for p in folder.glob('*.gz')]+[DETAIL/'index.json'])
+        install(stage, BUILD, [p.relative_to(stage) for p in folder.glob('*.gz')]+[DETAIL/'index.json'])
         print('Population tiles:', len(meta['tiles']))
     from storage.field_store import catalog, sync
     if catalog(DATA).is_file():
@@ -227,7 +227,7 @@ def main():
         # Retire only the new staging files after activation and complete read-back.
         from storage.field_sources import FieldPath
         for p in Path(dest).glob('*.gz'):
-            if p.is_file() and not p.is_symlink() and p.read_bytes()==FieldPath(p).read_bytes():
+            if p.is_file() and not p.is_symlink() and p.read_bytes()==(FieldPath(DATA)/DETAIL/p.name).read_bytes():
                 p.unlink()
 
 

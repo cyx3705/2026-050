@@ -24,14 +24,14 @@ import osmium
 import shapely
 from shapely import STRtree, clip_by_rect, difference, make_valid, node, polygonize, union_all
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
-from storage.field_sources import CHINA_BOUNDARIES, COAST_RINGS
+from storage.field_sources import CHINA_BOUNDARIES, COAST_RINGS, BUILD
 
 RADIUS = 6378137.0
 MAX_LAT = 85.0511287798066
 
 ROOT = PROJECT_ROOT
 COAST_BIN = COAST_RINGS
-BORDER_GEN = ROOT / "b-Data" / "ModernBorders" / "generated"
+BORDER_GEN = BUILD / "ModernBorders" / "generated"
 STAGE_DIR = BORDER_GEN / "osm-planet-stage"
 ADM0_PKL = STAGE_DIR / "adm0-polys.pkl"
 ADM_PBF = STAGE_DIR / "admin-only.osm.pbf"

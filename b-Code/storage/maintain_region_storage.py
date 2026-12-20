@@ -7,14 +7,14 @@ from copy import deepcopy
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BUILD
 import re
 from tempfile import TemporaryDirectory
 
 from storage.region_storage import (StoredAtlas, archive, compact, connect, header,
                             materialize, ranges, read_parts)
 
-ROOT = BuildPath(PROJECT_ROOT) / "b-Data" / "政权场"
+ROOT = BUILD / "政权场"
 ACTIVE = "history-regions.json"
 CANDIDATE = "history-regions-north-america-candidate.json"
 ADMIN = ("region-field.json", "region-perimeters.json")

@@ -1,5 +1,6 @@
 """Download the JRC 2025 3 arc-second collection into a resumable staging directory."""
 import argparse
+from storage.field_sources import require_staging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
@@ -66,6 +67,7 @@ if __name__ == '__main__':
     parser.add_argument('directory',type=Path)
     parser.add_argument('--workers',type=int,default=6)
     args = parser.parse_args()
+    args.directory = require_staging(args.directory)
     args.directory.mkdir(exist_ok=True,parents=True)
     listing = args.directory/'tiles.html'
     if not listing.exists():

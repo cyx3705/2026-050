@@ -82,7 +82,8 @@ def extract_frontier(planet, archive):
 
     # libosmium's Windows reader accepts an ASCII filename. Use a local hard link for the archived path.
     if os.name == "nt" and not str(planet).isascii():
-        with TemporaryDirectory(prefix="nomos-german-states-") as directory:
+        from storage.field_sources import BUILD
+        with TemporaryDirectory(dir=BUILD, prefix="nomos-german-states-") as directory:
             source = Path(directory) / planet.name
             os.link(planet, source)
             feature_collection = collect(source)

@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from storage.field_sources import native_array, DATA, ARCHIVE
+from storage.field_sources import native_array, ARCHIVE, BUILD
 import rasterio
 import shapefile
 from scipy.spatial import cKDTree
@@ -18,7 +18,7 @@ from demographics.build_population import archive
 from terrain.build_global_fields import W, H, TILE, digest, write_json
 SMOD = ARCHIVE / 'GHSL/R2023A/GHS_SMOD_E2025_GLOBE_R2023A_4326_30ss_V2_0.zip'
 PLACES = ARCHIVE / 'NaturalEarth/5.1.2/ne_10m_populated_places.zip'
-MINOR = DATA / '城市场/minor-cities.bin'
+MINOR = BUILD / '城市场/minor-cities.bin'
 STEP = 360 / W
 
 
@@ -82,12 +82,12 @@ def build():
                 '5.1.2', 'Natural Earth Populated Places, public domain'),
         dict(file='城市场/minor-cities.bin', sha256=digest(MINOR), attribution='© OpenStreetMap contributors, ODbL'),
     ]
-    population = DATA/'人口场'
+    population = BUILD/'人口场'
     meta = json.loads((population/'field.json').read_text(encoding='utf8'))
     if (meta['year'], meta['width'], meta['height'], meta['tile'], meta['channels']) != (2025, W, H, TILE, ['population', 'admin1']):
         raise ValueError('Build the 2025 population field first')
     output = Path('城市场/urban-2025.bin')
-    with tempfile.TemporaryDirectory(dir=DATA) as work:
+    with tempfile.TemporaryDirectory(dir=BUILD) as work:
         stage = Path(work)
         with zipfile.ZipFile(SMOD) as z:
             tif = next(n for n in z.namelist() if n.endswith('.tif'))
@@ -108,7 +108,7 @@ def build():
         sources.append(dict(file='人口场/field.json', sha256=digest(population/'field.json'), attribution='GHS-POP R2023A E2025'))
         info = dict(year=2025, width=W, height=H, count=len(cells), sha256=digest(stage/output), names=names, sources=sources)
         write_json(stage/output.with_suffix('.json'), info)
-        install(stage, DATA, [output, output.with_suffix('.json')])
+        install(stage, BUILD, [output, output.with_suffix('.json')])
         print(f'{len(cells)} urban cells, {len(names)} name anchors, {counts.sum(dtype="f8"):.0f} people')
 
 

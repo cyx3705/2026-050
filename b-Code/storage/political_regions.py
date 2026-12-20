@@ -14,6 +14,7 @@ import numpy as np
 import shapely as sh
 
 from storage import boundary_field as edges
+from storage.field_sources import require_staging
 from storage.field_store import DATA, SCHEMA, catalog, reader, chunks, write_blocks
 from storage.operator_library import operators
 
@@ -502,7 +503,7 @@ def main():
     parser.add_argument('--whole',action='store_true',help='Compare every certified face in the extent')
     parser.add_argument('--audit',action='store_true',help='Also verify all global edge pages and source periods')
     args = parser.parse_args()
-    out = args.output.resolve()
+    out = require_staging(args.output)
     if out.is_relative_to(Path(DATA).resolve()):
         raise ValueError('Candidates must be outside active Data')
     x,y,u,v = args.extent

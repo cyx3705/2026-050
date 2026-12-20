@@ -4,7 +4,7 @@ import argparse
 from base64 import b64decode, b64encode
 import json
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BUILD
 from tempfile import NamedTemporaryFile
 
 import numpy as np
@@ -13,8 +13,8 @@ from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
 ROOT = PROJECT_ROOT
-SOURCE = BuildPath(ROOT) / "b-Data/政权属性场/north-america-history.json"
-DESTINATION = BuildPath(ROOT) / "b-Data/省份归属场/history-state-changes.json"
+SOURCE = BUILD / "政权属性场/north-america-history.json"
+DESTINATION = BUILD / "省份归属场/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 
 

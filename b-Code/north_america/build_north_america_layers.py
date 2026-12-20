@@ -1,4 +1,5 @@
 """DATA-028. Independent historical overlays. Never cut a state out of a treaty area."""
+from storage.field_sources import BUILD
 from collections import Counter, defaultdict
 from base64 import b64decode, b64encode
 import numpy as np
@@ -23,7 +24,7 @@ from north_america import historical_na_laramie as laramie
 from north_america import historical_na_states as states
 from north_america import historical_na_polity as polity
 
-DESTINATION = royce.DATA / "政权属性场/north-america-history.json"
+DESTINATION = BUILD / "政权属性场/north-america-history.json"
 FIRST, LAST = "1775-01-01", "1901-01-01"
 CANADA_SHA = "a5eec0bee2f13a721578fba96b1bcfc5b1720775179d6dae3d7401cd5c495c5a"
 
@@ -376,7 +377,7 @@ def early_administration(atlas, index_path):
 
 def province_field(atlas, check):
     """DATA-040. The regional renderer needs only timed lines and label rings."""
-    target = royce.DATA / "省份归属场/province-history.json"
+    target = BUILD / "省份归属场/province-history.json"
     records = list(clipped_provinces(atlas))
     administrations = list(early_administration(atlas, DESTINATION.with_name("history-regions.json")))
     releases = [r for rec in records for r in rec["releases"]]

@@ -14,7 +14,7 @@ from shapely.geometry import shape, mapping
 from shapely import set_precision
 from urllib3.util.retry import Retry
 
-from storage.field_sources import ARCHIVE, DATA
+from storage.field_sources import ARCHIVE, BUILD
 from demographics.us_census import build_us
 from demographics.ethnicity_palette import group_color
 from storage.height_field_install import install
@@ -224,7 +224,7 @@ def build():
             r['paletteIndex']=i if key=='regions' else sum(a['kind']==r['kind'] for a in field[key][:i])
             r['color'] = group_color(r)
         field[key]=[r for r in field[key] if r.get('iso')!='USA']
-    root = DATA / '民族场'
+    root = BUILD / '民族场'
     root.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root) as temp:
         stage = Path(temp)

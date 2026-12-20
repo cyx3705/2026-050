@@ -11,7 +11,7 @@ from storage.region_storage import open_atlas
 import zlib
 
 import numpy as np
-from storage.field_sources import read_array, BuildPath
+from storage.field_sources import read_array, stage_root
 import shapely as sh
 from shapely.geometry import Polygon, box
 
@@ -382,7 +382,7 @@ def fit_timeline(manifest, evidence_atlas, directory, fields, cache, workers, ba
 
 
 def build(data, workers, *, force=False):
-    directory = BuildPath(data) / "政权场"
+    directory = stage_root(data) / "政权场"
     if not (directory / "history-regions.json").is_file():
         directory /= "fields"
     index_path = directory / "history-regions.json"

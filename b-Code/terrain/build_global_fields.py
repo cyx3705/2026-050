@@ -4,7 +4,7 @@ import hashlib
 import json
 import tempfile
 from pathlib import Path
-from storage.field_sources import BuildPath, TERRARIUM, RASTER_FIELDS, EUROPE_INPUTS
+from storage.field_sources import BuildPath, TERRARIUM, RASTER_FIELDS, EUROPE_INPUTS, BUILD
 from storage.shapefile_zip import read_shapefile_zip
 from storage.field_store import GRID
 
@@ -142,11 +142,11 @@ def build(staging):
     products = []
     for field, folder in RASTER_FIELDS.items():
         (staging/field).rename(staging/folder)
-        (DATA/folder).mkdir(exist_ok=True)
+        (BUILD/folder).mkdir(exist_ok=True)
         products.extend(Path(folder)/p for p in (PRODUCTS if field=='economy' else ('tiles.bin','field.json')))
-    install(staging, DATA, products)
+    install(staging, BUILD, products)
 
 
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(dir=DATA) as work:
+    with tempfile.TemporaryDirectory(dir=BUILD) as work:
         build(Path(work))

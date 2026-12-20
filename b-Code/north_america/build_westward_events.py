@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import json
 import re
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BUILD
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -23,10 +23,9 @@ from north_america.historical_us_cities import SEATS, SEAT_TOWNS, SEAT_SOURCES
 
 GEOD = Geod(ellps="WGS84")
 
-DATA = BuildPath(PROJECT_ROOT) / "b-Data"
-FIELD = DATA / "事件场/historical-events.json"
-PARCEL_FIELD = DATA / "事件场/westward-parcels.json"
-ATLAS = DATA / "政权属性场/north-america-history.json"
+FIELD = BUILD / "事件场/historical-events.json"
+PARCEL_FIELD = BUILD / "事件场/westward-parcels.json"
+ATLAS = BUILD / "政权属性场/north-america-history.json"
 PREFIX = "westward-"
 # DATA-046. This is the sole editable event copy. The independent land
 # catalogue below describes specific tracts, including their areas.
@@ -455,7 +454,7 @@ def main(check, fetch):
     ]}
     from north_america.historical_us_claims import build
     claims = build()
-    target = DATA / "政权属性场/westward-frontiers.json"
+    target = BUILD / "政权属性场/westward-frontiers.json"
     if check:
         assert json.loads(target.read_bytes()) == claims, "Stale frontier claims"
         validate(field, required, parcels)

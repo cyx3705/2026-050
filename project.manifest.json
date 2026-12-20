@@ -46,25 +46,10 @@
     ],
     "generatedRoots": [
       "b-Code/__pycache__",
-      "b-Data/事件场",
-      "b-Data/民族场",
-      "b-Data/高度场",
-      "b-Data/分水岭场",
-      "b-Data/高程预测",
-      "b-Data/景观场",
-      "b-Data/经济场",
-      "b-Data/建筑场",
-      "b-Data/城市场",
-      "b-Data/人口场",
-      "b-Data/边界场",
-      "b-Data/政权归属场",
-      "b-Data/省份归属场",
-      "b-Data/控制等级场",
-      "b-Data/政权属性场",
-      "b-Data/内水场",
-      "b-Data/交通场"
+      "b-Data/高程预测"
     ],
     "fieldStorage": {
+      "stagingFolder": "field-staging-v1",
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",

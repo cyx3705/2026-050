@@ -1037,7 +1037,8 @@ def main():
     args = cli.parse_args()
     active = FieldPath(DATA)/'边界场'
     if args.mode=='build':
-        out = args.output.resolve()
+        from storage.field_sources import require_staging
+        out = require_staging(args.output)
         if out.is_relative_to(DATA.resolve()) or out.exists():
             raise ValueError('Use a fresh work directory outside the live library')
         out.mkdir(parents=True)

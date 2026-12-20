@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BUILD
 
 import numpy as np
 import shapely as sh
@@ -29,7 +29,7 @@ from regions.region_index_io import ROOT, pack_parts
 
 KEY = "northAmerica1775"
 ADMIN_SHA = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
-INDEX = BuildPath(ROOT) / "b-Data/政权属性场/history-regions.json"
+INDEX = BUILD / "政权属性场/history-regions.json"
 CODES = sorted({"USA", "MEX", "CAN", "XAK", "GRL", "SPM", *south.CODES} - {"MOS"})
 BEGIN, END = map(date.fromisoformat, (FIRST, LAST))
 

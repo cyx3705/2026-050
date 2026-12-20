@@ -17,7 +17,7 @@ import shapely as sh
 from shapely.geometry import shape
 
 from north_america.build_canada import ROOT, ORIGIN, project, snapshot
-from storage.field_sources import FieldPath
+from storage.field_sources import FieldPath, BUILD
 from storage.field_store import sync
 
 NAME = '控制等级场/polity-subdivision-NFR.json'
@@ -401,12 +401,12 @@ def activate_fields(files):
     # package. Keep it aligned for subsequent full syncs. Refuse local edits.
     mirrors={}
     for name in files:
-        dest=ROOT/name
+        dest=Path(BUILD)/name
         if dest.exists():
             mirrors[name]=dest.read_bytes()
             if mirrors[name]!=(FieldPath(ROOT)/name).read_bytes():
                 raise ValueError('Review pending changes before activation: '+name)
-    with TemporaryDirectory() as folder:
+    with TemporaryDirectory(dir=BUILD) as folder:
         stage=Path(folder)
         for name,output in files.items():
             dest=stage/name
@@ -414,7 +414,7 @@ def activate_fields(files):
             dest.write_bytes(output)
         sync(ROOT,historical=stage)
     for name,old in mirrors.items():
-        dest=ROOT/name
+        dest=Path(BUILD)/name
         if dest.read_bytes()!=old:
             raise ValueError('Concurrent changes in '+name)
         with TemporaryDirectory(dir=dest.parent) as folder:

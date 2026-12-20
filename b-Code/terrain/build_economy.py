@@ -144,6 +144,8 @@ if __name__ == '__main__':
     parser.add_argument('--source', type=Path, default=SOURCE)
     parser.add_argument('--activate', action='store_true')
     args = parser.parse_args()
+    from storage.field_sources import require_staging
+    args.staging = require_staging(args.staging)
     if args.activate:
         from storage.field_store import sync, DATA
         sync(DATA, economy=args.staging/'economy')

@@ -534,12 +534,13 @@ def main():
     parser.add_argument("--skip-adm1-km2", type=float, default=2500.0)
     parser.add_argument("--force-shards", action="store_true", help="Recompute shards even if checkpoint exists")
     args = parser.parse_args()
-    from storage.field_sources import cache_path, COAST_RINGS, DATA
+    from storage.field_sources import cache_path, COAST_RINGS, DATA, require_staging
+    args.output_dir = require_staging(args.output_dir)
     # Keep administrative tiles and worker checkpoints tied to the same exterior.
     import json
     key = json.loads((DATA/'边界场/field.json').read_bytes())['exterior']['sha256']
-    args.tiles = args.tiles.with_name(f'{args.tiles.stem}-{key}{args.tiles.suffix}')
-    args.shards_dir = args.shards_dir / key
+    args.tiles = require_staging(args.tiles.with_name(f'{args.tiles.stem}-{key}{args.tiles.suffix}'))
+    args.shards_dir = require_staging(args.shards_dir / key)
     args.cache = cache_path(root=args.cache) if args.cache else cache_path('osm', DEFAULT_CACHE)
     args.cache.parent.mkdir(parents=True, exist_ok=True)
 

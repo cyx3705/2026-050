@@ -1,5 +1,6 @@
 """Build the global region field from pinned, full-resolution gbOpen sources."""
 from project_paths import CODE_ROOT, PROJECT_ROOT
+from storage.field_sources import BUILD
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
@@ -23,7 +24,7 @@ from shapely import (
 from shapely.geometry import shape
 
 ROOT = PROJECT_ROOT
-OUT = ROOT / "b-Data/ModernBorders/generated"
+OUT = BUILD / "ModernBorders/generated"
 CACHE = OUT / "region-original"
 GEOD = Geod(ellps="WGS84")
 RADIUS = 6378137

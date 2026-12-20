@@ -9,7 +9,7 @@ import sqlite3
 import tempfile
 
 from storage import field_store as fs
-from storage.field_sources import cache_path
+from storage.field_sources import stage_root
 
 
 def encode(value):
@@ -84,10 +84,13 @@ def unify(db, root, stage, files):
             raise ValueError(name)
         return json.loads(raw)
 
+    scratch = stage_root(root)/'scratch'
+    scratch.mkdir(parents=True,exist_ok=True)
+
     def put(name, obj):
         layer = fs.physical_layer(db, name)
         if layer not in fs.FIELDS:
-            with tempfile.TemporaryDirectory(dir=cache_path()) as tmp:
+            with tempfile.TemporaryDirectory(dir=scratch) as tmp:
                 source = Path(tmp)/'composition.json'
                 source.write_bytes(encode(obj))
                 files[name] = fs.ingest(db, stage, source, name)
@@ -95,7 +98,7 @@ def unify(db, root, stage, files):
         with fs.pack_path(stage, layer).open('ab') as pack:
             files[name] = fs.intern(db, pack, io.BytesIO(encode(obj)))
 
-    with tempfile.TemporaryFile(dir=stage) as raw:
+    with tempfile.TemporaryFile(dir=scratch) as raw:
         meta = timeline(root, files, raw)
         raw.seek(0)
         with fs.pack_path(stage, '边界场').open('ab') as pack:

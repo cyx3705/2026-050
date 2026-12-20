@@ -1,7 +1,7 @@
 """Build ranking-ready named river lines from Natural Earth 10m."""
 from project_paths import PROJECT_ROOT
 import hashlib, json, zipfile
-from storage.field_sources import BuildPath
+from storage.field_sources import BuildPath, BUILD
 from urllib.request import urlopen
 import shapefile
 from shapely.geometry import shape, mapping
@@ -17,7 +17,7 @@ SUPPLEMENTS = {
 }
 GITHUB_RAW='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 URL = 'https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_rivers_lake_centerlines.zip'
-OUT = BuildPath(ROOT) / 'b-Data' / '内水场' / 'named-rivers.geojson'
+OUT = BUILD / '内水场' / 'named-rivers.geojson'
 GEOD = Geod(ellps='WGS84')
 
 def main():

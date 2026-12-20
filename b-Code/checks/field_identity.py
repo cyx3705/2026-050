@@ -6,14 +6,22 @@ import sqlite3
 import sys
 
 from project_paths import PROJECT_ROOT
-from storage.field_store import DERIVED, FIELDS, RASTERS
+from storage.field_sources import STAGING_FOLDER, stage_root
+from storage.field_store import DERIVED, FIELDS, RASTERS, check_pack_only
 
 
 def verify(physical=False):
     rows = json.loads((PROJECT_ROOT/'b-Code/storage/source-fields.json').read_text('utf8'))
     root = Path(os.environ.get('NOMOS_DATA_DIR') or PROJECT_ROOT/'b-Data')
+    check_pack_only(root)
     manifest = json.loads((PROJECT_ROOT/'project.manifest.json').read_text('utf-8-sig'))
-    packs = manifest['paths']['fieldStorage']['payloads']
+    paths = manifest['paths']
+    packs = paths['fieldStorage']['payloads']
+    if paths['fieldStorage']['stagingFolder'] != STAGING_FOLDER:
+        raise ValueError('Field staging folder mismatch')
+    if any(Path(p).parts[:2] == ('b-Data', field) for p in paths['generatedRoots'] for field in FIELDS):
+        raise ValueError('Live fields cannot be generated roots')
+    print('NOMOS-STAGE-001', stage_root(root), flush=True)
     if sorted(packs) != sorted(name+'.pack' for name in FIELDS):
         raise ValueError('Pack writer and project manifest disagree')
     by_pack = {}

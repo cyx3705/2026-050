@@ -30,7 +30,7 @@ import lzma
 import math
 import os
 from pathlib import Path
-from storage.field_sources import BuildPath, COAST_RINGS, INLAND_WATER
+from storage.field_sources import BuildPath, COAST_RINGS, INLAND_WATER, BUILD
 from storage.region_storage import open_atlas
 import struct
 import subprocess
@@ -86,7 +86,7 @@ HISTOGIS_DIR = BuildPath(ROOT) / "b-Data" / "源数据" / "HistoGIS" / "v2019"
 OSM_MODERN_BIN = BuildPath(ROOT) / "b-Data" / "源数据" / "OSM-Europe-Modern" / "combat-countries-osm.bin"
 CHINA_OFFICIAL_JSON = BuildPath(ROOT) / "b-Data" / "源数据" / "China-Boundaries" / "100000.json"
 COAST_BIN = COAST_RINGS
-REGION_DIR = BuildPath(ROOT) / "b-Data" / "政权场"
+REGION_DIR = BUILD / "政权场"
 OUT_BIN = REGION_DIR / "history-regions.bin"
 OUT_JSON = REGION_DIR / "history-regions.json"
 

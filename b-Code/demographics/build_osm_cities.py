@@ -1,14 +1,14 @@
 """Build tiered minor global cities index (NE 10m remainder + OSM place=city & major towns).
 
 Reads:
-- b-Data/城市场/europe-cities.json (existing major Europe cities, kept untouched)
-- b-Data/城市场/global-cities.json (existing major Global cities, kept untouched)
+- 城市场/europe-cities.json (existing major Europe cities, kept untouched)
+- 城市场/global-cities.json (existing major Global cities, kept untouched)
 - b-Data/源数据/NaturalEarth/5.1.2/ne_10m_populated_places_simple.zip (all 7,342 NE 10m places)
-- b-Data/源数据/90g数据暂存/cities-only.osm.pbf (extracted via osmium from planet-261116.osm.pbf)
+- F: staging cities-only.osm.pbf (extracted via osmium from planet-261116.osm.pbf)
 
 Writes:
-- b-Data/城市场/minor-cities.bin (NMCT v1, sorted globally by priority descending)
-- b-Data/城市场/minor-cities.meta.json (source hashes & counts)
+- 城市场/minor-cities.bin (NMCT v1, sorted globally by priority descending)
+- 城市场/minor-cities.meta.json (source hashes & counts)
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import io
 import json
 import math
 from pathlib import Path
-from storage.field_sources import BuildPath, ARCHIVE, CITY_PLACES
+from storage.field_sources import ARCHIVE, CITY_PLACES, BUILD
 import re
 import shutil
 import struct
@@ -31,13 +31,11 @@ import zipfile
 import osmium
 import shapefile
 
-from regions.region_index_io import MAX_LAT, RADIUS, ROOT, write_json
+from regions.region_index_io import MAX_LAT, RADIUS, write_json
 
-DATA = BuildPath(ROOT) / "b-Data"
-CITY_DIR = DATA / "城市场"
-STAGE_DIR = ARCHIVE / "90g数据暂存"
-PLANET_PBF = STAGE_DIR / "planet-261116.osm.pbf"
-CITIES_PBF = STAGE_DIR / "cities-only.osm.pbf"
+CITY_DIR = BUILD / "城市场"
+PLANET_PBF = ARCHIVE / "90g数据暂存/planet-261116.osm.pbf"
+CITIES_PBF = BUILD / "osm/cities-only.osm.pbf"
 NE_ZIP = CITY_PLACES
 EUROPE_JSON = CITY_DIR / "europe-cities.json"
 GLOBAL_JSON = CITY_DIR / "global-cities.json"

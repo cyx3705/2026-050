@@ -1,5 +1,6 @@
 """Resume and verify the pinned OSM Planet snapshot over a direct connection."""
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD
 import hashlib
 import subprocess
 
@@ -9,7 +10,7 @@ URL = f"https://ftp.fau.de/osm-planet/pbf/{NAME}"
 SIZE = 95941737359
 MD5 = "9c890459cd5c80cd9908837e32af2a4f"
 ROOT = PROJECT_ROOT
-SOURCE = ROOT / "b-Data/ModernBorders/generated/region-original/osm-2026-11-16"
+SOURCE = BUILD / "ModernBorders/generated/region-original/osm-2026-11-16"
 
 
 def main():

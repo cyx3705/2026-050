@@ -6,7 +6,7 @@ from unittest.mock import patch
 from storage import field_store
 from tempfile import TemporaryDirectory
 from contextlib import closing
-from storage.field_sources import DATA, cache_path
+from storage.field_sources import DATA, cache_path, stage_root
 from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, reader, stored,
                          layout, window, detail_bytes)
 
@@ -120,7 +120,7 @@ class Storage(unittest.TestCase):
                 field_store.inventory(root)
 
     def test_historical_city_replacement_requires_both_files(self):
-        with TemporaryDirectory() as tmp:
+        with TemporaryDirectory(dir=cache_path()) as tmp:
             stage=Path(tmp)/'stage'
             city=stage/'城市场'
             city.mkdir(parents=True)
@@ -195,11 +195,17 @@ class Storage(unittest.TestCase):
         with TemporaryDirectory() as tmp, patch.object(field_store,'FIELDS',['事件场']), \
                 patch.object(field_store,'RANKS',{}), patch.object(field_store,'layout',return_value=({}, {}, {}, [])):
             root = Path(tmp)
-            path = root/'事件场/sample.bin'
+            stage = self.enterContext(TemporaryDirectory(dir=cache_path()))
+            self.enterContext(patch.dict('os.environ', NOMOS_GRID_CACHE=stage))
+            path = stage_root(root)/'事件场/sample.bin'
             path.parent.mkdir()
             path.write_bytes(b'first')
             one = field_store.sync(root)
+            from storage.field_sources import FieldPath
+            self.assertFalse((root/'事件场').exists())
             path.write_bytes(b'second')
+            self.assertEqual(path.read_bytes(),b'second')
+            self.assertEqual((FieldPath(root)/'事件场/sample.bin').read_bytes(),b'first')
             old_validate = field_store.validate
             def concurrent(db, folder, revision):
                 with closing(reader(folder)) as other:
@@ -216,6 +222,76 @@ class Storage(unittest.TestCase):
             with closing(reader(root)) as db:
                 self.assertEqual(stored(db,'事件场/sample.bin'),hash_bytes(b'second'))
                 self.assertEqual(stored(db,'事件场/sample.bin',one),hash_bytes(b'first'))
+
+    def test_city_and_event_writers_use_the_same_staging_root(self):
+        from storage.field_sources import BUILD
+        from history import prepare_historical_cities as cities
+        from north_america import build_westward_events as events
+        from demographics import build_osm_cities as osm
+        for target, key in (
+            (cities.OUT_BIN, '城市场/history-cities.bin'),
+            (cities.OUT_JSON, '城市场/history-cities.json'),
+            (osm.OUT_BIN, '城市场/minor-cities.bin'),
+            (osm.OUT_META, '城市场/minor-cities.meta.json'),
+            (events.FIELD, '事件场/historical-events.json'),
+            (events.PARCEL_FIELD, '事件场/westward-parcels.json'),
+        ):
+            self.assertTrue(target.staged)
+            self.assertEqual(target, BUILD/key)
+            self.assertFalse(target.resolve().is_relative_to(Path(DATA).resolve()))
+        self.assertTrue(osm.CITIES_PBF.is_relative_to(BUILD))
+
+    def test_pack_only_gate(self):
+        from storage.field_sources import BuildPath, FieldPath
+        with TemporaryDirectory() as tmp, TemporaryDirectory(dir=cache_path()) as cache, \
+                patch.dict('os.environ',NOMOS_GRID_CACHE=cache):
+            root=Path(tmp)
+            name='事件场/historical-events.json'
+            source=root/'source'
+            source.write_bytes(b'packed')
+            with closing(sqlite3.connect(root/'catalog.sqlite')) as db,db:
+                db.executescript(SCHEMA)
+                obj=ingest(db,root,source,name)
+                db.execute("INSERT INTO files VALUES('test',?,?)",(name,obj))
+                db.execute("INSERT INTO active VALUES(1,'test')")
+            stage=stage_root(root)
+            self.assertEqual(stage.drive.upper(),'F:')
+            self.assertNotEqual(stage,stage_root(root/'other'))
+            self.assertEqual((stage/name).read_bytes(),b'packed')
+            (stage/name).parent.mkdir()
+            (stage/name).write_bytes(b'pending')
+            self.assertEqual((stage/name).read_bytes(),b'pending')
+            self.assertEqual((FieldPath(root)/name).read_bytes(),b'packed')
+            self.assertEqual(set(field_store.inventory(stage)),{name})
+            field_store.check_pack_only(root)
+            (root/'事件场').mkdir()
+            (root/name).write_bytes(b'old mirror')
+            self.assertEqual((BuildPath(root)/name).read_bytes(),b'packed')
+            with self.assertRaises(PermissionError):
+                (BuildPath(root)/name).write_bytes(b'bad')
+            with self.assertRaisesRegex(ValueError,'Loose field'):
+                field_store.sync(root)
+            for field in field_store.FIELDS:
+                folder=root/field
+                if folder.name=='事件场':
+                    (root/name).unlink()
+                else:
+                    folder.mkdir()
+                with self.assertRaisesRegex(ValueError,'Loose field'):
+                    field_store.check_pack_only(root)
+                folder.rmdir()
+            mirror=root/'historical-events.json'
+            mirror.write_bytes(b'packed')
+            with self.assertRaisesRegex(ValueError,'Loose field object'):
+                field_store.check_pack_only(root)
+            mirror.unlink()
+            (root/'源数据').mkdir()
+            (root/'源数据/historical-events.json').write_bytes(b'original archive')
+            field_store.check_pack_only(root)
+            with self.assertRaises(ValueError):
+                field_store.sync(root, historical=root/'源数据')
+            with self.assertRaises(ValueError):
+                stage/'..'/'escape'
 
     def test_cache_policy(self):
         with self.assertRaises(ValueError):

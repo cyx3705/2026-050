@@ -1,5 +1,6 @@
 """Build global boundary evidence using the European coefficient format."""
 import argparse
+from storage.field_sources import BUILD
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
@@ -171,7 +172,7 @@ def main():
     cache = library / "detail/build-cache/global-original"
     cache.mkdir(parents=True, exist_ok=True)
     out = library / "detail/build-cache/global-field"
-    region_cache = importer.ROOT / "b-Data/ModernBorders/generated/region-original"
+    region_cache = BUILD / "ModernBorders/generated/region-original"
     edge = math.pi * base.R
     base.BOUNDS = [-edge, -edge, edge, edge]
     base.CLIP = box(*base.BOUNDS)

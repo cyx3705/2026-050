@@ -7,11 +7,11 @@ import struct
 import sys
 import urllib.request
 import zipfile
-from storage.field_sources import ADMIN_LINES
+from storage.field_sources import ADMIN_LINES, BUILD
 from terrain.europe_grid import EDGES
 
 ROOT = PROJECT_ROOT
-OUT = ROOT / "b-Data/ModernBorders"
+OUT = BUILD / "ModernBorders"
 SOURCE = "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_boundary_lines_land.zip"
 NAME = "ne_10m_admin_0_boundary_lines_land"
 

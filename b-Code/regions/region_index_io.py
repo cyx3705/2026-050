@@ -1,5 +1,6 @@
 """Shared EPSG:3857 projection, 2-degree cell binning, and region/perimeter binary index I/O."""
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD
 from collections import defaultdict
 import hashlib
 import json
@@ -14,7 +15,7 @@ from shapely import STRtree, force_2d, make_valid, union_all
 from shapely.geometry import LineString, Polygon
 
 ROOT = PROJECT_ROOT
-OUT = ROOT / "b-Data/ModernBorders/generated"
+OUT = BUILD / "ModernBorders/generated"
 RADIUS = 6378137.0
 WORLD = math.tau * RADIUS
 MAX_LAT = 85.0511287798066

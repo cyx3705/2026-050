@@ -16,7 +16,7 @@ import struct
 import tempfile
 import zipfile
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BuildPath, BUILD
 
 import numpy as np
 import shapefile
@@ -27,9 +27,9 @@ from shapely.strtree import STRtree
 
 ROOT = PROJECT_ROOT
 SOURCE = BuildPath(ROOT) / "b-Data/源数据/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
-NAMED = BuildPath(ROOT) / "b-Data/内水场/named-rivers.geojson"
-OUT_POINTS = BuildPath(ROOT) / "b-Data/内水场/named-river-flow-candidates.geojson"
-OUT_SUMMARY = BuildPath(ROOT) / "b-Data/内水场/named-river-flow-summary.csv"
+NAMED = BUILD / "内水场/named-rivers.geojson"
+OUT_POINTS = BUILD / "内水场/named-river-flow-candidates.geojson"
+OUT_SUMMARY = BUILD / "内水场/named-river-flow-summary.csv"
 
 
 def sample_line(coords, spacing_m):
@@ -101,7 +101,7 @@ def main():
     tree = STRtree([row["geometry"] for row in sample_rows])
     print(f"Prepared {len(sample_rows):,} samples across {len(named_features):,} named features", flush=True)
     args.output_points.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="nomos-hydrorivers-match-") as directory:
+    with tempfile.TemporaryDirectory(dir=BUILD, prefix="nomos-hydrorivers-match-") as directory:
         temp = Path(directory)
         with zipfile.ZipFile(args.source) as archive:
             prefix = "HydroRIVERS_v10_shp/"

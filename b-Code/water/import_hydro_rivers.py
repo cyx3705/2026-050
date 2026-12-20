@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from project_paths import PROJECT_ROOT
+from storage.field_sources import BUILD, require_staging
 import argparse
 import csv
 import gzip
@@ -13,7 +14,7 @@ import shapefile
 
 ROOT = PROJECT_ROOT
 SOURCE = ROOT / "b-Data/源数据/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
-DEFAULT_OUTPUT = ROOT / "b-Data/内水场/hydro-rivers.csv.gz"
+DEFAULT_OUTPUT = BUILD / "内水场/hydro-rivers.csv.gz"
 
 
 def main() -> None:
@@ -22,6 +23,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--limit", type=int, help="Optional row limit for a small validation sample")
     args = parser.parse_args()
+    args.output = require_staging(args.output)
     if not args.source.is_file():
         raise SystemExit(f"HydroRIVERS source archive not found: {args.source}")
 

@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from urllib.request import urlopen, Request
-from project_paths import PROJECT_ROOT
 from north_america import historical_na_canada_treaties as treaties
 
 from base64 import b64encode
@@ -15,10 +14,10 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import shape, mapping
 from north_america.historical_na_polity import ORIGIN, project
-from storage.field_sources import FieldPath
+from storage.field_sources import FieldPath, BUILD, DATA
 from storage.field_store import sync
 
-ROOT = PROJECT_ROOT / 'b-Data'
+ROOT = Path(DATA)
 CACHE = ROOT / '源数据' / 'NA-Canada-TE'
 SERVICE = 'https://geoappext.nrcan.gc.ca/arcgis/rest/services/FGP/TE/MapServer'
 LAYERS = dict(zip(
@@ -291,7 +290,7 @@ def main():
     pack = build()
     validate(pack)
     if args.activate:
-        with TemporaryDirectory() as folder:
+        with TemporaryDirectory(dir=BUILD) as folder:
             staging = Path(folder)
             for name,content in pack.items():
                 path = staging/name

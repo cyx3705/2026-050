@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 from storage.region_storage import open_atlas
-from storage.field_sources import BuildPath
+from storage.field_sources import stage_root
 from uuid import uuid4
 import zlib
 
@@ -172,7 +172,7 @@ def splice(atlas, baseline, source, out, roster, fitted, outside):
 
 
 def build(data, workers):
-    directory = BuildPath(data) / "政权场"
+    directory = stage_root(data) / "政权场"
     if not (directory / "history-regions.json").is_file():
         directory /= "fields"
     index = directory / "history-regions.json"
