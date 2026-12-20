@@ -15,6 +15,11 @@ RUNNER = runpy.run_path(str(CODE_ROOT / '__main__.py'))
 
 
 class PythonLayoutTests(unittest.TestCase):
+    def test_cache_registry(self):
+        core = os.environ.get('NOMOS_CORE_DIR', PROJECT_ROOT.parent / '2026-052-NomosCore')
+        subprocess.run(['node', 'b-缓存库/tests/contract.mjs'], cwd=core, check=True,
+                       env=dict(os.environ, NOMOS_DATA_PROJECT=str(PROJECT_ROOT)))
+
     def test_field_identity(self):
         core = os.environ.get('NOMOS_CORE_DIR', PROJECT_ROOT.parent / '2026-052-NomosCore')
         subprocess.run(['node', 'b-code-图引擎/tests/field-registry.mjs'], cwd=core, check=True,
