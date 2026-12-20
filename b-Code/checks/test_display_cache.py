@@ -91,9 +91,9 @@ def compare_windows(compute):
                 delta = np.arange(32*step)
                 xx = (x*step+delta) % WIDTH
                 yy = (y+delta//step).clip(0,rows-1)*step+delta%step
-                for c, layer in enumerate(GLOBAL):
+                for c, layer in enumerate(GLOBAL[:4]):
                     key = stored(db, layer+'/tiles.bin')
-                    stride = 2 if layer == '水系场' else 1
+                    stride = 1
                     pixels = np.empty((len(yy), len(xx)), '<f4')
                     for ty in np.unique(yy//TILE):
                         for tx in np.unique(xx//TILE):

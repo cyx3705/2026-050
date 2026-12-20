@@ -13,7 +13,7 @@ import shapefile
 
 ROOT = PROJECT_ROOT
 SOURCE = ROOT / "b-Data/源数据/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
-DEFAULT_OUTPUT = ROOT / "b-Data/水系场/hydro-rivers.csv.gz"
+DEFAULT_OUTPUT = ROOT / "b-Data/内水场/hydro-rivers.csv.gz"
 
 
 def main() -> None:

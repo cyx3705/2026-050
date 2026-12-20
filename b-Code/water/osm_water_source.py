@@ -7,7 +7,7 @@ import osmium
 
 ROOT = PROJECT_ROOT
 PLANET = BuildPath(ROOT) / "b-Data/源数据/90g数据暂存/planet-261116.osm.pbf"
-WATER = BuildPath(ROOT) / "b-Data/水系场"
+WATER = BuildPath(ROOT) / "b-Data/内水场"
 
 
 def digest(path):

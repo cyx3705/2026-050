@@ -16,7 +16,7 @@ WIDTH, HEIGHT, TILE, HALO, STEP = 32768, 16384, 256, 2, 16
 COLS, ROWS = WIDTH // TILE, HEIGHT // TILE
 CHANNELS = ("height", "landscape", "coast-sdf", "economy")
 FIELDS = (("height", ["height"]), ("landscape", ["landscape"]),
-          ("coast", ["coast-sdf", "river-coverage"]), ("economy", ["economy"]))
+          ("coast", ["coast-sdf"]), ("economy", ["economy"]), ("river", ["river-coverage"]))
 FORMAT = dict(version=2, gridSize=[WIDTH, HEIGHT], tileSize=TILE, halo=HALO,
               overviewSize=[WIDTH//STEP, HEIGHT//STEP], channels=list(CHANNELS),
               encoding="rgba-f32-le", elevationSource="mapzen-terrarium-z7", riverEncoding="f32-le")
@@ -68,8 +68,6 @@ def bands(inputs):
                     tile = np.frombuffer(raw, "<f4").reshape(TILE, TILE, count)
                     dest = values[:, x*TILE:(x+1)*TILE]
                     dest[:, :, i] = tile[:, :, 0]
-                    if count == 2:
-                        dest[:, :, 4] = tile[:, :, 1]
             yield values
 
 
@@ -163,13 +161,13 @@ BASELINES = {
 
 def compare(data, identity, expected):
     for name, checksum in expected.items():
-        if name in ("display.bin", "overview.bin") or not (data / RASTER_FIELDS["coast"] / name).exists():
+        if name in ("display.bin", "overview.bin") or not (data / RASTER_FIELDS["river"] / name).exists():
             actual = BASELINES.get(identity, {}).get(name)
             if actual is None:
                 print(name, checksum, "new source version, no archived digest")
                 continue
         else:
-            actual = digest(data / RASTER_FIELDS["coast"] / name)
+            actual = digest(data / RASTER_FIELDS["river"] / name)
         if actual != checksum:
             raise ValueError(f"{name}: expected {actual}, reconstructed {checksum}")
         print(name, actual, "match", flush=True)

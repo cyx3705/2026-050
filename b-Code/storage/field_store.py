@@ -16,12 +16,12 @@ DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
-           '水系场': ['coast-sdf', 'river-coverage'], '人口场': ['population', 'admin1']}
+           '海岸场': ['coast-sdf'], '内水场': ['river-coverage'], '人口场': ['population', 'admin1']}
 FIELDS = (*RASTERS, '分水岭场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场',
           '政权归属场', '控制等级场', '政权属性场')
-RANKS = {'水系场/water-ranks.bin':'水系场/water-lines.bin',
-         '水系场/water-lake-ranks.bin':'水系场/water-lakes.bin'}
-DERIVED = {'民族场/settlements.png','水系场/rivers.bin', '水系场/overview-river.bin', '水系场/water-coast-index.bin',
+RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
+         '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
+DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin', '海岸场/water-coast-index.bin',
            '人口场/density.r8.gz'}
 # Do not ingest a legacy version database as a field payload.
 NESTED = ('区域场/history-blocks.sqlite', '政权场/history-blocks.sqlite')
@@ -36,6 +36,13 @@ def region_path(name):
         'borders.json', 'global-border-field.json', 'coast-owners.bin', 'overseas.tsv',
         'history-footprints.json', 'polity-subdivision.json', 'north-america-history.json', 'westward-frontiers.json'}
     return ('政权场/' if political else '区域场/') + item
+
+
+def water_path(name):
+    layer, _, item = name.partition('/')
+    if layer not in ('水系场','海岸场','内水场') or item in ('field.json','tiles.bin'):
+        return name
+    return ('海岸场/' if item.startswith('water-coast') else '内水场/') + item
 
 
 DIVIDES = ('global-divides.json', 'global-divides.bin')
@@ -57,6 +64,9 @@ def physical_layer(db, name):
         return '分水岭场'
     if name.startswith('区域场/') and db.execute("SELECT 1 FROM blocks WHERE layer='政权场' LIMIT 1").fetchone():
         name = region_path(name)
+    if name.startswith('水系场/') and db.execute("SELECT 1 FROM blocks WHERE layer='海岸场' LIMIT 1").fetchone():
+        if name != '水系场/tiles.bin':
+            return '海岸场' if name == '水系场/water-coast.bin' else '内水场'
     return name.split('/')[0]
 
 
@@ -95,7 +105,7 @@ def reader(root):
 
 
 def pack_path(root, layer):
-    if layer not in FIELDS: raise ValueError('Invalid layer '+layer)
+    if layer not in (*FIELDS, '水系场'): raise ValueError('Invalid layer '+layer)
     return Path(root)/(layer+'.pack')
 
 
@@ -107,6 +117,10 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
     size, = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
     if end is None: end=size
     if not 0<=start<=end<=size: raise ValueError('Invalid byte range')
+    if layer=='水系场' and db.execute("SELECT 1 FROM sqlite_master WHERE name='water_pairs'").fetchone():
+        from storage.split_water import original_tiles
+        yield from original_tiles(db,root,obj,start,end)
+        return
     cursor=start
     sql="""SELECT p.pos,b.pos,b.hash,b.size FROM pieces p JOIN blocks b ON b.hash=p.block AND b.layer=?
            WHERE p.object=? AND p.pos>=? AND p.pos<? ORDER BY p.pos"""
@@ -237,6 +251,8 @@ def layout(root, economy=None, building=None):
         if not all(math.isfinite(v) for v in bounds) or e<w or n<s or pos<0 or size<0:
             raise ValueError((src,kind,slot))
         spatial.append((checks[src],kind,str(slot),path,pos,size,w,s,e,n))
+    coast = '海岸场/water-coast.bin'
+    checks[coast] = filehash(root/coast)
     for field,channels in RASTERS.items():
         src = field+'/field.json'
         binary = field+'/tiles.bin'
@@ -245,6 +261,10 @@ def layout(root, economy=None, building=None):
         if field=='建筑场' and not selected and not (root/src).exists() and not tiles.exists():
             continue  # Snapshots before DATA-065.
         m = read(src)
+        if field in ('海岸场','内水场'):
+            expected = ('coast',['km']) if field=='海岸场' else ('river',['1'])
+            if (m['id'],m['units'])!=expected:
+                raise ValueError(f'Invalid water grid {field}')
         if field=='建筑场' and (m['year']!=2026 or m['units']!=['1'] or m['id']!='building'
                 or m['coverage']!=[-180,-90,180,90] or not m['statistics']['footprints']
                 or m['statistics']['missingNodes'] or not 0 < m['statistics']['maximum'] <= 1):
@@ -295,7 +315,7 @@ def layout(root, economy=None, building=None):
             if path:
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
-    for src in ['水系场/water-lines.json','分水岭场/global-divides.json','区域场/region-field.json',
+    for src in ['内水场/water-lines.json','分水岭场/global-divides.json','区域场/region-field.json',
                 '政权场/region-perimeters.json', *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
@@ -308,7 +328,7 @@ def layout(root, economy=None, building=None):
                 if region_path(binary)!=binary:
                     raise ValueError(f'Wrong field for {binary}')
             elif 'lake' in kind.lower():
-                binary, checksum = '水系场/water-lakes.bin',m['lakeSha256']
+                binary, checksum = '内水场/water-lakes.bin',m['lakeSha256']
             else:
                 binary, checksum = src[:-5]+'.bin',m['sha256']
             checks[binary] = checksum
@@ -389,6 +409,8 @@ def inventory(root):
                 continue
             if rel != divide_path(rel):
                 raise ValueError(f'Misplaced staging file {rel}, expected {divide_path(rel)}')
+            if rel != water_path(rel):
+                raise ValueError(f'Misplaced staging file {rel}, expected {water_path(rel)}')
             if rel != region_path(rel):
                 raise ValueError(f'Misplaced staging file {rel}, expected {region_path(rel)}')
             if p.is_symlink() or not p.resolve().is_relative_to(root.resolve()):
@@ -417,15 +439,15 @@ def validate(db, root, rev):
 
 def update_river_index(db, root, files):
     """Keep the searchable index and its original byte image on one activation boundary."""
-    name='水系场/water-lines.json'
+    name='内水场/water-lines.json'
     if name not in files: return
     meta=json.loads((BuildPath(root)/name).read_bytes())
     info=meta.get('waterField',{}).get('riverNames')
     if not info: return
     key=info['sha256']
-    path='水系场/'+info['file']
-    if (not re.fullmatch('[a-f0-9]{64}',key) or path!='水系场/water-rivers-'+key+'.sqlite'
-            or files.get(path)!=key or info['linesSha256']!=files.get('水系场/water-lines.bin')):
+    path='内水场/'+info['file']
+    if (not re.fullmatch('[a-f0-9]{64}',key) or path!='内水场/water-rivers-'+key+'.sqlite'
+            or files.get(path)!=key or info['linesSha256']!=files.get('内水场/water-lines.bin')):
         raise ValueError('Stale river index')
     db.execute('CREATE TABLE IF NOT EXISTS river_source(path TEXT PRIMARY KEY,object TEXT)')
     if db.execute('SELECT 1 FROM river_source WHERE path=? AND object=?',(path,key)).fetchone():
@@ -475,6 +497,8 @@ def sync(root, *, economy=None, building=None):
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
         if any(divide_path(name)!=name for name in files):
             raise ValueError('Split the height and divide pack before syncing')
+        if any(name.startswith('水系场/') for name in files):
+            raise ValueError('Split the combined water pack before syncing')
         if any(region_path(name)!=name for name in files):
             raise ValueError('Split the combined region pack before syncing')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
@@ -535,6 +559,8 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        if any(name.startswith('水系场/') or water_path(name)!=name for name in current):
+            raise ValueError('Coast and inland water objects are mixed')
         if any(divide_path(name)!=name for name in current):
             raise ValueError('Height and divide objects are mixed')
         if any(region_path(name)!=name for name in current):

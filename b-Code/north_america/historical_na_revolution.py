@@ -32,7 +32,7 @@ ISLANDS = (
 
 
 def river_lines():
-    water = BuildPath(PROJECT_ROOT) / "b-Data/水系场"
+    water = BuildPath(PROJECT_ROOT) / "b-Data/内水场"
     catalog = json.loads((water / "water-lines.json").read_bytes())
     info = catalog["waterField"]["riverNames"]
     tiles = sorted(catalog["tiles"], key=lambda t: t["offset"])

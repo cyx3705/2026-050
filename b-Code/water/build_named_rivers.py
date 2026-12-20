@@ -17,7 +17,7 @@ SUPPLEMENTS = {
 }
 GITHUB_RAW='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 URL = 'https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_rivers_lake_centerlines.zip'
-OUT = BuildPath(ROOT) / 'b-Data' / '水系场' / 'named-rivers.geojson'
+OUT = BuildPath(ROOT) / 'b-Data' / '内水场' / 'named-rivers.geojson'
 GEOD = Geod(ellps='WGS84')
 
 def main():

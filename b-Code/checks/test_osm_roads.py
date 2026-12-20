@@ -51,7 +51,7 @@ def responses(data: bytes):
 
 
 def fixture(base):
-    """A flat test world. All 40960 native spans share one zero block."""
+    """A flat global overview keyed by five independent native sources."""
     import sqlite3
     from contextlib import closing
     from storage.field_store import CHUNK, SCHEMA, ingest, catalog
@@ -60,22 +60,35 @@ def fixture(base):
         db.execute("INSERT INTO active VALUES(1,'test')")
         def register(name,obj):
             db.execute("INSERT INTO files VALUES('test',?,?)",(name,obj))
-        for field in ('水系场','交通场'):
+        for field in ('内水场','交通场'):
             for p in (base/field).iterdir():
                 register(field+'/'+p.name,ingest(db,base,p,field+'/'+p.name))
         meta=base/'field.json'
         meta.write_bytes(b'{}')
         zero=base/'zero'
         zero.write_bytes(bytes(CHUNK))
-        key=hashlib.sha256(zero.read_bytes()).hexdigest()
-        for n in (8192,16384):
-            obj='fixture-'+str(n)
-            db.execute('INSERT INTO objects VALUES(?,?)',(obj,n*CHUNK))
-            db.executemany('INSERT INTO pieces VALUES(?,?,?)',((obj,i*CHUNK,key) for i in range(n)))
-        for name in ('水系场','高度场','经济场','景观场'):
+        from storage.compile_display import sources
+        # A single zero block repeated in every tile of each independent pack.
+        block=zero.read_bytes()
+        key=hashlib.sha256(block).hexdigest()
+        digest=hashlib.sha256()
+        for _ in range(8192):
+            digest.update(block)
+        grid=digest.hexdigest()
+        db.execute('INSERT INTO objects VALUES(?,?)',(grid,8192*CHUNK))
+        db.executemany('INSERT INTO pieces VALUES(?,?,?)',((grid,i*CHUNK,key) for i in range(8192)))
+        for name in ('海岸场','内水场','高度场','经济场','景观场'):
             register(name+'/field.json',ingest(db,base,meta,name+'/field.json'))
             ingest(db,base,zero,name+'/zero')
-            register(name+'/tiles.bin','fixture-'+('16384' if name=='水系场' else '8192'))
+            register(name+'/tiles.bin',grid)
+        # frontline.grid also requires the compiled overview for the same sources.
+        inputs=sources(db,'global')
+        token=hashlib.sha256(''.join(inputs.values()).encode()).hexdigest()
+        display=base/'display-v3'/'global'/token
+        display.mkdir(parents=True)
+        (display/'manifest.json').write_text(json.dumps(dict(inputs=inputs)))
+        with (display/'overview.bin').open('wb') as stream:
+            stream.truncate(2048*1024*4*4)
 
 
 def main():
@@ -99,7 +112,7 @@ def main():
         assert np.max(np.abs(segments[:, 0] - segments[:, 2])) < 1200, "dateline split"
         assert sum(tile["count"] for tile in metadata["overviewTiles"]) == 3
 
-        water = base / "水系场"
+        water = base / "内水场"
         water.mkdir()
         (water / "water-lines.json").write_text('{"tiles":[{"origin":[0,0],"bounds":[-1,-1,1,1],"offset":0,"count":1}]}')
         (water / "water-lines.bin").write_bytes(struct.pack("<6f", -16000, 0, 16000, 0, 0, 0))

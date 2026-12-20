@@ -194,6 +194,32 @@ class Storage(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cache_path(root='C:/forbidden')
 
+    def test_water_generators(self):
+        import json
+        from storage.field_sources import FieldPath
+        from storage.field_store import inventory
+        with TemporaryDirectory() as tmp:
+            misplaced = Path(tmp)/'内水场/water-coast.bin'
+            misplaced.parent.mkdir()
+            misplaced.write_bytes(b'wrong generator')
+            with self.assertRaisesRegex(ValueError, '海岸场/water-coast.bin'):
+                inventory(tmp)
+        root = FieldPath(DATA)
+        with closing(reader(root)) as db:
+            current = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+            self.assertFalse(any(p.startswith('水系场/') for p in current))
+            for layer,channel in [('海岸场','coast-sdf'), ('内水场','river-coverage')]:
+                info = json.loads((root/layer/'field.json').read_bytes())
+                self.assertEqual(info['channels'],[channel])
+                self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
+            self.assertEqual(hash_bytes((root/'海岸场/water-coast.bin').read_bytes()),
+                             current['海岸场/water-coast.bin'])
+            desc = json.loads((root/'内水场/water-lines.json').read_bytes())['waterField']
+            self.assertNotIn('water-coast.bin',desc['assets'])
+            self.assertEqual(desc['raster']['channels'],['river-coverage'])
+            for name in ('water-lines.bin','water-lakes.bin','water-ranks.bin','water-lake-ranks.bin'):
+                self.assertEqual(desc['assets'][name]['sha256'],current['内水场/'+name])
+
     def test_live(self):
         _,rasters,detail,spatial = layout(DATA)
         with closing(reader(DATA)) as db:

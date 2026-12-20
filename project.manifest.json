@@ -61,14 +61,15 @@
       "b-Data/政权归属场",
       "b-Data/控制等级场",
       "b-Data/政权属性场",
-      "b-Data/水系场",
+      "b-Data/海岸场",
+      "b-Data/内水场",
       "b-Data/交通场"
     ],
     "fieldStorage": {
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "水系场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "海岸场.pack", "内水场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -136,6 +137,7 @@
     "queryPoliticalRegions": "python -B -X utf8 b-Code storage.query_political_regions --input <directory>",
     "splitDivideStore": "python -B -X utf8 b-Code storage.split_divides prepare --output <new-directory>",
     "installDivideStore": "python -B -X utf8 b-Code storage.split_divides install --input <directory>",
+    "splitWaterStore": "python -B -X utf8 b-Code storage.split_water --output <new-directory>",
     "splitPolityStore": "python -B -X utf8 b-Code storage.field_store split-polities --output <new-directory>",
     "syncFieldStore": "python -B -X utf8 b-Code storage.field_store sync",
     "checkFieldStore": "python -B -X utf8 b-Code storage.field_store check",

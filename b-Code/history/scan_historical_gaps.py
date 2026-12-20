@@ -33,7 +33,7 @@ def main():
     from history import prepare_historical_regions as atlas_builder
     with redirect_stdout(sys.stderr):
         land, water_sha = gaps.prepare_land(scope, atlas_builder.load_tiled_coast_land,
-                                             atlas_builder.clip_to_tiled_land, atlas_builder.COAST_BIN.parent,
+                                             atlas_builder.clip_to_tiled_land, atlas_builder.INLAND_WATER,
                                              balkan=args.bounds is None)
     manifest = json.loads(atlas_builder.OUT_JSON.read_bytes())
     binary = atlas_builder.OUT_JSON.with_name(manifest["binFile"])

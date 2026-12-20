@@ -17,6 +17,8 @@ def polity_directory(root):
     return root.with_name('政权场') if root.name == '区域场' else root
 
 
+COAST_RINGS = DATA / '海岸场/water-coast.bin'
+INLAND_WATER = DATA / '内水场'
 ARCHIVE = DATA / '源数据'
 EUROPE_INPUTS = ARCHIVE / 'Europe' / 'regional-grids'
 TERRARIUM = ARCHIVE / 'Terrarium'
@@ -29,7 +31,7 @@ CITY_PLACES = ARCHIVE / 'NaturalEarth' / '5.1.2' / 'ne_10m_populated_places_simp
 ADMIN_LINES = ARCHIVE / 'NaturalEarth' / '5.1.0' / 'ne_10m_admin_0_boundary_lines_land.zip'
 
 SHARED_DISPLAY = '共享显示'
-RASTER_FIELDS = {'height': '高度场', 'landscape': '景观场', 'coast': '水系场', 'economy': '经济场'}
+RASTER_FIELDS = {'height': '高度场', 'landscape': '景观场', 'coast': '海岸场', 'river': '内水场', 'economy': '经济场'}
 
 
 def cache_path(*parts, root=None):

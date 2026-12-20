@@ -15,7 +15,7 @@ from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
 
 ROOT = Path(DATA)
-GLOBAL = ('高度场', '景观场', '水系场', '经济场')
+GLOBAL = ('高度场', '景观场', '海岸场', '经济场', '内水场')
 LAYERS = {'population': '人口场', 'building': '建筑场'}
 
 
@@ -96,10 +96,10 @@ def compile_grid(db, product, inputs, dest):
         if not name.endswith('/tiles.bin'):
             continue
         layer = name.split('/')[0]
-        stride = 2 if layer in ('人口场', '水系场') else 1
+        stride = 2 if layer == '人口场' else 1
         stream = iter(chunks(db, ROOT, obj, layer=layer))
         if product == 'global':
-            channels = [2, 4] if layer == '水系场' else [GLOBAL.index(layer)]
+            channels = [GLOBAL.index(layer)]
             # Emit whole tile rows, including at lower resolutions. Only the
             # final, on-disk representation crosses back from the GPU.
             buffers = {(c, l): cp.empty((1 << l, 128, 256 >> l, 256 >> l), cp.float32)

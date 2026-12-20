@@ -1,7 +1,7 @@
 """Prepare 0-2000 AD historical region dataset (history-regions.json + history-regions.bin)
 layering Seshat Cliopatria v0.2.2 (0-1885 AD, CC BY 4.0) and CShapes 2.0 (1886-2000 AD,
 high-precision borders aligned to China's official standard map since 1950), washed cleanly
-to Nomos's authoritative land mask in b-Data/水系场/water-coast.bin so coastlines and inland
+to Nomos's authoritative land mask in b-Data/海岸场/water-coast.bin so coastlines and inland
 seas (e.g. Caspian) match the map 1:1.
 
 Output format:
@@ -30,7 +30,7 @@ import lzma
 import math
 import os
 from pathlib import Path
-from storage.field_sources import BuildPath
+from storage.field_sources import BuildPath, COAST_RINGS, INLAND_WATER
 from storage.region_storage import open_atlas
 import struct
 import subprocess
@@ -85,7 +85,7 @@ CSHAPES_DESC = CSHAPES_DIR / "DESCRIPTION"
 HISTOGIS_DIR = BuildPath(ROOT) / "b-Data" / "源数据" / "HistoGIS" / "v2019"
 OSM_MODERN_BIN = BuildPath(ROOT) / "b-Data" / "源数据" / "OSM-Europe-Modern" / "combat-countries-osm.bin"
 CHINA_OFFICIAL_JSON = BuildPath(ROOT) / "b-Data" / "源数据" / "China-Boundaries" / "100000.json"
-COAST_BIN = BuildPath(ROOT) / "b-Data" / "水系场" / "water-coast.bin"
+COAST_BIN = COAST_RINGS
 REGION_DIR = BuildPath(ROOT) / "b-Data" / "政权场"
 OUT_BIN = REGION_DIR / "history-regions.bin"
 OUT_JSON = REGION_DIR / "history-regions.json"
@@ -2709,7 +2709,7 @@ def repair_balkan_gaps(workers):
         def coast(**options):
             return load_tiled_coast_land(workers=workers, **options)
 
-        return historical_gaps.prepare_land(scope, coast, clip_to_tiled_land, COAST_BIN.parent, balkan=True)
+        return historical_gaps.prepare_land(scope, coast, clip_to_tiled_land, INLAND_WATER, balkan=True)
 
     historical_gap_repair.repair(OUT_JSON, scope, load_land, pack_parts, extract_polygon_parts, _approx_geodesic_km2)
 

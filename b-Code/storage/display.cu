@@ -22,13 +22,13 @@ __device__ float reduceRegion(const float* src, int stride, int lane) {
 // Each work group stays inside a 256 x 256 source tile. Level 4 uses the
 // original warp reduction tree so overview and cropped windows agree bitwise.
 extern "C" __global__ void scale(const float* input, float* output, int level, int channel) {
-    const int stride = channel==2 || channel==4 ? 2 : 1;
+    constexpr int stride = 1;
     const int side = 256 >> level;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (level==4) i /= 16;
     if (i >= side*side) return;
     const int k = ((i/side)*256+i%side) << level;
-    const float* src = input + (blockIdx.y*65536+k)*stride + (channel==4);
+    const float* src = input + (blockIdx.y*65536+k);
     float value;
     if (level==4) {
         int lane=threadIdx.x%16;

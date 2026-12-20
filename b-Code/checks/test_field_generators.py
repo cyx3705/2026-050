@@ -24,7 +24,7 @@ def verify(exe, root=DATA):
             if header['outcome'] or len(buf)!=header['payloadBytes']:
                 raise RuntimeError((op,header,buf[:120]))
             return buf
-        water = root/'水系场'
+        water = root/'内水场'
         checks = {}
         for op,path in [('field.populationDensity',root/'人口场/density.r8.gz'),
                         ('field.riverOverview',water/'overview-river.bin')]:
@@ -55,7 +55,7 @@ def verify(exe, root=DATA):
                 raise ValueError('River tiles mismatch')
         checks[path.name] = h.hexdigest()
         expected = {
-            '水系场': ('1a0dd0c2193810e4c1c69525161205a0c342c4d9e380e2d437f115f16a930001', {
+            '内水场': ('31a85f3b786e6bd32d4aa496de049aec7bc68f037a1170c00c4f1b8b248afd6b', {
                 'overview-river.bin': '7841ea1f5713816ffc082703a156f796f39d1041825dd0ffaaf4c46c76637442',
                 'rivers.bin': '5aebe30ed237b4d3f6853e43821bde1acc7feae348b7a0ae9018ac169183c40d'}),
             '人口场': ('b85b2add39997fe38f0716ab1dacf3024c3e950d9c0cc918de31f417a511ca47', {

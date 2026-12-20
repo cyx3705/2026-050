@@ -104,7 +104,7 @@ def main():
                         help='Water overview column and south-to-north row (default covers eastern Austria)')
     parser.add_argument('--output', type=Path, help='Destination for the four display layers')
     args = parser.parse_args()
-    water_path = DATA/'水系场/water-lines.json'
+    water_path = DATA/'内水场/water-lines.json'
     water = json.loads(water_path.read_bytes())
     spans = []
     for group in ('tiles','overviewTiles'):

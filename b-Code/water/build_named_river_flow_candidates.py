@@ -27,9 +27,9 @@ from shapely.strtree import STRtree
 
 ROOT = PROJECT_ROOT
 SOURCE = BuildPath(ROOT) / "b-Data/源数据/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
-NAMED = BuildPath(ROOT) / "b-Data/水系场/named-rivers.geojson"
-OUT_POINTS = BuildPath(ROOT) / "b-Data/水系场/named-river-flow-candidates.geojson"
-OUT_SUMMARY = BuildPath(ROOT) / "b-Data/水系场/named-river-flow-summary.csv"
+NAMED = BuildPath(ROOT) / "b-Data/内水场/named-rivers.geojson"
+OUT_POINTS = BuildPath(ROOT) / "b-Data/内水场/named-river-flow-candidates.geojson"
+OUT_SUMMARY = BuildPath(ROOT) / "b-Data/内水场/named-river-flow-summary.csv"
 
 
 def sample_line(coords, spacing_m):

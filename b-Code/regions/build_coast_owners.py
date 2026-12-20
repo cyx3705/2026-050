@@ -1,7 +1,7 @@
 """Build compact pure-ownership metadata (coast-owners.bin) for all global coastline rings and split-face anchors.
 
 Architecture:
-- Reads b-Data/Coastline/generated/water-coast.bin (EPSG:3857 coastline rings)
+- Reads b-Data/海岸场/water-coast.bin (EPSG:3857 coastline rings)
 - Reads/caches 216 ADM0 national polygons from admin-only.osm.pbf (adm0-polys.pkl)
 - Applies China official standard boundary overrides (100000_full.json + Taiwan/Diaoyu/South China Sea)
 - Writes b-Data/ModernBorders/generated/coast-owners.bin (~350 KB total, zero polygon geometry duplication):
@@ -24,13 +24,13 @@ import osmium
 import shapely
 from shapely import STRtree, clip_by_rect, difference, make_valid, node, polygonize, union_all
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, shape
-from storage.field_sources import CHINA_BOUNDARIES
+from storage.field_sources import CHINA_BOUNDARIES, COAST_RINGS
 
 RADIUS = 6378137.0
 MAX_LAT = 85.0511287798066
 
 ROOT = PROJECT_ROOT
-COAST_BIN = ROOT / "b-Data" / "Coastline" / "generated" / "water-coast.bin"
+COAST_BIN = COAST_RINGS
 BORDER_GEN = ROOT / "b-Data" / "ModernBorders" / "generated"
 STAGE_DIR = BORDER_GEN / "osm-planet-stage"
 ADM0_PKL = STAGE_DIR / "adm0-polys.pkl"

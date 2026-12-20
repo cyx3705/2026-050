@@ -37,6 +37,7 @@ cp = None
 HAS_CUPY = False
 
 from regions.region_index_io import MAX_LAT, RADIUS, ROOT
+from storage.field_sources import COAST_RINGS
 from water.water_vector_tiles import midpoint_cells, write_tiled_binaries
 
 STAGE_DIR = ROOT / "b-Data/ModernBorders/generated/osm-planet-stage"
@@ -45,8 +46,8 @@ HYDRO_PBF = STAGE_DIR / "hydro-only.osm.pbf"
 HYDRO_AREAS_PBF = STAGE_DIR / "hydro-water-areas.osm.pbf"
 HYDRO_RIVERS_PBF = STAGE_DIR / "hydro-rivers.osm.pbf"
 HYDRO_POLYS_GEOJSON = STAGE_DIR / "hydro-polys.geojsonseq"
-COAST_BIN = ROOT / "b-Data/Coastline/generated/water-coast.bin"
-OUT_DIR = ROOT / "b-Data/Coastline/generated"
+COAST_BIN = COAST_RINGS
+OUT_DIR = STAGE_DIR / "内水场"
 
 EXCLUDED_WATER_TYPES = frozenset({
     "pool", "swimming_pool", "fountain", "reflecting_pool",
@@ -670,8 +671,8 @@ def main():
     tmp_json = lines_json.with_suffix(".tmp")
     tmp_json.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     tmp_json.replace(lines_json)
-    compute_exe = ROOT / "b-code-cpp内核" / "build" / "NomosCompute.exe"
-    if compute_exe.exists():
+    compute_exe = ROOT.parent / "2026-052-NomosCore" / "b-code-内核" / "build" / "NomosCompute.exe"
+    if compute_exe.exists() and args.out_dir.name == "内水场":
         import subprocess
         subprocess.run([str(compute_exe), "--rank-hydrology", str(args.out_dir.parent)], check=True)
     print(

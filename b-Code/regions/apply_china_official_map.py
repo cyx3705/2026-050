@@ -28,7 +28,7 @@ import shapely
 from shapely import STRtree, difference, intersection, make_valid, node, polygonize, union_all
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 
-from storage.field_sources import CHINA_BOUNDARIES
+from storage.field_sources import CHINA_BOUNDARIES, COAST_RINGS
 from regions.region_index_io import (
     MAX_LAT,
     OUT,
@@ -49,7 +49,6 @@ from regions.region_index_io import (
 ROOT = OUT.parents[2]
 STAGE = OUT / "osm-planet-stage"
 STAGE_CN = CHINA_BOUNDARIES
-WATER = ROOT / "b-Data/Coastline/generated"
 
 # Exact approximate coordinates (deg) of the 6 degree-3 OSM Himalayan tri-junctions
 TJ1_POS = (76.7771, 35.6583)  # China - Pakistan/Siachen - India (West Ladakh)
@@ -916,14 +915,13 @@ def main():
 
     if args.apply_live:
         update_countries_and_borders(official_china_land, topo["chn_clip_poly"], topo, jd_dashes)
-        coast_tmp = WATER / "water-coast.tmp"
+        # The inland catalog records the coast used during OSM deduplication.
+        # Replacing the external rings must not rewrite that source fingerprint.
+        coast = Path(COAST_RINGS)
+        coast.parent.mkdir(parents=True, exist_ok=True)
+        coast_tmp = coast.with_suffix(".tmp")
         shutil.copy2(out_dir / "water-coast.bin", coast_tmp)
-        coast_tmp.replace(WATER / "water-coast.bin")
-        with (WATER / "water-coast.bin").open("rb") as f:
-            coast_sha = hashlib.file_digest(f, "sha256").hexdigest()
-        wl = read_json(WATER / "water-lines.json")
-        wl["coastSha256"] = coast_sha
-        write_json(WATER / "water-lines.json", wl)
+        coast_tmp.replace(coast)
 
         for fname in (p_name, r_name):
             dst = OUT / fname

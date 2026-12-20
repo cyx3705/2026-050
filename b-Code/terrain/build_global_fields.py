@@ -90,10 +90,10 @@ def bands(array):
         yield array[y:y+TILE]
 
 
-def coast_bands(sdf, rivers):
+def river_bands(rivers):
     for y in range(0,H,TILE):
         coverage = np.asarray(rivers.crop((0,y,W,y+TILE)), dtype=np.float32)/255
-        yield np.stack((sdf[y:y+TILE],coverage), axis=-1)
+        yield coverage
 
 
 def build(staging):
@@ -125,9 +125,10 @@ def build(staging):
     coast_sources = [dict(file=p.relative_to(DATA).as_posix(), sha256=digest(p),
                          attribution='Natural Earth, public domain') for p in
                      (LAND,river_path)]
-    write_field(staging,'coast',coast_bands(sdf,rivers),['coast-sdf','river-coverage'],['km','1'],
-                coast_sources,'Natural Earth 1:10m',all_earth,
-                'Independent signed land distance (clamped at 64 grid steps); rank-weighted river raster')
+    write_field(staging,'coast',bands(sdf),['coast-sdf'],['km'],coast_sources[:1],
+                'Natural Earth 1:10m',all_earth,'Independent signed land distance (clamped at 64 grid steps)')
+    write_field(staging,'river',river_bands(rivers),['river-coverage'],['1'],coast_sources[1:],
+                'Natural Earth 1:10m',all_earth,'rank-weighted river raster')
     del sdf, rivers, draw
     landscape,sources = build_global_landscape(land)
     for source in sources:

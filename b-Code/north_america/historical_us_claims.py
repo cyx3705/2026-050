@@ -72,7 +72,7 @@ def maine_lines():
 def river_proposal():
     # Follow the named watercourse, not a straight chord across Washington.
     # Use the official 1824 description via McGillivray's (Kootenay).
-    data = json.loads((BuildPath(ROOT) / "b-Data/水系场/named-rivers.geojson").read_bytes())
+    data = json.loads((BuildPath(ROOT) / "b-Data/内水场/named-rivers.geojson").read_bytes())
     streams = [part for f in data["features"] if f["properties"]["name"] in ("Columbia", "Kootenay")
                for part in sh.get_parts(shape(f["geometry"]))]
     def run(x, y):
