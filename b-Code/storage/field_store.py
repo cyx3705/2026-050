@@ -17,7 +17,8 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '水系场': ['coast-sdf', 'river-coverage'], '人口场': ['population', 'admin1']}
-FIELDS = (*RASTERS, '分水岭场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场')
+FIELDS = (*RASTERS, '分水岭场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场',
+          '政权归属场', '控制等级场', '政权属性场')
 RANKS = {'水系场/water-ranks.bin':'水系场/water-lines.bin',
          '水系场/water-lake-ranks.bin':'水系场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','水系场/rivers.bin', '水系场/overview-river.bin', '水系场/water-coast-index.bin',
@@ -145,6 +146,12 @@ def intern(db, pack, stream, raster=None):
     """Append under the catalog write lock. Uncommitted tails are invisible to readers."""
     layer=Path(pack.name).stem
     if layer not in FIELDS: raise ValueError(layer)
+    return write_blocks(db,pack,stream,raster)
+
+
+def write_blocks(db,pack,stream,raster=None):
+    """Shared content-addressed block writer for live and isolated candidate catalogs."""
+    layer=Path(pack.name).stem
     total, refs, size = sha256(), [], 0
     while data := stream.read(CHUNK*(len(raster['channels']) if raster else 1)):
         total.update(data)
