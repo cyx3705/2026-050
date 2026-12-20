@@ -12,6 +12,7 @@
   {"id": "regions", "file": "区域场/region-field.json", "label": "区域场", "geometry": "line", "aggregation": "length", "layer": "borders", "order": 12},
   {"id": "ethnicity", "file": "民族场/field.json", "label": "民族场", "geometry": "polygon", "aggregation": "cellCentre", "layer": "ethnicity", "order": 6},
   {"id": "building", "file": "建筑场/tiles.bin", "label": "建筑场", "geometry": "raster", "aggregation": "areaMean", "layer": "building", "order": 5},
+  {"id": "boundaries", "file": "边界场/field.json", "label": "边界场", "geometry": "line", "aggregation": "length"},
   {"id": "atlasGeometry", "file": "政权场/history-regions.json", "label": "历史区域几何", "geometry": "relation", "aggregation": "reference"},
   {"id": "membership", "file": "政权归属场/records.json", "label": "政权归属场", "geometry": "relation", "aggregation": "reference"},
   {"id": "control", "file": "控制等级场/records.json", "label": "控制等级场", "geometry": "relation", "aggregation": "reference"},

@@ -17,7 +17,7 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '海岸场': ['coast-sdf'], '内水场': ['river-coverage'], '人口场': ['population', 'admin1']}
-FIELDS = (*RASTERS, '分水岭场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场',
+FIELDS = (*RASTERS, '分水岭场', '边界场', '区域场', '政权场', '交通场', '城市场', '民族场', '事件场',
           '政权归属场', '控制等级场', '政权属性场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
@@ -237,9 +237,9 @@ def detail_slots(m, prefix):
         yield slot,path,token,(w,n-step,w+step,n)
 
 
-def layout(root, economy=None, building=None):
+def layout(root, economy=None, building=None, boundaries=None):
     checks, rasters, detail, spatial = {}, {}, {}, []
-    overrides = {'经济场': economy, '建筑场': building}
+    overrides = {'经济场': economy, '建筑场': building, '边界场': boundaries}
     def read(name):
         folder = overrides.get(name.split('/')[0])
         path = folder/name.split("/",1)[1] if folder else root/name
@@ -348,6 +348,24 @@ def layout(root, economy=None, building=None):
     checks[binary] = hist['binSha256']
     def geographic(x,y):
         return math.degrees(x/6378137), math.degrees(math.atan(math.sinh(y/6378137)))
+    if boundaries is not None or (root/'边界场/field.json').is_file():
+        source = '边界场/field.json'
+        edges = '边界场/edges.bin'
+        index = read(source)
+        if (index['version']!=1 or index['crs']!='EPSG:3857' or index['interval']!='[start,end)'
+                or index['encoding']!='f64-u32-i32le-shuffle-zlib' or index['unit']!='day'
+                or index['epoch']!='1970-01-01' or not index['pages']):
+            raise ValueError('Invalid boundary field')
+        checks[edges] = index['sha256']
+        pos = 0
+        for i,page in enumerate(index['pages']):
+            x0,y0,x1,y1 = page['bounds']
+            if page['offset']!=pos or page['start']>=page['end'] or page['size']<=0:
+                raise ValueError('Invalid boundary page')
+            add(source,'boundary',i,edges,pos,page['size'],(*geographic(x0,y0),*geographic(x1,y1)))
+            pos += page['size']
+        if pos!=(boundaries/'edges.bin' if boundaries else root/edges).stat().st_size:
+            raise ValueError('Incorrect boundary payload length')
     for i,t in enumerate(hist['records']):
         x0,y0,x1,y1 = t['bounds']
         add(src,'history',i,binary,t['byteOffset'],t['byteLength'],(*geographic(x0,y0),*geographic(x1,y1)))
@@ -467,14 +485,17 @@ def update_river_index(db, root, files):
     db.execute('INSERT INTO river_source VALUES(?,?)',(path,key))
 
 
-def sync(root, *, economy=None, building=None):
+def sync(root, *, economy=None, building=None, boundaries=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     # Isolated replacements must not publish loose work from unrelated builds.
-    if economy is not None and building is not None:
+    if sum(x is not None for x in (economy, building, boundaries)) > 1:
         raise ValueError('Select one replacement at a time')
-    replacement = building or economy
+    replacement = boundaries or building or economy
     def inputs():
+        if boundaries is not None:
+            return {'边界场/'+name:(boundaries/name).stat().st_mtime_ns
+                    for name in ('field.json','edges.bin')}
         if building is not None:
             names = ['field.json','tiles.bin','detail/index.json']
             index = json.loads((building/'detail/index.json').read_bytes())
@@ -492,9 +513,14 @@ def sync(root, *, economy=None, building=None):
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
-        checks,rasters,detail,spatial=layout(source, economy, building)
+        checks,rasters,detail,spatial=layout(source, economy, building, boundaries)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        if boundaries is not None:
+            from storage.boundary_field import inputs as boundary_inputs
+            deps = json.loads((boundaries/'field.json').read_bytes())['inputs']
+            if not set(boundary_inputs(files)).issubset(deps) or any(files.get(k)!=v for k,v in deps.items()):
+                raise ValueError('Boundary inputs changed during extraction')
         if any(divide_path(name)!=name for name in files):
             raise ValueError('Split the height and divide pack before syncing')
         if any(name.startswith('水系场/') for name in files):

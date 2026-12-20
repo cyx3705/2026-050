@@ -57,6 +57,7 @@
       "b-Data/城市场",
       "b-Data/人口场",
       "b-Data/区域场",
+      "b-Data/边界场",
       "b-Data/政权场",
       "b-Data/政权归属场",
       "b-Data/控制等级场",
@@ -69,7 +70,7 @@
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "海岸场.pack", "内水场.pack", "人口场.pack", "区域场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "海岸场.pack", "内水场.pack", "人口场.pack", "区域场.pack", "边界场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -130,6 +131,11 @@
     "testOsmBuildings": "python -B -X utf8 b-Code checks.test_osm_buildings",
     "prepareEconomy": "python -B -X utf8 b-Code terrain.build_economy <staging>",
     "activateEconomy": "python -B -X utf8 b-Code terrain.build_economy --activate <staging>",
+    "buildBoundaryField": "python -B -X utf8 b-Code storage.boundary_field build --output <new-directory>",
+    "installBoundaryField": "python -B -X utf8 b-Code storage.boundary_field install --input <directory>",
+    "checkBoundaryField": "python -B -X utf8 b-Code storage.boundary_field check",
+    "queryBoundaryField": "python -B -X utf8 b-Code storage.boundary_field query",
+    "testBoundaryField": "python -B -X utf8 b-Code checks.test_boundary_field",
     "politicalRelease": "python -B -X utf8 b-Code storage.political_release",
     "testPoliticalRegions": "python -B -X utf8 b-Code checks.test_political_regions",
     "preparePoliticalRegions": "python -B -X utf8 b-Code storage.political_regions --output <new-directory>",

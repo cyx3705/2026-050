@@ -46,7 +46,7 @@ python -B -X utf8 b-Code storage.field_store check
 
 ## 统一场存储（DATA-057、DATA-059）
 
-十七个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`分水岭场.pack`、`海岸场.pack`、`内水场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
+十八个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`分水岭场.pack`、`海岸场.pack`、`内水场.pack`、`边界场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
 
 离线构建完成后执行 `python -B -X utf8 b-Code storage.field_store sync`，再执行同一命令的 `check` 模式。验收用 `testFieldStore` 和 `testFieldGenerators`。本机完整的寻址、备份与恢复规则见 `b-Data/数据存储规范.md`。仓库内另见[现行约定](b-Office/现行约定.md)。
 
