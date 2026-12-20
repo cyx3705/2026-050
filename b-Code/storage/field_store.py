@@ -10,7 +10,19 @@ import os
 import re
 import sqlite3
 from storage.field_sources import DATA, FieldPath, stage_root, require_staging
-from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, point_cache
+from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, point_cache, decode_block
+
+ENCODED_LAYERS = frozenset(('交通场','内水场','分水岭场'))
+
+
+def encode_block(layer, raw):
+    """DATA-092. Preserve the original block hash and independently seekable offsets."""
+    if layer not in ENCODED_LAYERS or len(raw)<32:
+        return raw
+    from compression import zstd
+    option = zstd.CompressionParameter
+    packed = zstd.compress(raw, options={option.compression_level:3, option.checksum_flag:1})
+    return packed if len(packed)<len(raw) else raw
 
 DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
@@ -105,11 +117,15 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
         source=pack_path(root,layer)
         rows=db.execute(sql,(layer,obj,start//CHUNK*CHUNK,end))
     with source.open('rb') as stream:
-        for pos,addr,key,n in rows:
+        for pos,addr,key,stored_size in rows:
+            n=min(CHUNK,size-pos)
+            if not 0<stored_size<=n or addr<0:
+                raise ValueError('Invalid field block bounds')
             stream.seek(addr)
-            raw=stream.read(n)
-            if len(raw)!=n or hash_bytes(raw)!=key or not pos<=cursor<pos+n:
+            data=stream.read(stored_size)
+            if len(data)!=stored_size or not pos<=cursor<pos+n:
                 raise ValueError(f'Invalid field block {key}')
+            raw=decode_block(data,n,key)
             yield raw[cursor-pos:end-pos]
             cursor=min(end,pos+n)
     if cursor!=end: raise ValueError(f'Truncated field {obj}')
@@ -161,8 +177,10 @@ def write_blocks(db,pack,stream,raster=None):
         for i in range(0,len(data),CHUNK):
             raw=data[i:i+CHUNK]
             key=hash_bytes(raw)
-            if db.execute('INSERT OR IGNORE INTO blocks VALUES(?,?,?,?)',(layer,key,len(raw),pack.tell())).rowcount:
-                pack.write(raw)
+            if not db.execute('SELECT 1 FROM blocks WHERE layer=? AND hash=?',(layer,key)).fetchone():
+                packed=encode_block(layer,raw)
+                db.execute('INSERT INTO blocks VALUES(?,?,?,?)',(layer,key,len(packed),pack.tell()))
+                pack.write(packed)
             refs.append((size,key))
             size+=len(raw)
     obj=total.hexdigest()
@@ -466,8 +484,8 @@ def validate(db, root, rev):
     print('Verified',count,'objects',rev,flush=True)
 
 
-def update_river_index(db, root, files):
-    """Keep the searchable index and its original byte image on one activation boundary."""
+def validate_river_index(root, files):
+    """The verified field object is the sole river name index."""
     name='内水场/water-lines.json'
     if name not in files: return
     meta=json.loads((root/name).read_bytes())
@@ -478,22 +496,6 @@ def update_river_index(db, root, files):
     if (not re.fullmatch('[a-f0-9]{64}',key) or path!='内水场/water-rivers-'+key+'.sqlite'
             or files.get(path)!=key or info['linesSha256']!=files.get('内水场/water-lines.bin')):
         raise ValueError('Stale river index')
-    db.execute('CREATE TABLE IF NOT EXISTS river_source(path TEXT PRIMARY KEY,object TEXT)')
-    if db.execute('SELECT 1 FROM river_source WHERE path=? AND object=?',(path,key)).fetchone():
-        return
-    if not (root/path).is_file(): raise ValueError('Missing staged river index')
-    db.execute('ATTACH DATABASE ? AS river',((root/path).resolve().as_uri()+'?mode=ro',))
-    tables={'relations','members','ways','runs','metadata'}
-    schema=dict(db.execute("SELECT name,sql FROM river.sqlite_master WHERE type='table'"))
-    if set(schema)!=tables: raise ValueError('Unexpected river tables')
-    for table in sorted(tables):
-        db.execute('DROP TABLE IF EXISTS main.'+table)
-        db.execute(schema[table])
-        db.execute(f'INSERT INTO main.{table} SELECT * FROM river.{table}')
-    for sql, in db.execute("SELECT sql FROM river.sqlite_master WHERE type='index' AND sql IS NOT NULL").fetchall():
-        db.execute(sql)
-    db.execute('DELETE FROM river_source')
-    db.execute('INSERT INTO river_source VALUES(?,?)',(path,key))
 
 
 def sync(root, *, economy=None, building=None, historical=None, boundaries=None):
@@ -582,7 +584,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         if boundaries is not None and '政权归属场/index.json' in files:
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
-        if replacement is None: update_river_index(db,workspace,files)
+        if replacement is None: validate_river_index(workspace,files)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():
@@ -740,20 +742,24 @@ def split_pair(root, output, original, separate, owner):
         db.execute("UPDATE blocks SET layer='legacy' WHERE layer=?", (original,))
         with pack_path(root,original).open('rb') as source:
             for layer, keys in objects.items():
-                blocks = set()
+                blocks = {}
                 for obj in keys:
-                    blocks.update(row[0] for row in db.execute('SELECT block FROM pieces WHERE object=?',(obj,)))
+                    for key,n in db.execute('SELECT block,min(?,size-pos) FROM pieces JOIN objects '
+                                            'ON hash=object WHERE object=?',(CHUNK,obj)):
+                        if blocks.setdefault(key,n)!=n:
+                            raise ValueError('Inconsistent source block '+key)
                 with pack_path(output,layer).open('xb') as target:
                     for key,pos,size in db.execute("SELECT hash,pos,size FROM blocks WHERE layer='legacy' ORDER BY pos"):
                         if key not in blocks:
                             continue
                         source.seek(pos)
                         raw=source.read(size)
-                        if len(raw)!=size or hash_bytes(raw)!=key:
+                        if len(raw)!=size:
                             raise ValueError('Corrupt source block '+key)
+                        decode_block(raw,blocks[key],key)
                         db.execute('INSERT INTO blocks VALUES(?,?,?,?)',(layer,key,size,target.tell()))
                         target.write(raw)
-                        blocks.remove(key)
+                        del blocks[key]
                     target.flush()
                     os.fsync(target.fileno())
                 if blocks:

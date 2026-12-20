@@ -12,6 +12,30 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_mixed_blocks_keep_offsets_and_detect_corruption(self):
+        from os import urandom
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            raw=bytes(CHUNK)+urandom(CHUNK)+b'abc'*500
+            source=root/'fixture'
+            source.write_bytes(raw)
+            with closing(sqlite3.connect(field_store.catalog(root))) as db,db:
+                db.executescript(SCHEMA)
+                for layer in ('交通场','内水场','分水岭场'):
+                    obj=ingest(db,root,source,layer+'/test.bin')
+                    self.assertEqual(obj,hash_bytes(raw))
+                    sizes=[r[0] for r in db.execute('SELECT size FROM blocks WHERE layer=? ORDER BY pos',(layer,))]
+                    self.assertLess(sizes[0],CHUNK)
+                    self.assertEqual(sizes[1],CHUNK)
+                    self.assertLess(sizes[2],1500)
+                    for a,b in [(CHUNK-3,CHUNK+7),(0,len(raw)),(2*CHUNK-17,len(raw)-1)]:
+                        self.assertEqual(b''.join(chunks(db,root,obj,a,b,layer=layer)),raw[a:b])
+                    with field_store.pack_path(root,layer).open('r+b') as stream:
+                        stream.write(b'bad!')
+                    with self.assertRaises(ValueError):
+                        list(chunks(db,root,obj,0,1,layer=layer))
+                    self.assertEqual(b''.join(chunks(db,root,obj,CHUNK,CHUNK+9,layer=layer)),raw[CHUNK:CHUNK+9])
+
     def test_collection_preserves_shared_blocks_and_supports_rollback(self):
         from storage import pack_gc as gc
         from storage.field_store import catalog
@@ -183,7 +207,10 @@ class Storage(unittest.TestCase):
                     obj=ingest(db,root,source,name)
                     db.execute("INSERT INTO files VALUES('first',?,?)",(name,obj))
                     self.assertEqual(obj,ingest(db,root,source,name))
-                    self.assertEqual(field_store.pack_path(root,layer).stat().st_size,CHUNK+5)
+                    # Account for every physical byte and independently verify the logical payload.
+                    size, = db.execute('SELECT sum(size) FROM blocks WHERE layer=?',(layer,)).fetchone()
+                    self.assertEqual(field_store.pack_path(root,layer).stat().st_size, size)
+                    self.assertEqual(b''.join(chunks(db,root,obj,layer=layer)),source.read_bytes())
                 self.assertEqual(db.execute('SELECT count(*) FROM blocks').fetchone()[0],4)
             self.assertEqual({p.name for p in root.iterdir()}, {'fixture','catalog.sqlite','交通场.pack','省份归属场.pack'})
             field_store.pack_path(root,'省份归属场').unlink()

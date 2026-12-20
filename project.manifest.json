@@ -127,6 +127,7 @@
     "syncFieldStore": "python -B -X utf8 b-Code storage.field_store sync",
     "checkFieldStore": "python -B -X utf8 b-Code storage.field_store check",
     "preparePackCollection": "python -B -X utf8 b-Code storage.pack_gc prepare <stage>",
+    "encodeFieldPacks": "python -B -X utf8 b-Code storage.pack_gc encode <stage>",
     "installPackCollection": "python -B -X utf8 b-Code storage.pack_gc install <stage>",
     "rollbackPackCollection": "python -B -X utf8 b-Code storage.pack_gc rollback <stage>",
     "indexFieldStore": "python -B -X utf8 b-Code storage.field_store index",

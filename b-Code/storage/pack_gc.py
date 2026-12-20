@@ -149,35 +149,74 @@ def mark(db):
         raise ValueError('Missing active block')
 
 
-def collect_layer(db, root, stage, layer):
+def collect_layer(db, root, stage, layer, *, recode=False):
     source = fs.pack_path(root, layer)
     output = fs.pack_path(stage, layer)
     rows = db.execute("""SELECT hash,size,prior.pos FROM blocks JOIN used USING(layer,hash) LEFT JOIN prior USING(layer,hash)
                          WHERE layer=? ORDER BY prior.pos""", (layer,)).fetchall()
     original = source.stat().st_size
-    if not output.exists() and original == sum(size for _,size,_ in rows):
+    recode = recode and layer in fs.ENCODED_LAYERS
+    if not recode and not output.exists() and original == sum(size for _,size,_ in rows):
         os.link(source, output)
         return
     if output.exists() and output.samefile(source):
         raise ValueError('Staging link is not writable')
-    with source.open('rb') as src, output.open('ab') as dest:
-        updates = []
-        for key, size, offset in rows:
-            # Newly generated pages already reside at the front of the staged pack.
-            if offset is None:
+    lengths = dict(db.execute("""SELECT p.block,min(?,o.size-p.pos) FROM files f
+        JOIN active USING(rev) JOIN objects o ON f.object=o.hash JOIN pieces p ON p.object=f.object
+        WHERE f.path GLOB ?""",(fs.CHUNK,layer+'/*')))
+    def read():
+        for key,size,offset in rows:
+            if offset is None:  # already written by timeline migration
                 continue
             src.seek(offset)
-            raw = src.read(size)
-            if len(raw) != size or fs.hash_bytes(raw) != key:
-                raise ValueError('Corrupt source block '+key)
-            updates.append((dest.tell(), layer, key))
-            dest.write(raw)
+            data=src.read(size)
+            if len(data)!=size:
+                raise ValueError('Truncated source block '+key)
+            yield key,data
+    def transform(pair):
+        key,data=pair
+        raw=fs.decode_block(data,lengths[key],key)
+        return key,fs.encode_block(layer,raw) if recode else data
+    from concurrent.futures import ThreadPoolExecutor
+    with source.open('rb') as src, output.open('ab') as dest, ThreadPoolExecutor(max_workers=6) as pool:
+        updates = []
+        batches=pool.map(transform,read(),buffersize=24) if recode else map(transform,read())
+        for key,packed in batches:
+            updates.append((dest.tell(),len(packed),layer,key))
+            dest.write(packed)
         dest.flush()
         os.fsync(dest.fileno())
-    db.executemany('UPDATE blocks SET pos=? WHERE layer=? AND hash=?',updates)
+    db.executemany('UPDATE blocks SET pos=?,size=? WHERE layer=? AND hash=?',updates)
 
 
-def prepare(root, stage):
+def retire_river_copy(db, root, files):
+    """Remove only verified copies of the five tables in the authoritative SQLite object."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='river_source'").fetchone():
+        return
+    path,key = db.execute('SELECT path,object FROM river_source').fetchone()
+    if files.get(path)!=key:
+        raise ValueError('Stale river source')
+    raw=(fs.FieldPath(root)/path).read_bytes()
+    if fs.hash_bytes(raw)!=key:
+        raise ValueError('River image checksum mismatch')
+    with closing(sqlite3.connect(':memory:')) as river:
+        river.deserialize(raw)
+        tables=('relations','members','ways','runs','metadata')
+        for table in tables:
+            order='1,2' if table=='members' else '1'
+            sql=f'SELECT * FROM {table} ORDER BY {order}'
+            a,b=db.execute(sql),river.execute(sql)
+            while True:
+                batch=a.fetchmany(8192)
+                if batch!=b.fetchmany(8192):
+                    raise ValueError('Diverging river table: '+table)
+                if not batch:
+                    break
+        for table in (*tables,'river_source'):
+            db.execute('DROP TABLE '+table)
+
+
+def prepare(root, stage, *, recode=False):
     root, stage = Path(root).resolve(), Path(stage).resolve()
     if stage.is_relative_to(root):
         raise ValueError('Use a separate staging directory')
@@ -203,6 +242,8 @@ def prepare(root, stage):
             INSERT INTO prior SELECT layer,hash,pos FROM blocks;
         """ + fs.SCHEMA)
         unify(db, root, stage, files)
+        if recode:
+            retire_river_copy(db,root,files)
         rev = fs.hash_bytes(json.dumps([fs.GRID,sorted(files.items())],separators=(',',':')).encode())
         db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(rev,json.dumps(fs.GRID)))
         db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in files.items()))
@@ -213,7 +254,7 @@ def prepare(root, stage):
         db.execute('DELETE FROM pieces WHERE object NOT IN (SELECT hash FROM objects)')
         print('Collecting',parent,'->',rev,flush=True)
         for layer in layers:
-            collect_layer(db, root, stage, layer)
+            collect_layer(db, root, stage, layer, recode=recode)
             n, = db.execute('SELECT sum(size) FROM blocks WHERE layer=?',(layer,)).fetchone()
             if fs.pack_path(stage,layer).stat().st_size != n:
                 raise ValueError('Non-compact output: '+layer)
@@ -324,10 +365,10 @@ def automatic(root):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('prepare','install','rollback'))
+    parser.add_argument('mode', choices=('prepare','encode','install','rollback'))
     parser.add_argument('stage',type=Path)
     args = parser.parse_args()
-    if args.mode == 'prepare':
-        prepare(fs.DATA,args.stage)
+    if args.mode in ('prepare','encode'):
+        prepare(fs.DATA,args.stage,recode=args.mode=='encode')
     else:
         install(fs.DATA,args.stage,rollback=args.mode=='rollback')
