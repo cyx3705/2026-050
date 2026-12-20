@@ -12,9 +12,9 @@ from storage.boundary_field import day
 
 
 def partition(lines=(),extent=None):
-    return operators().evaluate_vector('landRegions',dict(
-        coast=[sh.box(0,0,12,10),sh.box(15,0,20,5),sh.box(16,1,19,4),sh.box(17,2,18,3)],
-        boundaries=lines),day=0,extent=extent)
+    return operators().evaluate_vector('landRegions',dict(boundaries=dict(
+        exterior=[sh.box(0,0,12,10),sh.box(15,0,20,5),sh.box(16,1,19,4),sh.box(17,2,18,3)],
+        edges=lines)),day=0,extent=extent)
 
 
 def record(face,owner,relation='atlas',start=0,end=10):
@@ -53,7 +53,7 @@ class Politics(unittest.TestCase):
         self.assertEqual(after.point((6,5))['face'],min(self.a,self.b))
         for water in ([],[sh.box(4,3,8,7)]):
             other = operators().evaluate_vector('polities',dict(self.inputs,
-                coast=[sh.box(0,0,12,10)],boundaries=self.lines,river=water),day=1)
+                boundaries=dict(exterior=[sh.box(0,0,12,10)],edges=self.lines),river=water),day=1)
             self.assertEqual(other.point((10,5)),row)
             self.assertEqual(len(list(other.borders())),1)
         self.assertEqual(before.locate((1,1)),partition().locate((1,1)))
@@ -120,18 +120,6 @@ class Politics(unittest.TestCase):
         res = self.evaluate(1)
         self.assertEqual(res.point((1,1))['owner'],2)
         self.assertEqual(res.point((1,1))['members'],[1,2])
-
-    def test_exact_coast_inverse(self):
-        import numpy as np
-        xy = np.array([1234567.123,4567890.222])
-        alias = xy.astype('f4').astype('f8')
-        close = alias+[0.000001,0]
-        poly = sh.Polygon([xy,[0,2],[4,0]])
-        restore = operators().vector('coastEncoding',[poly],[(0,0)],(-1,-1,5e6,5e6))
-        np.testing.assert_array_equal(restore([alias,close]),[xy,close])
-        other = sh.Polygon([xy+[0.001,0],[1,1],[0,1]])
-        restore = operators().vector('coastEncoding',[poly,other],[(0,0)],(-1,-1,5e6,5e6))
-        np.testing.assert_array_equal(restore([alias]),[alias])
 
     def test_year_zero_and_wrapped_period(self):
         data = dict(polities=[dict(id='(A)'),dict(id='A')],records=[

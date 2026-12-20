@@ -128,12 +128,13 @@ class Sources:
             # Replay reads just the pinned coast, boundary pages and independent
             # candidate tables. Atlas geometry is used only by the comparator.
             self.origins = set(map(tuple,geometry_origins))
-            if (self.meta['inputs'][edges.COAST]!=self.files[edges.COAST] or
+            if (self.meta['exterior']['sha256']!=self.files[edges.COAST] or
                     self.meta['sha256']!=self.files['边界场/edges.bin']):
                 raise ValueError('Geometry revision mismatch')
             return
         required = self.meta['inputs']
-        if (not set(edges.inputs(self.files))<=set(required) or
+        if (self.meta['exterior']['sha256']!=self.files[edges.COAST] or
+                not set(edges.inputs(self.files))<=set(required) or
                 any(self.files.get(k)!=v for k,v in required.items()) or
                 self.meta['sha256']!=self.files['边界场/edges.bin']):
             raise ValueError('Boundary sources changed, rebuild DATA-078')
@@ -195,22 +196,22 @@ class Sources:
             lo,hi,prior = self.epoch
             if prior==extent and lo<=t<hi:
                 return self.faces,self.last,True
-        if extent not in self.cache:
+        surface = self.files[edges.COAST]
+        cache_key = extent,surface
+        if cache_key not in self.cache:
             if len(self.cache)>=3:
                 self.cache.pop(next(iter(self.cache)))
-            rings = list(coast_rings(self.read(edges.COAST),extent))
-            self.cache[extent] = rings,operators().vector('coastEncoding',rings,self.origins,extent)
-        rings,restore = self.cache[extent]
+            self.cache[cache_key] = list(coast_rings(self.read(edges.COAST),extent))
+        rings = self.cache[cache_key]
         groups = list(self.boundaries(t,extent))
         xy = np.vstack(groups) if groups else np.empty((0,4))
-        xy = restore(xy)
-        key = sha256(encode([self.files[edges.COAST],extent,operators().vector_graph()['landRegions']]))
+        key = sha256(encode([surface,extent,operators().vector_graph()['landRegions']]))
         key.update(xy.tobytes())
         digest = key.hexdigest()
         if getattr(self,'last',None)==digest:
             self.epoch = self.pending
             return self.faces,digest,True
-        self.faces = operators().evaluate_vector('landRegions',{'coast':rings,'boundaries':xy},
+        self.faces = operators().evaluate_vector('landRegions',{'boundaries':dict(exterior=rings,edges=xy)},
                                                   day=t,extent=extent)
         self.last = digest
         self.epoch = self.pending

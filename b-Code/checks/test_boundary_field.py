@@ -9,11 +9,147 @@ import numpy as np
 from storage import boundary_field as b
 
 
+def add_exterior(folder,meta):
+    ring = np.array([[16,0],[20,0],[20,6],[16,6],[16,0]],'<f8')
+    raw = struct.pack('<II',1,len(ring))+ring.tobytes()
+    meta['exterior'] = dict(file='exterior.bin',offset=0,size=len(raw),sha256=b.hash_bytes(raw),
+                            encoding='directed-rings-u32-f64le',components=1,segments=4,
+                            tolerance=0,minSpan=0)
+    (folder/'exterior.bin').write_bytes(raw)
+    (folder/'field.json').write_text(json.dumps(meta))
+    return raw
+
+
 class Boundaries(unittest.TestCase):
+    def test_modern_source_cutoff(self):
+        boundary = b.day('1900-01-01')
+        old = b.day('1899-12-31')
+        stop = b.day('2001-01-01')
+        edge = np.array([[1.,2.,3.,4.]])
+        with TemporaryDirectory() as tmp:
+            spool = b.Spool(Path(tmp))
+            for source in ('province','subdivision','atlas','datedLines'):
+                spool.add(edge, [(old,stop),(boundary,stop)], source)
+                self.assertEqual(spool.stats[source],1)
+                self.assertEqual(spool.pending[-1]['end'][0],boundary)
+            for source in ('admin','perimeter'):
+                spool.add(edge, [(boundary,stop)], source)
+                self.assertEqual(spool.pending[-1]['start'][0],boundary)
+                self.assertEqual(spool.pending[-1]['end'][0],stop)
+
+    def test_node_crossing_without_removing_vertices(self):
+        from storage.modern_boundary import exterior_bytes
+        from storage.planet_topology import Network
+        # A tiny bowtie is two cycles, including the small return loop.
+        xy = np.array([[0,0],[2,2],[0,2],[2,0]],float)
+        edges = np.column_stack((xy,np.roll(xy,-1,axis=0)))
+        with TemporaryDirectory() as tmp:
+            index = Network(edges,Path(tmp))
+            try:
+                pairs = index.crossings()
+            finally:
+                index.close()
+        self.assertEqual(pairs.tolist(),[[0,2]])
+        raw,count,n = exterior_bytes(edges,np.empty((0,3)),crossings=pairs)
+        self.assertEqual((count,n),(2,6))
+        self.assertEqual(set(map(tuple,b.coast_edges(raw)[:,:2])),set(map(tuple,xy))|{(1.,1.)})
+
+    def test_unified_ocean_face(self):
+        from storage import modern_boundary as m
+        def island(x):
+            return [[x,0,x+10,0],[x+10,0,x+10,10],[x+10,10,x,10],[x,10,x,0]]
+        coast = np.array(island(0)+island(20),float)
+        raw = np.array([([-1,5,31,5],b.day('1800-01-01'),b.day('2002-01-01'))],b.RAW)
+        (xy,ends,times),_ = b.compact(raw)
+        blob,page = b.packed_page(xy,ends,times)
+        meta = dict(version=1,count=1,periods=1,sha256=b.hash_bytes(blob),pages=[dict(page,offset=0)])
+        with TemporaryDirectory() as tmp:
+            src,dst = Path(tmp),Path(tmp)/'boundary'
+            (src/'edges.bin').write_bytes(blob)
+            from storage.planet_topology import Network
+            land = Network(coast,src)
+            try:
+                parts,owner,locks = m.split_at_ocean(xy,np.array([True]),coast,land)
+            finally:
+                land.close()
+            m.assemble(src,dst,meta,[np.array([0])],parts,owner,np.empty(0,b.RAW),
+                       coast,locks,dict(protected=0,tolerance=0,minSpan=0))
+            doc = b.verify(dst)
+            self.assertEqual(doc['exterior']['components'],2)
+            for date in ['1899-12-31','1900-01-01','2000-12-31','2001-01-01']:
+                water = b.read_exterior(dst,doc)
+                rows = np.vstack(list(b.query(dst,date,(-10,-10,40,20))))
+                if '1900'<=date[:4]<='2000':
+                    self.assertEqual(set(map(tuple,rows)),{(0,5,10,5),(20,5,30,5)})
+                    nodes = set(map(tuple,b.coast_edges(water)[:,:2]))
+                    self.assertTrue(set(map(tuple,rows.reshape(-1,2)))<=nodes)
+                else:
+                    self.assertEqual(b.hash_bytes(water),doc['exterior']['sha256'])
+                    np.testing.assert_array_equal(rows,xy)
+            doc['exterior']['tolerance'] = 1
+            (dst/'field.json').write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError,'every Planet vertex'):
+                b.verify(dst)
+            doc['exterior']['tolerance'] = 0
+            (dst/'field.json').write_text(json.dumps(doc))
+            with (dst/'exterior.bin').open('r+b') as f:
+                f.seek(doc['exterior']['offset'])
+                f.write(bytes(4))
+            with self.assertRaisesRegex(ValueError,'Corrupt boundary exterior'):
+                b.verify(dst)
+
+    def test_dated_cycles_and_bridges(self):
+        from storage.boundary_cycles import clean_cycles
+        # Two loops linked by a bridge, repeated and overlapping tails, and
+        # a spur across a side of the right loop. Neither a duplicate nor a
+        # bridge can enclose a region. Only the interior chord survives.
+        def loop(x):
+            return [[x,0,x+2,0],[x+2,0,x+2,2],[x+2,2,x,2],[x,2,x,0]]
+        data = [(line,0,10) for line in loop(0)+loop(5)+[
+            [2,0,5,0],[7,0,9,0],[8,0,10,0],[6,-1,6,3],[0,0,2,0],
+            [15,4,25,4],[30,1,31,1],[31,1,31,2]]]
+        # Closure for just part of a line's life, with an intervening gap.
+        data += [([30,1,31,2],a,z) for a,z in [(2,4),(6,9)]]
+        raw = np.array(data,b.RAW)
+        with TemporaryDirectory() as tmp:
+            src,dst = Path(tmp)/'input',Path(tmp)/'output'
+            src.mkdir()
+            (xy,ends,times),_ = b.compact(raw)
+            blob,page = b.packed_page(xy,ends,times)
+            meta = dict(version=1,count=len(xy),periods=len(times),sha256=b.hash_bytes(blob),
+                        pages=[dict(page,offset=0)])
+            (src/'edges.bin').write_bytes(blob)
+            coast = add_exterior(src,meta)
+            clean_cycles(src,dst)
+            result = b.verify(dst)
+            self.assertGreater(result['cycleCleanup']['removed'],0)
+            clean_cycles(dst,Path(tmp)/'repeat')
+            self.assertEqual(result['sha256'],b.verify(Path(tmp)/'repeat')['sha256'])
+            for t in [0,2,3,4,6,9,2]:
+                date = str(np.datetime64('1970-01-01')+np.timedelta64(t,'D'))
+                window = (-2,-2,34,10)
+                rows = np.vstack(list(b.query(dst,date,window)))
+                edges = set(map(tuple,rows))
+                self.assertIn((16,4,20,4),edges)
+                self.assertIn((6,0,6,2),edges)
+                self.assertNotIn((2,0,5,0),edges)
+                self.assertEqual(sum(x>=30 for x,_,_,_ in edges),3 if 2<=t<4 or 6<=t<9 else 0)
+                report = b.closure_report(rows,b.coast_edges(coast),window)
+                for key in ('cuts','invalid','dangles'):
+                    self.assertFalse(report[key])
+
+    def test_county_resolution_only_filters_selected_admin_sources(self):
+        for iso in ('LTU','ROU','MKD','TUN','VNM','LVA','MDA','ALB','DZA','LAO','KHM'):
+            with self.subTest(iso=iso):
+                row = dict(iso=iso,lod=0,level=2)
+                self.assertEqual(b.include_chunk(b.ADMIN,row),iso in ('LVA','MDA','ALB','DZA','LAO','KHM'))
+                self.assertTrue(b.include_chunk(b.ADMIN,dict(row,level=1)))
+                self.assertTrue(b.include_chunk(b.PERIMETER,dict(row,level=0)))
+                self.assertFalse(b.include_chunk(b.ADMIN,dict(row,level=1,lod=1)))
+
     def test_directed_duplicates_and_reappearance(self):
         raw = np.array([([1,2,3,4],-10,1),([3,4,1,2],-4,0),([1,2,3,4],1,3),
-                        ([1,2,3,4],5,6),([5,5,9,9],0,1),([6,6,6,6],0,7),
-                        ([9,9,5,5],b.COAST_TAG,0)],b.RAW)
+                        ([1,2,3,4],5,6),([5,5,5,5],0,1),([6,6,6,6],0,7)],b.RAW)
         page,skipped = b.compact(raw)
         self.assertEqual(skipped,2)
         xy,ends,periods = page
@@ -95,20 +231,6 @@ class Boundaries(unittest.TestCase):
                 self.assertEqual(np.sum((actual==[4,0,4,4]).all(axis=1)),1)
                 self.assertTrue((actual==[1,1,1,2]).all(axis=1).any())
 
-    def test_coast_join_preserves_reappearance_and_nearby_vertices(self):
-        import shapely as sh
-        from storage.operator_library import operators
-        shore = np.array([[10000000.125,1],[10000001.125,2],[10000000.125,3]])
-        restore = operators().vector('coastEncoding',[sh.Polygon(shore)],{(0,0)},
-                                     (9999999,0,10000002,4))
-        first = [10000000.,1,10000000.01,2]
-        raw = np.array([(first,0,3),(first,5,8)],b.RAW)
-        rows,moved = b.joined_rows(b.compact(raw)[0],restore)
-        self.assertEqual(moved,1)
-        page,_ = b.compact(rows)
-        np.testing.assert_array_equal(page[0],[[10000000.01,2,10000000.125,1]])
-        np.testing.assert_array_equal(page[2],[[0,3],[5,8]])
-
     def test_partial_reversals_leave_only_the_enclosed_outline(self):
         # The first turn crosses the last/first boundary of the ring.
         a = [(7,0),(4,0),(4,4),(0,4),(0,0),(1,0)]
@@ -158,50 +280,6 @@ class Boundaries(unittest.TestCase):
         np.testing.assert_array_equal(b.interior(np.array([[0,0,2,1],[2,1,8,1],[1,2,2,3]]),
                                                 (-1,-1,5,5)),[False,False,True])
 
-    def test_parallel_crossings_and_land_approaches(self):
-        shore = b.ring_edges(np.array([[0,0],[20000,0],[20000,10000],[0,10000]],float),np.array([4]))
-        xy = np.array([[2000,120,4000,-120],[4000,-120,6000,100], # repeated intersections
-                       [7000,100,9000,100],                     # parallel, disjoint
-                       [10000,-80,10000,120],                   # transverse
-                       [11000,0,11050,120],                     # ends at shore
-                       [12000,300,13500,300],[13500,300,13500,3000], # bend into interior
-                       [15000,1600,17500,1600]],float)
-        drop,edits = b.shore_duplicates(xy,shore,np.ones(len(xy),int),np.tile([-10,10],(len(xy),1)))
-        self.assertEqual(drop.tolist(),[True,True,True,False,False,False,False,False])
-        self.assertFalse(edits)
-        np.testing.assert_array_equal(b.shore_filter(shore)(xy),np.arange(len(xy)))
-
-    def test_shortcuts_across_bay_and_different_islands(self):
-        coast = b.ring_edges(np.array([[0,0],[4000,0],[4000,5000],[6000,5000],[6000,0],
-                                       [10000,0],[10000,8000],[0,8000],[11000,0],[14000,0],
-                                       [14000,4000],[11000,4000]],float),np.array([8,4]))
-        xy = np.array([[3000,0,7000,0],[9000,0,12000,0]],float)
-        drop,_ = b.shore_duplicates(xy,coast,np.ones(2,int),np.array([[0,1],[0,1]]))
-        self.assertFalse(drop.any())
-
-    def test_temporal_coast_cleanup_across_pages(self):
-        shore = np.array([[0,0],[20000,0],[20000,10000],[0,10000]],'<f8')
-        raw = struct.pack('<II',1,4)+shore.tobytes()
-        with TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            meta = dict(inputs={b.COAST:b.hash_bytes(raw)},omitted=0,count=3,periods=4,pages=[])
-            with (folder/'edges.bin').open('wb') as out:
-                for xy,t in [([2000,100,4000,100],[[-10,10]]),
-                             ([4000,100,4000,4000],[[-5,-2],[2,6]]),
-                             ([5000,-50,8000,50],[[0,10]])]:
-                    blob,page = b.packed_page(np.array([xy],'<f8'),np.array([len(t)],'<u4'),np.array(t,'<i4'))
-                    meta['pages'].append(dict(page,offset=out.tell()))
-                    out.write(blob)
-            meta['sha256'] = b.hash_bytes((folder/'edges.bin').read_bytes())
-            (folder/'field.json').write_text(json.dumps(meta))
-            target = folder/'new'
-            b.clean_coastal(folder,target,raw,1)
-            data = b.verify(target)
-            self.assertEqual((data['count'],data['periods']),(2,4))
-            for day,expected in [(2,2),(6,0),(-2,0),(-5,2),(-6,0),(2,2)]:
-                date = str(np.datetime64(day,'D'))
-                self.assertEqual(sum(map(len,b.query(target,date,(0,0,10000,10000)))),expected)
-
     def test_stored_query_t_and_page_integrity(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -211,6 +289,7 @@ class Boundaries(unittest.TestCase):
             (folder/'inputs.json').write_text(json.dumps(dict(counts=spool.stats)))
             out = folder/'output'
             b.compile_pages(folder,out,1)
+            add_exterior(out,json.loads((out/'field.json').read_bytes()))
             self.assertEqual(b.verify(out)['count'],2)
             window = (1.9,1.9,2.1,2.1)
             def lookup(d):

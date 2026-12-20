@@ -1,12 +1,12 @@
 """Build compact pure-ownership metadata (coast-owners.bin) for all global coastline rings and split-face anchors.
 
 Architecture:
-- Reads b-Data/海岸场/water-coast.bin (EPSG:3857 coastline rings)
+- Reads b-Data/边界场/exterior.bin (EPSG:3857 coastline rings)
 - Reads/caches 216 ADM0 national polygons from admin-only.osm.pbf (adm0-polys.pkl)
 - Applies China official standard boundary overrides (100000_full.json + Taiwan/Diaoyu/South China Sea)
 - Writes b-Data/ModernBorders/generated/coast-owners.bin (~350 KB total, zero polygon geometry duplication):
   * Magic "NMSO" (4B), uint32 version=1, uint32 ringCount, uint32 anchorCount
-  * Section 1: ringCount * 4B ASCII ISO3 owner tag aligned 1:1 with water-coast.bin
+  * Section 1: ringCount * 4B ASCII ISO3 owner tag aligned 1:1 with exterior.bin
                ("" for inland water holes such as Caspian Sea so seas never paint as land)
   * Section 2: anchorCount * (float64 x, float64 y, char iso4[4]) interior representative anchors
                on a 2-deg cell partition for split landmasses (West Timor, Sabah, Northern Ireland, etc.)
@@ -188,7 +188,7 @@ def main() -> None:
     adm0_areas = [g.area for g in adm0_polys]
     shapely.prepare(cn_poly)
 
-    # Parse water-coast.bin rings & compute even-odd nesting depth to exclude inland water holes (Caspian Sea etc.)
+    # Parse exterior.bin rings & compute even-odd nesting depth to exclude inland water holes (Caspian Sea etc.)
     raw = COAST_BIN.read_bytes()
     n_rings = struct.unpack_from("<I", raw, 0)[0]
     off = 4

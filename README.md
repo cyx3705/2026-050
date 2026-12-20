@@ -46,15 +46,13 @@ python -B -X utf8 b-Code storage.field_store check
 
 ## 统一场存储（DATA-057、DATA-059）
 
-十八个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`分水岭场.pack`、`海岸场.pack`、`内水场.pack`、`边界场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
+十七个场共用 `b-Data/catalog.sqlite`，各场分别使用同目录下的 `高度场.pack`、`分水岭场.pack`、`内水场.pack`、`边界场.pack`、`交通场.pack` 等文件。目录库记录空间索引、版本、河名关系及块地址。各包独立保存按 SHA-256 去重的原生字节。备份时停写并保留同一代目录库与各场包。NomosCore 直接读取逻辑对象，运行时无需旧场目录、硬链接和外部缓存。保留原生投影、数值精度和瓦片边界。离线 Python 构建和验收使用相邻 NomosCore 提供的 nomos_fields 绑定。
 
 离线构建完成后执行 `python -B -X utf8 b-Code storage.field_store sync`，再执行同一命令的 `check` 模式。验收用 `testFieldStore` 和 `testFieldGenerators`。本机完整的寻址、备份与恢复规则见 `b-Data/数据存储规范.md`。仓库内另见[现行约定](b-Office/现行约定.md)。
 
-## 全球显示缓存（DATA-053）
+## 全球显示数据（DATA-053、DATA-088）
 
-通过 `--cache-root` 或当前进程的 `NOMOS_GRID_CACHE` 指定 F 盘绝对目录。运行 `python -B -X utf8 b-Code storage.display_cache` 从高度、景观、海岸、经济和内水五个原生场生成独立缓存。加 `--check --compare` 只读复算，比对缓存、已知版本的原包与河流摘要。缓存按输入摘要分目录，详见[现行约定](b-Office/现行约定.md)。
-
-配套 NomosCore 的 NOMOS-MAP-FIELD-003 直接读取五个原生场。启动宿主时可用 `NOMOS_GRID_CACHE` 指向同一 F 盘缓存根目录。未配置或缓存失效时按需从原生场计算。运行中的缓存可移走或补回。DATA-054 已将全球显示和战线场生成统一到 NomosCore。数据根无需 `共享显示`。运行 `python -B -X utf8 b-Code storage.display_cache --native-only` 可在无缓存条件下复算全量摘要。
+运行 `python -B -X utf8 b-Code storage.compile_display --only global` 构建显示产品，追加 `--check` 核对来源与摘要。GPU 从 `边界场/exterior.bin` 的有向环计算海陆和岸距。内水场只提供河湖等内水数据。
 
 ## 历史政权场存储（DATA-052）
 

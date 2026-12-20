@@ -70,7 +70,8 @@ def compile_tables(src):
                       for d in (r['start'],r['end'])})
     print('Assignment coverage',stats,len(changes),'change dates',flush=True)
     sources = {**src.meta['inputs'],'边界场/field.json':src.files['边界场/field.json'],
-               '边界场/edges.bin':src.files['边界场/edges.bin']}
+               '边界场/edges.bin':src.files['边界场/edges.bin'],
+               '边界场/exterior.bin':src.files['边界场/exterior.bin']}
     values = {layer+'/records.json':encode(sorted(rows[key],key=encode)) for key,layer in LAYERS.items()}
     # Store only references and semantics. All point arrays stay in their original files.
     values['政权归属场/index.json'] = encode(dict(version=1,inputs=sources,regions=refs,

@@ -62,7 +62,6 @@
       "b-Data/政权归属场",
       "b-Data/控制等级场",
       "b-Data/政权属性场",
-      "b-Data/海岸场",
       "b-Data/内水场",
       "b-Data/交通场"
     ],
@@ -70,7 +69,7 @@
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "海岸场.pack", "内水场.pack", "人口场.pack", "区域场.pack", "边界场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "内水场.pack", "人口场.pack", "区域场.pack", "边界场.pack", "政权场.pack", "政权归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -144,7 +143,6 @@
     "queryPoliticalRegions": "python -B -X utf8 b-Code storage.query_political_regions --input <directory>",
     "splitDivideStore": "python -B -X utf8 b-Code storage.split_divides prepare --output <new-directory>",
     "installDivideStore": "python -B -X utf8 b-Code storage.split_divides install --input <directory>",
-    "splitWaterStore": "python -B -X utf8 b-Code storage.split_water --output <new-directory>",
     "splitPolityStore": "python -B -X utf8 b-Code storage.field_store split-polities --output <new-directory>",
     "syncFieldStore": "python -B -X utf8 b-Code storage.field_store sync",
     "checkFieldStore": "python -B -X utf8 b-Code storage.field_store check",
@@ -158,9 +156,6 @@
     "restoreFieldObject": "python -B -X utf8 b-Code storage.field_store restore --revision <revision> --path <logical-path> --output <new-file>",
     "buildDisplayTiles": "python -B -X utf8 b-Code storage.compile_display",
     "checkDisplayTiles": "python -B -X utf8 b-Code storage.compile_display --check",
-    "checkNativeDisplay": "python -B -X utf8 b-Code storage.display_cache --native-only",
-    "buildDisplayCache": "python -B -X utf8 b-Code storage.display_cache",
-    "checkDisplayCache": "python -B -X utf8 b-Code storage.display_cache --check --compare",
     "testEthnicityDisplay": "python -B -X utf8 b-Code checks.test_ethnicity_display",
     "testDisplayCache": "python -B -X utf8 b-Code checks.test_display_cache",
     "testDisplayWindows": "python -B -X utf8 b-Code checks.test_display_cache --compute ../2026-052-NomosCore/b-code-内核/build/NomosCompute.exe",
@@ -290,6 +285,10 @@
     {
       "name": "2026-052-NomosCore 地图服务与 NomosCompute",
       "purpose": "DATA-DISPLAY-002 离线使用 NomosCore 的 b-算子库。DATA-057 使用 NomosCore 的 nomos_fields.py 和内核块读取接口。1930 年县界拟合从只读 HTTP 接口获取行政外缘和县省几何。现代快照由支持 DATA-020 的 NomosCompute 通过 region.world 生成"
+    },
+    {
+      "name": "C++17 (MSVC x64 or c++), Shapely 2 with GEOS 3.10+",
+      "purpose": "DATA-078 全球闭合诊断、DATA-080 离线提取固定 OSM Planet 行政及海岸共用节点和 testBoundaryField 使用。标准构建不执行全球删线，运行时不依赖编译器"
     },
     {
       "name": "WSL2 Linux x86-64, Python 3, GCC C++17/OpenMP, libosmium2-dev, libprotozero-dev, libboost-dev, zlib1g-dev, libpolyclipping-dev (Clipper 6.4.2)",

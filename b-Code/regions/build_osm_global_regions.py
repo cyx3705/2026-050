@@ -2,7 +2,7 @@
 
 Architecture:
 1. Reads active boundaries once from admin-only.osm.pbf and caches to admin-active-cache.pkl.
-2. Slices water-coast.bin via recursive quadtree into 2-deg land/coastal tiles (land-tiles-2deg.pkl).
+2. Slices 边界场/exterior.bin via recursive quadtree into 2-deg land/coastal tiles (land-tiles-2deg.pkl).
 3. Distributes ways into country-grouped shards executed in parallel via ProcessPoolExecutor,
    persisting each completed shard atomically to region-shards/shard-NNN.pkl for resume safety.
 4. Merges completed shards in deterministic (country, tier, lod) order to region-perimeters & region-field.
@@ -38,7 +38,6 @@ from regions.region_index_io import (
 
 STAGE_DIR = OUT / "osm-planet-stage"
 DEFAULT_PBF = STAGE_DIR / "admin-only.osm.pbf"
-DEFAULT_COAST = STAGE_DIR / "water-coast.bin"
 DEFAULT_CACHE = "admin-active-cache.pkl"
 DEFAULT_TILES = STAGE_DIR / "land-tiles-2deg.pkl"
 DEFAULT_SHARDS = STAGE_DIR / "region-shards"
@@ -117,7 +116,7 @@ def pick_country_levels(iso: str, counts: dict[int, int]) -> tuple[int | None, i
 
 
 def build_or_load_land_tiles(coast_bin: Path, tiles_path: Path) -> dict:
-    """Slice water-coast.bin into 2-deg tiles once (solid land cells vs coastal patches)."""
+    """Slice 边界场/exterior.bin into 2-deg tiles once (solid land cells vs coastal patches)."""
     if tiles_path.is_file():
         t0 = time.perf_counter()
         with tiles_path.open("rb") as f:
@@ -526,7 +525,6 @@ def _process_shard(task):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pbf", type=Path, default=DEFAULT_PBF)
-    parser.add_argument("--coast", type=Path, default=DEFAULT_COAST)
     parser.add_argument("--cache", type=Path, default=None)
     parser.add_argument("--tiles", type=Path, default=DEFAULT_TILES)
     parser.add_argument("--shards-dir", type=Path, default=DEFAULT_SHARDS)
@@ -536,7 +534,12 @@ def main():
     parser.add_argument("--skip-adm1-km2", type=float, default=2500.0)
     parser.add_argument("--force-shards", action="store_true", help="Recompute shards even if checkpoint exists")
     args = parser.parse_args()
-    from storage.field_sources import cache_path
+    from storage.field_sources import cache_path, COAST_RINGS, DATA
+    # Keep administrative tiles and worker checkpoints tied to the same exterior.
+    import json
+    key = json.loads((DATA/'边界场/field.json').read_bytes())['exterior']['sha256']
+    args.tiles = args.tiles.with_name(f'{args.tiles.stem}-{key}{args.tiles.suffix}')
+    args.shards_dir = args.shards_dir / key
     args.cache = cache_path(root=args.cache) if args.cache else cache_path('osm', DEFAULT_CACHE)
     args.cache.parent.mkdir(parents=True, exist_ok=True)
 
@@ -550,7 +553,7 @@ def main():
             args.pbf, args.cache, args.skip_adm1_km2
         )
 
-    build_or_load_land_tiles(args.coast, args.tiles)
+    build_or_load_land_tiles(COAST_RINGS, args.tiles)
 
     args.shards_dir.mkdir(parents=True, exist_ok=True)
     # Build deterministic ordered shards by (owner iso, wid)

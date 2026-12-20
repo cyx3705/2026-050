@@ -12,7 +12,7 @@ import numpy as np
 
 from storage.field_store import DATA, chunks, hash_bytes, reader
 
-COAST = '海岸场/water-coast.bin'
+COAST = '边界场/exterior.bin'
 ADMIN = '区域场/region-field.json'
 PERIMETER = '政权场/region-perimeters.json'
 HISTORY = '政权场/history-regions.json'
@@ -22,7 +22,6 @@ RAW = np.dtype([('xy','<f8',4), ('start','<i4'), ('end','<i4')])
 # Proleptic Gregorian days from 1970-01-01, matching fieldDay, including year zero.
 MIN_DAY = -719528
 MAX_DAY = 2932897  # 10000-01-01
-COAST_TAG = -2147483648
 
 
 def day(text):
@@ -30,6 +29,11 @@ def day(text):
     if str(value)!=text or not MIN_DAY<=int(value.astype(int))<=MAX_DAY:
         raise ValueError(f'Invalid field day {text}')
     return int(value.astype(int))
+
+
+# DATA-082. Source validity is enforced before compaction, even when
+# rebuilding from an older catalog whose historical spans were open-ended.
+HISTORICAL_END = day('1900-01-01')
 
 
 def interval(row, bounds=(MIN_DAY,MAX_DAY)):
@@ -171,6 +175,25 @@ def outline(triangles):
     return edges[index[count%2==1]]
 
 
+def coast_window(raw,bounds,pad=0.):
+    # Clip only the search domain. Keep original crossing segments whole.
+    w,s,e,n=bounds
+    pos=4
+    blocks=[]
+    for _ in range(struct.unpack_from('<I',raw)[0]):
+        size,=struct.unpack_from('<I',raw,pos)
+        xy=np.frombuffer(raw,'<f8',size*2,pos+4).reshape(-1,2)
+        pos+=4+size*16
+        if not len(xy) or xy[:,0].min()>e+pad or xy[:,0].max()<w-pad:continue
+        a,b=xy[:-1],xy[1:]
+        keep=((np.minimum(a[:,0],b[:,0])<=e+pad)&(np.maximum(a[:,0],b[:,0])>=w-pad)&
+              (np.minimum(a[:,1],b[:,1])<=n+pad)&(np.maximum(a[:,1],b[:,1])>=s-pad))
+        if keep.any():
+            blocks.append(np.column_stack((a[keep],b[keep])))
+    if pos!=len(raw):raise ValueError('Damaged exterior')
+    return np.vstack(blocks) if blocks else np.empty((0,4))
+
+
 def coast_edges(raw):
     count, = struct.unpack_from('<I',raw)
     pos = 4
@@ -217,6 +240,10 @@ class Spool:
         if not len(edges) or not spans:
             return
         for a,b in spans:
+            if kind in ('province','subdivision','datedLines','atlas'):
+                b = min(b,HISTORICAL_END)
+                if a>=b:
+                    continue
             if a>=b:
                 raise ValueError((a,b,kind))
             raw = np.empty(len(edges),RAW)
@@ -249,7 +276,7 @@ class Spool:
 
 
 def inputs(files):
-    names = {ADMIN,PERIMETER,HISTORY,COAST,FRONTIERS,TREATIES}
+    names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,TREATIES}
     names.update(f for f in files if f.endswith('.json') and
                  f.startswith(('区域场/province-history','政权场/polity-subdivision')))
     return sorted(names)
@@ -259,6 +286,16 @@ def paint_only(doc):
     # Contact underlays are overlapping claim, control and settlement masks.
     # Their clipping corridors and charter envelopes are not partition lines.
     return 'contactLand' in doc or bool(doc.get('contact') and doc.get('underlay'))
+
+
+# DATA-078. Apply the resolution limit to the administrative source only.
+# Other sources can independently support the same edge during part of its life.
+PROVINCE_ONLY = frozenset({'LTU','ROU','MKD','TUN','VNM'})
+
+
+def include_chunk(path,chunk):
+    return chunk['lod']==0 and not (
+        path==ADMIN and chunk['level']==2 and chunk['iso'] in PROVINCE_ONLY)
 
 
 def extract(data,work):
@@ -292,14 +329,14 @@ def extract(data,work):
                 raise ValueError(path)
             return target
 
-        docs = {p:json.loads(read(p)) for p in inputs(files) if p!=COAST}
+        docs = {p:json.loads(read(p)) for p in inputs(files)}
         replaced = defaultdict(list)
-        origins = set()
         for path,m in docs.items():
             if path.startswith('区域场/province-history'):
-                scope = interval(m)
+                scope = interval(m,(MIN_DAY,HISTORICAL_END))
+                if scope[0]>=scope[1]:
+                    continue
                 replaced[m['countryCode']].append(scope)
-                origins.add(tuple(m['origin']))
                 for r in m.get('administrations',[])+m['records']:
                     period = interval(r,scope)
                     for s in [r,*r.get('releases',[]),*r.get('temporary',[])]:
@@ -308,11 +345,10 @@ def extract(data,work):
                             xy = np.frombuffer(base64.b64decode(s['edges'],validate=True),'<f4').reshape(-1,4)
                             spool.add(xy+np.tile(m['origin'],2),[span],'province')
             elif path.startswith('政权场/polity-subdivision'):
-                if m.get('coastSha256') and m['coastSha256']!=files[COAST]:
-                    raise ValueError('Mismatched coast '+path)
+                # coastSha256 describes how the archived subdivision was authored.
+                # It is not an instruction to load its old coastline into the network.
                 if paint_only(m):
                     continue
-                origins.add(tuple(m['origin']))
                 vertices = base64.b64decode(m['vertices'],validate=True)
                 if hash_bytes(vertices)!=m['sha256']:
                     raise ValueError(path)
@@ -324,6 +360,7 @@ def extract(data,work):
                     periods = [interval(r) for r in atlas['records']
                                if atlas['polities'][r['polityIndex']]['id']==m['owner']]
                     scope = (min(a for a,_ in periods),max(b for _,b in periods))
+                scope = (scope[0], min(scope[1],HISTORICAL_END))
                 for s in m['spans']:
                     a,n = s['first'],s['count']
                     if a<0 or n<=0 or a%3 or n%3 or a+n>len(xy):
@@ -333,22 +370,17 @@ def extract(data,work):
                         spool.add(outline(xy[a:a+n])+np.tile(m['origin'],2),[span],'subdivision')
             elif path in (FRONTIERS,TREATIES):
                 for feature in m['features']:
-                    for edges in geo_edges(feature['geometry']):
-                        spool.add(edges,[interval(feature)],'datedLines')
+                    span = interval(feature,(MIN_DAY,HISTORICAL_END))
+                    if span[0]<span[1]:
+                        for edges in geo_edges(feature['geometry']):
+                            spool.add(edges,[span],'datedLines')
         print('Dated lines and partitions',dict(spool.stats),flush=True)
-        # Mark coast matches at original precision and at both native f32 encodings.
-        coast = coast_edges(read(COAST))
-        for origin in sorted({(0,0),*origins}):
-            shift = np.tile(origin,2)
-            spool.add((coast-shift).astype('<f4')+shift,[(COAST_TAG,0)],'coastProbe')
-        spool.add(coast,[(COAST_TAG,0)],'coastProbe')
-        del coast
         for path in (ADMIN,PERIMETER):
             meta = docs[path]
             temp = binary(path.split('/')[0]+'/'+meta['segments'],meta['segmentSha256'])
             with temp.open('rb') as f:
                 for c in meta['chunks']:
-                    if c['lod']!=0:
+                    if not include_chunk(path,c):
                         continue
                     f.seek(c['offset'])
                     b = f.read(c['count']*32)
@@ -365,13 +397,15 @@ def extract(data,work):
             if f.read(8)!=b'NMHR\x01\x00\x00\x00':
                 raise ValueError('Unknown atlas format')
             for i,(pos,size,spans) in enumerate(history_periods(meta)):
+                if all(a>=HISTORICAL_END for a,_ in spans):
+                    continue
                 f.seek(pos)
                 spool.add(atlas_edges(f.read(size)),spans,'atlas')
                 if i%2000==0:
                     print('Atlas',i,spool.stats['atlas'],round(perf_counter()-start,1),flush=True)
         temp.unlink()
         spool.flush()
-        (work/'inputs.json').write_text(json.dumps(dict(inputs=sources,counts=spool.stats),
+        (work/'inputs.json').write_text(json.dumps(dict(inputs=sources,historicalBefore='1900-01-01',counts=spool.stats,stagedCount=sum(spool.stats.values())),
                                                    ensure_ascii=False,sort_keys=True),'utf8')
         print('Extracted',dict(spool.stats),round(perf_counter()-start,1),flush=True)
 
@@ -391,9 +425,8 @@ def compact(raw):
     first = np.r_[True,np.any(xy[1:]!=xy[:-1],axis=1)]
     groups = np.cumsum(first,dtype=np.int64)-1
     edges = xy[first]
-    keep = (data['start'][first]!=COAST_TAG) & np.any(edges[:,:2]!=edges[:,2:],axis=1)
-    uses = data['start']!=COAST_TAG
-    skipped = int(np.count_nonzero(uses & ~keep[groups]))
+    keep = np.any(edges[:,:2]!=edges[:,2:],axis=1)
+    skipped = int(np.count_nonzero(~keep[groups]))
     retain = keep[groups]
     if not retain.any():
         return None,skipped
@@ -431,73 +464,12 @@ def batches(raw,limit=400000):
     yield raw
 
 
-def joined_rows(page,restore):
-    """Restore exact coast vertices before final deduplication, including single-sided rings."""
+def expand_periods(page):
     xy,ends,times = page
-    fixed = restore(xy)
-    moved = np.any(fixed.reshape(-1,2)!=xy.reshape(-1,2),axis=1)
     rows = np.empty(len(times),RAW)
-    rows['xy'] = np.repeat(fixed,np.diff(np.r_[0,ends]),axis=0)
+    rows['xy'] = np.repeat(xy,np.diff(np.r_[0,ends]),axis=0)
     rows['start'],rows['end'] = times.T
-    return rows,int(moved.sum())
-
-
-def join_coasts(data,raw,work):
-    """DATA-078. Normalise *before* final spatial routing. Never infer owners from incidence."""
-    from storage.field_store import FieldPath
-    from storage.operator_library import operators
-    from concurrent.futures import ThreadPoolExecutor
-    import shapely as sh
-    meta = json.loads((raw/'inputs.json').read_bytes())
-    root = FieldPath(data)
-    def source(path):
-        blob = (root/path).read_bytes()
-        if hash_bytes(blob)!=meta['inputs'][path]:
-            raise ValueError('Changed boundary input '+path)
-        return blob
-    origins = {(0,0)}
-    for path in meta['inputs']:
-        if path.startswith(('区域场/province-history','政权场/polity-subdivision')):
-            doc = json.loads(source(path))
-            if not paint_only(doc):
-                origins.add(tuple(doc['origin']))
-    coast = coast_edges(source(COAST))
-    # The operator reads vertices only. Use all rings together so encoding
-    # collisions across pages or islands never resolve to an arbitrary point.
-    points = coast[:,:2]
-    extent = (*points.min(axis=0),*points.max(axis=0))
-    restore = operators().vector('coastEncoding',[sh.LineString(points)],origins,extent)
-    work.mkdir(parents=True,exist_ok=False)
-    spool = Spool(work)
-    spool.add(coast,[(COAST_TAG,0)],'coastProbe')
-    spool.flush()
-    moved = skipped = total = 0
-    def process(chunk):
-        page,omit = compact(chunk)
-        if page is None:
-            return None,0,omit
-        rows,count = joined_rows(page,restore)
-        return rows,count,omit
-    def sections():
-        for p in sorted(raw.glob('*.raw')):
-            yield from batches(np.memmap(p,mode='r',dtype=RAW))
-    # Bounded queue: do not hold all historical geometries in RAM.
-    from itertools import islice
-    chunks_iter = sections()
-    with ThreadPoolExecutor(4) as pool:
-        while batch:=list(islice(chunks_iter,8)):
-            total += sum(map(len,batch))
-            for rows,count,omit in pool.map(process,batch):
-                skipped += omit
-                moved += count
-                if rows is not None:
-                    spool.write(rows)
-                    spool.stats['joined'] += len(rows)
-    if total!=sum(meta['counts'].values()):
-        raise ValueError('Incomplete boundary extraction')
-    meta.update(joinedEndpoints=moved,omitted=skipped,stagedCount=sum(spool.stats.values()))
-    (work/'inputs.json').write_text(json.dumps(meta,ensure_ascii=False,sort_keys=True),'utf8')
-    print('Exact coast endpoint restorations',moved,flush=True)
+    return rows
 
 
 def encode(page):
@@ -521,240 +493,12 @@ def decode(buf,n,k):
     return (read(0,n,32,'<f8'),read(n*32,n,4,'<u4').ravel(),read(n*36,k,8,'<i4'))
 
 
-SHORE_BAND = 1500.  # EPSG:3857 metres, not ground distance
-SHORE_ADVANCE = .75
-
-
-def shore_filter(coast):
-    """Conservative shortlist only. Include inland continuations at either end."""
-    from scipy.spatial import cKDTree
-    delta = coast[:,2:]-coast[:,:2]
-    n = np.maximum(1,np.ceil(np.linalg.norm(delta,axis=1)/SHORE_BAND).astype(int))
-    i = np.repeat(np.arange(len(n)),n)
-    fraction = (np.arange(len(i))-np.repeat(np.cumsum(n)-n,n)+.5)/n[i]
-    tree = cKDTree(coast[i,:2]+fraction[:,None]*delta[i])
-    def shortlist(xy):
-        # Every point of a coast segment is within half a step of a sample.
-        dist = tree.query(xy.reshape(-1,2),distance_upper_bound=1.51*SHORE_BAND)[0]
-        return np.flatnonzero(np.isfinite(dist.reshape(-1,2)).any(axis=1))
-    return shortlist
-
-
-def follows_arc(coast,edge,along,s,xy,near):
-    """Both projections and the intervening ordered shore must fit the chord's buffer."""
-    breaks = np.r_[0,1+np.flatnonzero(np.any(coast[1:,:2]!=coast[:-1,2:],axis=1)),len(coast)]
-    ring = np.searchsorted(breaks,edge,side='right')-1
-    arc = np.abs(along[:,1]-along[:,0])
-    a,b = np.sort(edge,axis=1).T
-    start,stop = breaks[ring[:,0]],breaks[ring[:,0]+1]
-    perimeter = s[stop]-s[start]
-    wrap = 2*arc>perimeter
-    arc = np.minimum(arc,perimeter-arc)
-    count = np.where(wrap,stop-start-b+a,b-a)
-    # Never take a shortcut around a large inlet or across unrelated islands.
-    ok = near & (ring[:,0]==ring[:,1]) & (count<=512)
-    ok &= arc<=4*np.linalg.norm(xy[:,2:]-xy[:,:2],axis=1)+1.
-    rows = np.flatnonzero(ok & (count>0))
-    for j in range(0,len(rows),2048):
-        r = rows[j:j+2048]
-        ix = np.repeat(r,count[r])
-        base = np.cumsum(count[r])-count[r]
-        offset = np.arange(len(ix))-np.repeat(base,count[r])+1
-        vertex = start[ix]+(np.where(wrap[ix],b[ix],a[ix])-start[ix]+offset)%(stop[ix]-start[ix])
-        delta = xy[ix,2:]-xy[ix,:2]
-        v = coast[vertex,:2]-xy[ix,:2]
-        ratio = np.clip((v*delta).sum(1)/np.square(delta).sum(1),0.,1.)
-        d2 = np.square(v-ratio[:,None]*delta).sum(1)
-        ok[r] = np.maximum.reduceat(d2,base)<=SHORE_BAND**2
-    return ok
-
-
-def edge_groups(ix,joint):
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-    row,col = np.nonzero(joint[ix])
-    graph = coo_matrix((np.ones(len(row),'u1'),(row,ix[row,col]+len(ix))),
-                       shape=(len(ix)+len(joint),)*2)
-    return connected_components(graph,directed=False)[1][:len(ix)]
-
-
-def coastal_chains(ix,pts,feet,dist,ok,contact):
-    """Classify simultaneous chains. Use rounded contacts for direction only."""
-    degree = np.bincount(ix.ravel())
-    joint = ~contact & (degree>1)
-    ok = ok & ~((degree[ix]>2)&~contact[ix]).any(axis=1)
-    group = edge_groups(ix,joint)
-    terminal = ~joint[ix]
-    end = ix[terminal]
-    group_end = np.repeat(group,terminal.sum(axis=1))
-    counts = np.bincount(group_end,minlength=group.max()+1)
-    valid = (counts==2) & ~np.bincount(group,weights=~ok).astype(bool)
-    # A transverse crossing has little net advance along the coast, unlike
-    # a parallel line that crosses the shore at every other vertex.
-    ends = end[np.argsort(group_end,kind='stable')]
-    offset = (np.cumsum(counts)-counts)[valid]
-    left,right = ends[offset],ends[offset+1]
-    u = pts[right]-pts[left]
-    v = feet[right]-feet[left]
-    length = np.bincount(group,weights=np.linalg.norm(pts[ix[:,1]]-pts[ix[:,0]],axis=1))
-    d2 = np.square(u).sum(1)
-    valid[valid] = ((u*v).sum(1)>=SHORE_ADVANCE*d2) & (d2>=(.5*length[valid])**2)
-    # A rounding tolerance cannot close a face. Keep the entire component
-    # if removing a trace could strand an incident line away from the shore.
-    component = edge_groups(ix,(dist>1e-8)&(dist<=SHORE_BAND)&(degree>1))
-    return ~np.bincount(component,weights=~valid[group]).astype(bool)[component]
-
-
-def shore_duplicates(xy,coast,sizes,times):
-    """Return a removal mask and replacement schedules for partially removed edges."""
-    import shapely as sh
-    drop = np.zeros(len(xy),bool)
-    if not len(xy) or not len(coast):
-        return drop,{}
-    pts,ix = np.unique(xy.reshape(-1,2),axis=0,return_inverse=True)
-    ix = ix.reshape(-1,2)
-    lines = sh.linestrings(coast.reshape(-1,2,2))
-    index = sh.STRtree(lines)
-    p = sh.points(pts)
-    edge = index.nearest(p)
-    feet = sh.get_coordinates(sh.shortest_line(p,lines[edge]))[1::2]
-    dist = np.linalg.norm(pts-feet,axis=1)
-    lengths = np.r_[0.,np.cumsum(sh.length(lines))]
-    along = lengths[edge]+sh.line_locate_point(lines[edge],p)
-    ok = follows_arc(coast,edge[ix],along[ix],lengths,xy,(dist[ix]<=SHORE_BAND).all(axis=1))
-
-    # Split only at dates in the same local component. Interior vertices
-    # beyond the band can veto deletion but need not join unrelated coasts.
-    component = edge_groups(ix,(dist>1e-8)&(dist<=SHORE_BAND)&(np.bincount(ix.ravel())>1))
-    span = np.repeat(np.arange(len(ix)),sizes)
-    keys = (component[span].astype('i8')<<32)[:,None]+times
-    dates,limits = np.unique(keys,return_inverse=True)
-    begin,end = limits.reshape(-1,2).T
-    n = end-begin
-    # Leave exceptionally complex components intact rather than truncating their time axis.
-    limit = np.bincount(component[span],weights=n)
-    n[limit[component[span]]>100000] = 0
-    occurrence = np.repeat(np.arange(len(span)),n)
-    if not len(occurrence):
-        return drop,{}
-    at = begin[occurrence]+np.arange(len(occurrence))-np.repeat(np.cumsum(n)-n,n)
-    row = span[occurrence]
-    # An endpoint in two different windows must not connect them.
-    node,links = np.unique(at[:,None]*len(pts)+ix[row],return_inverse=True)
-    pos = node%len(pts)
-    links = links.reshape(-1,2)
-    distance = dist[pos]
-    # Check both straight runs between rounded contacts and chains including
-    # tiny bends at those contacts. Both must pass the exact connectivity veto.
-    def classify(contact):
-        return coastal_chains(links,pts[pos],feet[pos],distance,ok[row],contact)
-    remove = classify(distance<=1.)
-    remove |= classify((distance<=1e-8)|((distance<=1.)&(np.bincount(links.ravel())!=2)))
-    total = np.bincount(row,minlength=len(ix))
-    deleted = np.bincount(row[remove],minlength=len(ix))
-    drop = (deleted>0)&(deleted==total)
-    partial = (deleted>0)&~drop
-    changes = defaultdict(list)
-    remaining = partial[row]&~remove
-    days = dates.astype('i4')
-    for i,k in zip(row[remaining],at[remaining]):
-        changes[i].append((int(days[k]),int(days[k+1])))
-    return drop,{i:merged(spans) for i,spans in changes.items()}
-
-
 def packed_page(xy,ends,times):
     blob = encode((xy,ends,times))
     points = xy.reshape(-1,2)
     return blob,dict(count=len(xy),periods=len(times),size=len(blob),
                      bounds=[*points.min(axis=0),*points.max(axis=0)],
                      start=int(times[:,0].min()),end=int(times[:,1].max()),sha256=hash_bytes(blob))
-
-
-def clean_coastal(source,folder,coast_blob,workers=6):
-    """DATA-078. Filter the global line network once, then repack changed pages only."""
-    from concurrent.futures import ThreadPoolExecutor
-    from hashlib import sha256
-    from itertools import islice
-    from storage.field_store import filehash
-    meta = json.loads((source/'field.json').read_bytes())
-    if hash_bytes(coast_blob)!=meta['inputs'][COAST] or 'coastalCleanup' in meta:
-        raise ValueError('Expected original boundary pages and their matching coastline')
-    coast = coast_edges(coast_blob)
-    coast = coast[np.any(coast[:,:2]!=coast[:,2:],axis=1)]
-    shortlist = shore_filter(coast)
-
-    def collect(pair):
-        item,blob = pair
-        xy,ends,times = verify_page(blob,item)
-        ids = shortlist(xy)
-        sizes = np.diff(np.r_[0,ends])
-        mask = np.zeros(len(xy),bool)
-        mask[ids] = True
-        return ids,xy[ids],sizes[ids],times[np.repeat(mask,sizes)]
-
-    def filter_page(pair):
-        (item,blob),(remove,edits) = pair
-        if not len(remove) and not edits:
-            return blob,item
-        xy,ends,times = verify_page(blob,item)
-        keep = np.ones(len(xy),bool)
-        keep[remove] = False
-        if not keep.any():
-            return None,None
-        sizes = np.diff(np.r_[0,ends])
-        chunks = []
-        start = 0
-        for i,spans in sorted(edits.items()):
-            chunks.extend([times[start:ends[i]-sizes[i]],np.asarray(spans,dtype='<i4')])
-            start = ends[i]
-            sizes[i] = len(spans)
-        times = np.concatenate([*chunks,times[start:]])
-        return packed_page(xy[keep],np.cumsum(sizes[keep],dtype='<u4'),times[np.repeat(keep,sizes)])
-
-    def pages():
-        h = sha256()
-        with (source/'edges.bin').open('rb') as fp:
-            for item in meta['pages']:
-                if fp.tell()!=item['offset']:
-                    raise ValueError('Non-contiguous pages')
-                blob = fp.read(item['size'])
-                h.update(blob)
-                yield item,blob
-            if fp.read(1) or h.hexdigest()!=meta['sha256']:
-                raise ValueError('Boundary file checksum')
-
-    def stream(pool,fn,items):
-        while batch:=list(islice(items,workers*3)):
-            yield from pool.map(fn,batch)
-
-    with ThreadPoolExecutor(workers) as pool:
-        ids,rows,sizes,periods = zip(*stream(pool,collect,pages()))
-        print('Coastal candidates',sum(map(len,ids)),flush=True)
-        drop,edits = shore_duplicates(np.concatenate(rows),coast,np.concatenate(sizes),np.concatenate(periods))
-        limits = np.cumsum(list(map(len,ids)))
-        removed = [(i[mask],{}) for i,mask in zip(ids,np.split(drop,limits[:-1]))]
-        for i,spans in edits.items():
-            page = np.searchsorted(limits,i,side='right')
-            local = i-(limits[page-1] if page else 0)
-            removed[page][1][ids[page][local]] = spans
-        print('Coastal duplicates',int(drop.sum()),'rescheduled',len(edits),flush=True)
-        folder.mkdir(parents=True,exist_ok=False)
-        index = []
-        with (folder/'edges.bin').open('xb') as out:
-            for blob,item in stream(pool,filter_page,zip(pages(),removed,strict=True)):
-                if blob is not None:
-                    index.append(dict(item,offset=out.tell()))
-                    out.write(blob)
-    count = sum(p['count'] for p in index)
-    k = sum(p['periods'] for p in index)
-    if meta['count']-count!=drop.sum():
-        raise ValueError('Invalid coastal reduction')
-    summary = dict(band=SHORE_BAND,minAdvance=SHORE_ADVANCE,removed=meta['count']-count,
-                   rescheduled=len(edits),netPeriodsRemoved=meta['periods']-k)
-    meta.update(coastalCleanup=summary,count=count,periods=k,pages=index,
-                sha256=filehash(folder/'edges.bin'),omitted=meta['omitted']+summary['netPeriodsRemoved'])
-    (folder/'field.json').write_bytes(json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode())
-    print('Coastal cleanup',summary,flush=True)
 
 
 def tile_job(path,folder):
@@ -810,7 +554,7 @@ def compile_pages(work,folder,workers=4):
                 if i%100==0:
                     print('Partitions',i,len(files),out.tell(),round(perf_counter()-start,1),flush=True)
     meta.update(version=1,crs='EPSG:3857',encoding='f64-u32-i32le-shuffle-zlib',
-                epoch='1970-01-01',unit='day',interval='[start,end)',coast=COAST,
+                epoch='1970-01-01',unit='day',interval='[start,end)',
                 count=sum(p['count'] for p in index),periods=sum(p['periods'] for p in index),
                 omitted=skipped,sha256=filehash(folder/'edges.bin'),pages=index)
     (folder/'field.json').write_bytes(json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode())
@@ -844,6 +588,17 @@ def verify_page(blob,item):
     return xy,ends,times
 
 
+def read_exterior(folder,meta):
+    face = meta['exterior']
+    if (face.get('file')!='exterior.bin' or face['offset']!=0 or
+            face['encoding']!='directed-rings-u32-f64le'):
+        raise ValueError('Invalid boundary exterior range')
+    data = (folder/'exterior.bin').read_bytes()
+    if len(data)!=face['size'] or hash_bytes(data)!=face['sha256']:
+        raise ValueError('Corrupt boundary exterior')
+    return data
+
+
 def verify(folder):
     from hashlib import sha256
     meta = json.loads((folder/'field.json').read_bytes())
@@ -858,6 +613,23 @@ def verify(folder):
             xy,_,times = verify_page(blob,item)
             n += len(xy)
             k += len(times)
+        face = meta['exterior']
+        if face.get('tolerance')!=0 or face.get('minSpan')!=0:
+            raise ValueError('The boundary exterior requires every Planet vertex')
+        raw = read_exterior(folder,meta)
+        if struct.unpack_from('<I',raw)[0]!=face['components']:
+            raise ValueError('Corrupt boundary exterior')
+        pos = 4
+        segments = 0
+        for _ in range(face['components']):
+            length, = struct.unpack_from('<I',raw,pos)
+            pos += 4
+            if length<4 or raw[pos:pos+16]!=raw[pos+16*(length-1):pos+16*length]:
+                raise ValueError('Unclosed boundary exterior')
+            pos += length*16
+            segments += length-1
+        if pos!=len(raw) or segments!=face['segments']:
+            raise ValueError('Invalid boundary exterior count')
         if (stream.read(1) or not n or meta['count']!=n or meta['periods']!=k or
                 meta['sha256']!=h.hexdigest()):
             raise ValueError('Boundary file checksum or counts')
@@ -1139,7 +911,7 @@ def clean_colonial(work,folder):
             shutil.copyfile(path,folder/path.name)
             continue
         batch = np.memmap(path,dtype=RAW,mode='r')
-        pick = (batch['start']!=COAST_TAG)&(batch['start']<hi)&(batch['end']>lo)
+        pick = (batch['start']<hi)&(batch['end']>lo)
         if not pick.all():
             with (folder/path.name).open('xb') as stream:
                 batch[~pick].tofile(stream)
@@ -1160,12 +932,12 @@ def clean_colonial(work,folder):
         raw[side] = (np.maximum if side=='start' else np.minimum)(raw[side],limit)
     land,digest = continental_land()
     coast = (FieldPath(DATA)/COAST).read_bytes()
-    if digest!=meta['inputs'][COAST] or hash_bytes(coast)!=digest:
+    if hash_bytes(coast)!=digest:
         raise ValueError('Changed colonial coastline')
     # Collapse consecutive appearances before partitioning the spatial pages.
     periods = defaultdict(list)
     steps = 0
-    for a,c,xy in colonial_partitions(raw,coast_edges(coast),bounds,land):
+    for a,c,xy in colonial_partitions(raw,coast_window(coast,bounds,50000),bounds,land):
         steps += 1
         for key in canonical(xy).view('V32').ravel().tolist():
             spans = periods[key]
@@ -1208,6 +980,16 @@ def closure_report(edges,coast,bounds):
     frame = sh.box(*bounds)
     parts = lines(edges)
     shore = lines(coast)
+    # Reconstruct shore junctions at double precision. A freshly cut tip
+    # can lie a few ulps either side of its mathematical coast intersection.
+    if len(shore) and len(parts):
+        tips = sh.points(sh.get_coordinates(parts))
+        indices,refs = sh.STRtree(shore).query(tips,predicate='dwithin',distance=1e-8)
+        if len(refs):
+            order = np.argsort(refs)
+            keys,groups = np.unique(refs[order],return_inverse=True)
+            nodes = sh.multipoints(tips[indices[order]],indices=groups)
+            shore[keys] = sh.snap(shore[keys],nodes,1e-8)
     index = sh.STRtree(parts)
     i,j = index.query(parts,predicate='crosses')
     use = i<j
@@ -1262,22 +1044,31 @@ def main():
         with TemporaryDirectory(dir=out) as tmp:
             stage = Path(tmp)/'raw'
             extract(Path(DATA),stage)
-            joined = Path(tmp)/'joined'
-            join_coasts(Path(DATA),stage,joined)
             cleaned = Path(tmp)/'cleaned'
-            clean_colonial(joined,cleaned)
+            clean_colonial(stage,cleaned)
             base = Path(tmp)/'unfiltered'
             compile_pages(cleaned,base)
-            clean_coastal(base,out/'边界场',(FieldPath(DATA)/COAST).read_bytes())
+            # Coast contacts may be offset between source resolutions. A graph
+            # bridge is not enough evidence to discard a provincial border.
+            from storage.modern_boundary import integrate
+            from regions.fetch_osm_planet import NAME
+            # The complete OSM network cuts seaward runs and nodes contacts
+            # directly. Do not prefilter them using the old display shoreline.
+            planet = Path(DATA).parent/'b-Backup'/'90g数据暂存'/NAME
+            from storage.historical_shore import clean
+            integrated = Path(tmp)/'integrated'
+            integrate(base,integrated,planet,Path(tmp)/'planet')
+            clean(integrated,out/'边界场',Path(tmp)/'historical-shore')
         verify(out/'边界场')
     elif args.mode=='install':
         folder = args.input.resolve()/'边界场'
         verify(folder)
         sync(DATA,boundaries=folder)
     elif args.mode=='audit':
-        coast = coast_edges((FieldPath(DATA)/COAST).read_bytes())
+        meta = json.loads((active/'field.json').read_bytes())
+        shore = coast_window(read_exterior(active,meta),args.bounds)
         for date in args.date:
-            print(json.dumps(dict(date=date,**audit(active,coast,date,args.bounds))),flush=True)
+            print(json.dumps(dict(date=date,**audit(active,shore,date,args.bounds))),flush=True)
     elif args.mode=='check':
         verify(active)
     else:

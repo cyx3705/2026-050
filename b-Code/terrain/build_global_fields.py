@@ -11,7 +11,6 @@ from storage.field_store import GRID
 import numpy as np
 from PIL import Image, ImageDraw
 from storage.raster_tiles import pack_writer
-from water.water_sources import LAND
 from storage.height_field_install import install
 
 DATA = BuildPath(PROJECT_ROOT) / 'b-Data'
@@ -97,7 +96,7 @@ def river_bands(rivers):
 
 
 def build(staging):
-    from terrain.global_rasters import build_global_coast_sdf, build_global_landscape
+    from terrain.global_rasters import build_global_landscape
 
     source_manifest = TERRARIUM / 'terrarium-z7.json'
     native = json.loads(source_manifest.read_text(encoding='utf8'))
@@ -109,7 +108,6 @@ def build(staging):
     write_field(staging,'height',height_rows(native),['height'],['m'],[height_source],
                 '1222.99245256 projected m at z7, observation resolution varies',
                 [-180,-Z7_LAT,180,Z7_LAT], 'Native z7 decode; latitude reprojection only')
-    land, sdf = build_global_coast_sdf()
     river_path = DATA / 'BoundaryLibrary' / 'original' / 'rivers.zip'
     rivers = Image.new('L',(W,H))
     draw = ImageDraw.Draw(rivers)
@@ -122,17 +120,16 @@ def build(staging):
             for a,b in zip(points[:-1],points[1:]):
                 if abs(a[0]-b[0]) <= 180:
                     draw.line([((p[0]+180)*W/360-.5,(90-p[1])*H/180-.5) for p in (a,b)],fill=weight)
-    coast_sources = [dict(file=p.relative_to(DATA).as_posix(), sha256=digest(p),
-                         attribution='Natural Earth, public domain') for p in
-                     (LAND,river_path)]
-    write_field(staging,'coast',bands(sdf),['coast-sdf'],['km'],coast_sources[:1],
-                'Natural Earth 1:10m',all_earth,'Independent signed land distance (clamped at 64 grid steps)')
-    write_field(staging,'river',river_bands(rivers),['river-coverage'],['1'],coast_sources[1:],
+    river_sources = [dict(file=river_path.relative_to(DATA).as_posix(), sha256=digest(river_path),
+                          attribution='Natural Earth, public domain')]
+    write_field(staging,'river',river_bands(rivers),['river-coverage'],['1'],river_sources,
                 'Natural Earth 1:10m',all_earth,'rank-weighted river raster')
-    del sdf, rivers, draw
-    landscape,sources = build_global_landscape(land)
+    del rivers, draw
+    landscape,sources = build_global_landscape()
     for source in sources:
         source['attribution'] = 'Impact Observatory, Microsoft, Esri; CC BY 4.0'
+    sources.append(dict(file='边界场/exterior.bin',sha256=json.loads((DATA/'边界场/field.json').read_bytes())['exterior']['sha256'],
+                        attribution='© OpenStreetMap contributors (ODbL 1.0)'))
     european_landscape = EUROPE_INPUTS / 'europe-landscape.grid'
     sources.append(dict(file=european_landscape.relative_to(DATA).as_posix(),
                         sha256=digest(european_landscape),

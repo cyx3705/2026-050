@@ -15,7 +15,8 @@ from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
 
 ROOT = Path(DATA)
-GLOBAL = ('高度场', '景观场', '海岸场', '经济场', '内水场')
+EXTERIOR='边界场/exterior.bin'
+GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
 LAYERS = {'population': '人口场', 'building': '建筑场'}
 
 
@@ -29,7 +30,8 @@ def sources(db, product):
         from storage.ethnicity_display import sources as ethnicity_sources
         return ethnicity_sources(db)
     if product == 'global':
-        names = [layer+'/'+name for layer in GLOBAL for name in ('field.json', 'tiles.bin')]
+        names = [key for layer in GLOBAL for key in
+                 ([EXTERIOR] if layer=='边界场' else [layer+'/field.json',layer+'/tiles.bin'])]
     else:
         layer = LAYERS[product.split('-')[0]]
         names = [layer+'/detail/index.json'] if product.endswith('-fine') else [layer+'/tiles.bin']
@@ -86,6 +88,55 @@ def compile_fine(db, product, inputs, dest):
         (dest/(name+'.json')).write_text(json.dumps(obj, separators=(',', ':')), 'utf8')
 
 
+
+def exterior_land(raw):
+    """Evaluate land parity on the GPU using the directed boundary cycles."""
+    import cupy as cp
+    import struct
+    code = Path(__file__).with_name('display.cu').read_text('utf8')
+    kernels = cp.RawModule(code=code, options=('--fmad=false',))
+    cross = kernels.get_function('crossings')
+    bits = cp.zeros((16384,1024),cp.uint32)
+    pos = 4
+    blocks = []
+    count = 0
+    def flush():
+        if blocks:
+            edges=cp.asarray(np.concatenate(blocks))
+            cross(((len(edges)+255)//256,),(256,),(edges,np.int32(len(edges)),bits))
+            blocks.clear()
+    for _ in range(struct.unpack_from('<I',raw)[0]):
+        n, = struct.unpack_from('<I',raw,pos)
+        xy=np.frombuffer(raw,'<f8',n*2,pos+4).reshape(-1,2)
+        if n<4 or not np.array_equal(xy[0],xy[-1]):
+            raise ValueError('Open boundary cycle')
+        pos+=4+16*n
+        blocks.append(np.lib.stride_tricks.sliding_window_view(xy.reshape(-1),4)[::2])
+        count+=n-1
+        if count>=1000000 or len(blocks)>=40000:
+            flush()
+            count=0
+    flush()
+    if pos!=len(raw):
+        raise ValueError('Invalid exterior size')
+    land=cp.empty((16384,32768),cp.uint8)
+    kernels.get_function('scanLand')((16384,),(1024,),(bits,land))
+    return land
+
+
+def exterior_bands(raw):
+    import cupy as cp
+    land=exterior_land(raw)
+    code = Path(__file__).with_name('display.cu').read_text('utf8')
+    kernels = cp.RawModule(code=code, options=('--fmad=false',))
+    vertical=cp.empty_like(land)
+    kernels.get_function('verticalDistance')((128,),(256,),(land,vertical))
+    band=cp.empty(128*256*256,cp.float32)
+    distance=kernels.get_function('distanceBand')
+    for row in range(64):
+        distance((128,256),(256,),(land,vertical,np.int32(row),band))
+        yield band
+
 def compile_grid(db, product, inputs, dest):
     import cupy as cp
     code = Path(__file__).with_name('display.cu').read_text('utf8')
@@ -93,11 +144,13 @@ def compile_grid(db, product, inputs, dest):
     density = operators().kernel('encodeOverview')
     overview = {}
     for name, obj in inputs.items():
-        if not name.endswith('/tiles.bin'):
+        if name!=EXTERIOR and not name.endswith('/tiles.bin'):
             continue
         layer = name.split('/')[0]
         stride = 2 if layer == '人口场' else 1
         stream = iter(chunks(db, ROOT, obj, layer=layer))
+        if name==EXTERIOR:
+            stream=exterior_bands(b''.join(stream))
         if product == 'global':
             channels = [GLOBAL.index(layer)]
             # Emit whole tile rows, including at lower resolutions. Only the
@@ -107,10 +160,13 @@ def compile_grid(db, product, inputs, dest):
         else:
             image = cp.empty((4096, 8192), cp.uint8)
         for row in range(64):
-            data = b''.join(next(stream) for _ in range(128*stride))
-            if len(data) != 128*stride*256*256*4:
-                raise ValueError('Invalid source row '+name)
-            raw = cp.asarray(np.frombuffer(data, '<f4'))
+            if name==EXTERIOR:
+                raw=next(stream)
+            else:
+                data = b''.join(next(stream) for _ in range(128*stride))
+                if len(data) != 128*stride*256*256*4:
+                    raise ValueError('Invalid source row '+name)
+                raw = cp.asarray(np.frombuffer(data, '<f4'))
             if product != 'global':
                 density((16, 128), (256,), (raw, np.int32(row*128), np.int32(product=='building'), image))
                 continue

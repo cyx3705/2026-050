@@ -77,7 +77,8 @@ def fixture(base):
         grid=digest.hexdigest()
         db.execute('INSERT INTO objects VALUES(?,?)',(grid,8192*CHUNK))
         db.executemany('INSERT INTO pieces VALUES(?,?,?)',((grid,i*CHUNK,key) for i in range(8192)))
-        for name in ('海岸场','内水场','高度场','经济场','景观场'):
+        register('边界场/exterior.bin',ingest(db,base,zero,'边界场/exterior.bin'))
+        for name in ('内水场','高度场','经济场','景观场'):
             register(name+'/field.json',ingest(db,base,meta,name+'/field.json'))
             ingest(db,base,zero,name+'/zero')
             register(name+'/tiles.bin',grid)

@@ -126,7 +126,7 @@ def export_hydro_polygons(areas_pbf: Path, geojson_path: Path, force: bool = Fal
 
 
 def load_coast_segments(coast_path: Path):
-    """Load water-coast.bin rings and return segment array (N, 4) in EPSG:3857."""
+    """Load exterior.bin rings and return segment array (N, 4) in EPSG:3857."""
     raw = coast_path.read_bytes()
     n_rings = struct.unpack_from("<I", raw, 0)[0]
     off = 4
@@ -164,7 +164,7 @@ def gpu_coast_overlap_mask(
     coast_segs: np.ndarray,
     thresh_m: float = 150.0,
 ) -> list[bool]:
-    """Check which candidate water polygons overlap >=85% with water-coast.bin using CuPy GPU or CPU fallback."""
+    """Check which candidate water polygons overlap >=85% with exterior.bin using CuPy GPU or CPU fallback."""
     if not sample_pts_list or len(coast_segs) == 0:
         return [False] * len(sample_pts_list)
     _init_cupy()
@@ -454,7 +454,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--planet", type=Path, default=PLANET_PBF)
     parser.add_argument("--hydro-pbf", type=Path, default=HYDRO_PBF)
-    parser.add_argument("--coast-bin", type=Path, default=COAST_BIN)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     parser.add_argument("--step", type=int, default=5, help="Tile grid size in degrees (5 or 10)")
     parser.add_argument("--min-lake-span-m", type=float, default=300.0, help="Min water polygon span in metres")
@@ -508,7 +507,7 @@ def main():
 
     # Stage 2c: GPU-accelerated coastline deduplication (only check polygons >= 1500m span)
     t0 = time.perf_counter()
-    coast_segs = load_coast_segments(args.coast_bin)
+    coast_segs = load_coast_segments(COAST_BIN)
     cand_indices = []
     sample_pts_list = []
     for idx, ((w, s, e, n), wkb) in enumerate(zip(polys_bounds, polys_wkb)):
@@ -655,7 +654,7 @@ def main():
             "skippedCoastOverlap": skipped_coast,
             "riverWays": river_counts,
         },
-        "coastSha256": sha256_file(args.coast_bin),
+        "coastSha256": sha256_file(COAST_BIN),
         "sha256": sha256_file(lines_bin),
         "lakeSha256": sha256_file(lakes_bin),
         "source": "OpenStreetMap Planet 2026-11-16",

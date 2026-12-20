@@ -1,7 +1,7 @@
 """Apply China official standard boundary claims cleanly with zero topological breaks, slivers, or double lines.
 
 Architecture:
-1. Coastlines: keep global >=750m coastlines + >=120m islets inside Diaoyu & South China Sea boxes.
+1. Keep the boundary exterior unchanged.
 2. Perimeters (tier 0): locate the 6 exact Himalayan degree-3 tri-junctions in pristine OSM stage,
    replace the Ladakh/Aksai-Chin/Demchok (TJ1->TJ2) and Sikkim/Bhutan/Zangnan (TJ3->TJ6) chains
    with single unbroken DataV official arcs, trim OSM Bhutan-south and India-Myanmar chains cleanly
@@ -19,7 +19,6 @@ import math
 import os
 from pathlib import Path
 import shutil
-import struct
 import tempfile
 import time
 
@@ -28,7 +27,7 @@ import shapely
 from shapely import STRtree, difference, intersection, make_valid, node, polygonize, union_all
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 
-from storage.field_sources import CHINA_BOUNDARIES, COAST_RINGS
+from storage.field_sources import CHINA_BOUNDARIES
 from regions.region_index_io import (
     MAX_LAT,
     OUT,
@@ -81,61 +80,6 @@ def pca_dash_segment(poly: Polygon) -> tuple[tuple[float, float], tuple[float, f
     p0 = pts[proj <= proj.min() + 1800.0].mean(axis=0)
     p1 = pts[proj >= proj.max() - 1800.0].mean(axis=0)
     return (float(p0[0]), float(p0[1])), (float(p1[0]), float(p1[1]))
-
-
-def enhance_coastlines_with_scs_diaoyu(stage_coast: Path, raw_cache: Path, out_coast: Path):
-    """Stream raw stitched coastline cache to keep >=120m Diaoyu & South China Sea islets in water-coast.bin."""
-    raw_bin = stage_coast.read_bytes()
-    n_existing = struct.unpack_from("<I", raw_bin, 0)[0]
-    off = 4
-    rings = []
-    for _ in range(n_existing):
-        c = struct.unpack_from("<I", raw_bin, off)[0]
-        off += 4
-        arr = np.frombuffer(raw_bin, dtype="<f8", count=c * 2, offset=off).reshape(-1, 2).copy()
-        off += c * 16
-        rings.append(arr)
-    del raw_bin
-
-    extra_polys = []
-    with raw_cache.open("rb") as f:
-        n_all = struct.unpack_from("<I", f.read(4), 0)[0]
-        for _ in range(n_all):
-            c = struct.unpack_from("<I", f.read(4), 0)[0]
-            arr = np.frombuffer(f.read(c * 16), dtype="<f8").reshape(-1, 2)
-            x0, y0 = float(arr[:, 0].min()), float(arr[:, 1].min())
-            x1, y1 = float(arr[:, 0].max()), float(arr[:, 1].max())
-            in_diaoyu = 123.2 <= x0 and x1 <= 124.8 and 25.5 <= y0 and y1 <= 26.1
-            in_scs = 108.0 <= x0 and x1 <= 121.0 and 3.0 <= y0 and y1 <= 21.5
-            if not (in_diaoyu or in_scs):
-                continue
-            cos_l = max(0.1, math.cos(math.radians((y0 + y1) * 0.5)))
-            span = max((x1 - x0) * 111320.0 * cos_l, (y1 - y0) * 111320.0)
-            if 120.0 <= span < 750.0:
-                mx, my = project_3857(arr[:, 0], np.clip(arr[:, 1], -MAX_LAT, MAX_LAT))
-                extra_polys.append(Polygon(np.column_stack((mx, my))))
-
-    added = 0
-    if extra_polys:
-        simp = shapely.simplify(np.array(extra_polys, dtype=object), tolerance=35.0, preserve_topology=False)
-        for g in simp:
-            if g is None or g.is_empty:
-                continue
-            parts = list(g.geoms) if g.geom_type == "MultiPolygon" else [g]
-            for poly in parts:
-                pts = np.asarray(poly.exterior.coords, dtype="<f8")
-                if len(pts) >= 4:
-                    rings.append(pts)
-                    added += 1
-
-    tmp = out_coast.with_suffix(".tmp")
-    with tmp.open("wb") as dst:
-        dst.write(struct.pack("<I", len(rings)))
-        for pts in rings:
-            dst.write(struct.pack("<I", len(pts)))
-            dst.write(pts.astype("<f8").tobytes())
-    tmp.replace(out_coast)
-    print(f"Coastlines: kept {n_existing} + added {added} Diaoyu/SCS small islands -> {out_coast.name} ({len(rings)} rings)", flush=True)
 
 
 def to_lines(geom):
@@ -824,13 +768,9 @@ def main():
                     jd_dashes.append(seg)
     print(f"Extracted {len(jd_dashes)} official Nine/Ten-Dash segments", flush=True)
 
-    # 1. Coastlines
+    # Stage administrative linework only.
     out_dir = args.work_dir / "china-official-built"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_coast = args.work_dir / "water-coast.official.bin"
-    enhance_coastlines_with_scs_diaoyu(args.work_dir / "water-coast.bin", STAGE / "coast-stitched-raw.bin", out_coast)
-    shutil.copy2(out_coast, out_dir / "water-coast.bin")
-
     # 2. Rebuild region-perimeters (tier 0) via exact tri-junction chain replacement
     rp = read_json(args.work_dir / "region-perimeters.json")
     rp_bin = args.work_dir / rp["segments"]
@@ -915,14 +855,6 @@ def main():
 
     if args.apply_live:
         update_countries_and_borders(official_china_land, topo["chn_clip_poly"], topo, jd_dashes)
-        # The inland catalog records the coast used during OSM deduplication.
-        # Replacing the external rings must not rewrite that source fingerprint.
-        coast = Path(COAST_RINGS)
-        coast.parent.mkdir(parents=True, exist_ok=True)
-        coast_tmp = coast.with_suffix(".tmp")
-        shutil.copy2(out_dir / "water-coast.bin", coast_tmp)
-        coast_tmp.replace(coast)
-
         for fname in (p_name, r_name):
             dst = OUT / fname
             if not dst.is_file():

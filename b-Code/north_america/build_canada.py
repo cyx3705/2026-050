@@ -58,14 +58,17 @@ def fetch(year):
 def download():
     CACHE.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(fetch, [0, *LAYERS]))
+        list(pool.map(fetch, [0, *ADMIN_YEARS, 1905]))
 
 
 # Unresolved dates are year snapshots. These keys never assert a January law.
 DAYS = {1867:'07-01',1870:'07-15',1871:'07-20',1873:'07-01',1880:'09-01',
         1898:'06-13',1905:'09-01',1912:'05-15',1949:'03-31',1999:'04-01',
         2001:'12-06',2003:'04-01'}
-UNTIL = '9999-12-31'
+# DATA-082. The 1905 survey is used only to document the separate treaty
+# timeline. Modern administrative lines come from the OSM boundary field.
+UNTIL = '1900-01-01'
+ADMIN_YEARS = tuple(year for year in LAYERS if year < 1900)
 PROVINCES = {
     'Ontario':('ON','安大略省',1867), 'Quebec':('QC','魁北克省',1867),
     'New Brunswick':('NB','新不伦瑞克省',1867), 'Nova Scotia':('NS','新斯科舍省',1867),
@@ -177,7 +180,7 @@ def build():
         buf.extend(xy.astype('<f4').tobytes())
 
     for num,name,zh,start,source,g in treaty_parts():
-        if num:
+        if num and start < UNTIL:
             paint(g,'numbered','T'+str(num),start)
         if start>='1901-01-01':
             features.append(dict(id='can-'+('t'+str(num) if num else 'williams')+'-'+start,
@@ -185,7 +188,7 @@ def build():
                                  evidence='联邦示意范围，按首签日期分期，不推定全部社群在同一天加入。',
                                  geometry=mapping(g.simplify(.0005))))
     periods,prior,shared = [],{},{}
-    for year in LAYERS:
+    for year in ADMIN_YEARS:
         areas = snapshot(year)
         start = day(year)
         periods.append(dict(start=start,precision='day' if year in DAYS else 'year',layer=LAYERS[year]))
@@ -238,8 +241,10 @@ def build():
 def validate(pack):
     from base64 import b64decode
     atlas,field,extra = pack.values()
-    assert len(atlas['periods']) == 23 and len(extra['features'])==6
-    assert {r['code'] for r in field['spans'] if r['ink']=='numbered'}=={f'T{i}' for i in range(1,12)}
+    assert atlas['until']==field['until']==UNTIL
+    assert all(r['start']<r['until']<=UNTIL for r in atlas['records']+field['spans'])
+    assert len(atlas['periods']) == len(ADMIN_YEARS) and len(extra['features'])==6
+    assert {r['code'] for r in field['spans'] if r['ink']=='numbered'}=={f'T{i}' for i in range(1,9)}
     data = b64decode(field['vertices'])
     assert sha256(data).hexdigest()==field['sha256']
     triangles = np.frombuffer(data,dtype='<f4').reshape(-1,3,2)
@@ -247,7 +252,7 @@ def validate(pack):
         assert span['first']%3==span['count']%3==0 and span['count']>0
         assert span['start']<span['until'] and (span['first']+span['count'])*8<=len(data)
         date.fromisoformat(span['start'])
-    for year in LAYERS:
+    for year in ADMIN_YEARS:
         rows = [r for r in atlas['records'] if r['start']<=day(year)<r['until']]
         assert len(rows)==len(set(r['code'] for r in rows))==len(snapshot(year))
         assert all(len(b64decode(r['edges']))%16==0 and r['label'][5] for r in rows)
@@ -270,11 +275,9 @@ def validate(pack):
                 ink = span['ink']
         return ink
     for when,ink in [('1877-09-21','territory'),('1877-09-22','numbered'),
-                     ('1905-08-31','numbered'),('1905-09-01','province')]:
+                     ('1899-12-31','numbered')]:
         assert sample(-114,51,when)==ink, (when,sample(-114,51,when))
     assert sample(-97.15,49.9,'1870-07-15')=='province'
-    assert sample(-114,62.5,'1921-06-26')=='territory'
-    assert sample(-114,62.5,'1921-06-27')=='numbered'
     print(len(atlas['records']),'dated units,',len(field['spans']),'color ranges,',len(triangles),'triangles',flush=True)
 
 

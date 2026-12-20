@@ -208,23 +208,25 @@ class Storage(unittest.TestCase):
         from storage.field_sources import FieldPath
         from storage.field_store import inventory
         with TemporaryDirectory() as tmp:
-            misplaced = Path(tmp)/'内水场/water-coast.bin'
+            misplaced = Path(tmp)/'内水场/exterior.bin'
             misplaced.parent.mkdir()
             misplaced.write_bytes(b'wrong generator')
-            with self.assertRaisesRegex(ValueError, '海岸场/water-coast.bin'):
+            with self.assertRaisesRegex(ValueError, '边界场/exterior.bin'):
                 inventory(tmp)
         root = FieldPath(DATA)
         with closing(reader(root)) as db:
             current = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
-            self.assertFalse(any(p.startswith('水系场/') for p in current))
-            for layer,channel in [('海岸场','coast-sdf'), ('内水场','river-coverage')]:
+            self.assertEqual([p for p in current if p.endswith('/exterior.bin')],['边界场/exterior.bin'])
+            for layer,channel in [('内水场','river-coverage')]:
                 info = json.loads((root/layer/'field.json').read_bytes())
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
-            self.assertEqual(hash_bytes((root/'海岸场/water-coast.bin').read_bytes()),
-                             current['海岸场/water-coast.bin'])
+            paths={'边界场/field.json','边界场/edges.bin','边界场/exterior.bin'}
+            self.assertEqual({p for p in current if p.startswith('边界场/')},paths)
+            meta = json.loads((root/'边界场/field.json').read_bytes())
+            self.assertEqual(meta['exterior']['sha256'],current['边界场/exterior.bin'])
             desc = json.loads((root/'内水场/water-lines.json').read_bytes())['waterField']
-            self.assertNotIn('water-coast.bin',desc['assets'])
+            self.assertEqual(set(desc['assets']),{'water-lines.bin','water-lakes.bin','water-ranks.bin','water-lake-ranks.bin','field.json'})
             self.assertEqual(desc['raster']['channels'],['river-coverage'])
             for name in ('water-lines.bin','water-lakes.bin','water-ranks.bin','water-lake-ranks.bin'):
                 self.assertEqual(desc['assets'][name]['sha256'],current['内水场/'+name])
@@ -233,7 +235,7 @@ class Storage(unittest.TestCase):
         _,rasters,detail,spatial = layout(DATA)
         with closing(reader(DATA)) as db:
             for path in rasters:
-                source=path.split('/')[0]+'/field.json'
+                source=path.rsplit('/',1)[0]+'/field.json'
                 cells = list(window(db,source,'grid',32767,1024,2,1))
                 self.assertEqual({r[0] for r in cells},{'127-4','0-4'})
                 for _,name,pos,n,*_ in cells:

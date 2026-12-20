@@ -60,7 +60,7 @@ class CoastalWashTests(unittest.TestCase):
         tiny_island = box(63_000, 108_000, 63_600, 108_800)
         read_coast = coast_compiler.load_tiled_coast_land
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "water-coast.bin"
+            path = Path(directory) / "exterior.bin"
             rings = [np.asarray(poly.exterior.coords[:-1], dtype="<f8") for poly in (claim, island, tiny_island)]
             path.write_bytes(struct.pack("<I", len(rings)) + b"".join(
                 struct.pack("<I", len(ring)) + ring.tobytes() for ring in rings

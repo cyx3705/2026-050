@@ -80,7 +80,7 @@ def area(g):
     return sh.union_all([p for p in sh.get_parts(sh.get_parts(sh.make_valid(g))) if p.geom_type=='Polygon'])
 
 
-COAST_FILE = '海岸场/water-coast.bin'
+COAST_FILE = '边界场/exterior.bin'
 
 
 @cache

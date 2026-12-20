@@ -12,7 +12,41 @@ import numpy as np
 from contextlib import closing
 from storage.field_store import chunks, reader, stored
 from storage.compile_display import GLOBAL
-from storage.display_cache import DATA, WIDTH, HEIGHT, TILE, HALO, bordered, cache_directory, reduce_overview
+from storage.field_store import DATA, GRID
+
+WIDTH, HEIGHT, TILE = GRID['width'], GRID['height'], GRID['tile']
+HALO, STEP = 2, 16
+
+
+# Independent numerical references used only on small validation windows.
+def bordered(rows, halo=HALO):
+    """One band of lookahead. Clamp latitude, wrap longitude including the four corners."""
+    it = iter(rows)
+    current = next(it)
+    top = np.repeat(current[:1], halo, axis=0)
+    while current is not None:
+        following = next(it, None)
+        bottom = following[:halo] if following is not None else np.repeat(current[-1:], halo, axis=0)
+        band = np.concatenate((top, current, bottom))
+        yield np.concatenate((band[:, -halo:], band, band[:, :halo]), axis=1)
+        top, current = current[-halo:].copy(), following
+
+
+def reduce_overview(band, step=STEP):
+    # Keep the original Float32 reduction order, including the Terrarium polar mask.
+    h, w, channels = band.shape
+    result = np.empty((h//step, w//step, channels), "<f4")
+    for i in range(channels):
+        cells = band[:, :, i].reshape(h//step, step, w//step, step)
+        if i == 0:
+            count = np.isfinite(cells).sum(axis=(1, 3))
+            result[:, :, i] = np.divide(np.nansum(cells, axis=(1, 3)), count,
+                                        out=np.full(count.shape, np.nan, np.float32), where=count > 0)
+        else:
+            if i == 3:
+                cells = np.nan_to_num(cells, nan=0.)
+            result[:, :, i] = cells.mean(axis=(1, 3), dtype=np.float32)
+    return result
 
 
 class DisplayCacheTests(unittest.TestCase):
@@ -50,12 +84,12 @@ class DisplayCacheTests(unittest.TestCase):
         density = y.dot(amounts) / area
         self.assertAlmostEqual(density @ area, amounts.sum())
 
-    def test_cache_location(self):
-        with self.assertRaises(ValueError):
-            cache_directory(Path("local-cache"))
-        if os.name == "nt":
-            with self.assertRaises(ValueError):
-                cache_directory(Path("C:/local-cache"))
+    def test_global_source_geometry(self):
+        from storage.compile_display import EXTERIOR, sources
+        with closing(reader(DATA)) as db:
+            inputs = sources(db, 'global')
+            self.assertEqual(inputs[EXTERIOR], stored(db, '边界场/exterior.bin'))
+            self.assertNotIn('边界场/tiles.bin', inputs)
 
 
 def request(compute, root, operation, **params):
@@ -92,6 +126,11 @@ def compare_windows(compute):
                 xx = (x*step+delta) % WIDTH
                 yy = (y+delta//step).clip(0,rows-1)*step+delta%step
                 for c, layer in enumerate(GLOBAL[:4]):
+                    if layer=='边界场':
+                        # GPU distance is derived from vectors, with no source tile grid.
+                        if not np.isfinite(actual[c]).all():
+                            raise AssertionError('Invalid exterior distance')
+                        continue
                     key = stored(db, layer+'/tiles.bin')
                     stride = 1
                     pixels = np.empty((len(yy), len(xx)), '<f4')

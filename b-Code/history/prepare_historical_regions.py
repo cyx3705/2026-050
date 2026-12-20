@@ -1,7 +1,7 @@
 """Prepare 0-2000 AD historical region dataset (history-regions.json + history-regions.bin)
 layering Seshat Cliopatria v0.2.2 (0-1885 AD, CC BY 4.0) and CShapes 2.0 (1886-2000 AD,
 high-precision borders aligned to China's official standard map since 1950), washed cleanly
-to Nomos's authoritative land mask in b-Data/海岸场/water-coast.bin so coastlines and inland
+to Nomos's authoritative land mask in b-Data/边界场/exterior.bin so coastlines and inland
 seas (e.g. Caspian) match the map 1:1.
 
 Output format:
@@ -665,7 +665,7 @@ def load_tiled_coast_land(
     t0 = time.perf_counter()
     raw = COAST_BIN.read_bytes()
     if len(raw) < 4:
-        raise ValueError(f"Invalid water-coast.bin: {COAST_BIN}")
+        raise ValueError(f"Invalid exterior.bin: {COAST_BIN}")
     ring_count = struct.unpack_from("<I", raw, 0)[0]
     offset = 4
     rings: list[tuple[float, np.ndarray]] = []
