@@ -134,6 +134,8 @@
     "testFieldStore": "python -B -X utf8 b-Code checks.test_field_store",
     "testFieldGenerators": "python -B -X utf8 b-Code checks.test_field_generators ../2026-052-NomosCore/b-code-内核/build/NomosCompute.exe",
     "restoreFieldObject": "python -B -X utf8 b-Code storage.field_store restore --revision <revision> --path <logical-path> --output <new-file>",
+    "buildDisplayTiles": "python -B -X utf8 b-Code storage.compile_display",
+    "checkDisplayTiles": "python -B -X utf8 b-Code storage.compile_display --check",
     "checkNativeDisplay": "python -B -X utf8 b-Code storage.display_cache --native-only",
     "buildDisplayCache": "python -B -X utf8 b-Code storage.display_cache",
     "checkDisplayCache": "python -B -X utf8 b-Code storage.display_cache --check --compare",
@@ -198,6 +200,10 @@
     "buildNamedRiverFlowCandidates": "python -B -X utf8 b-Code water.build_named_river_flow_candidates"
   },
   "externalDependencies": [
+    {
+      "name": "CuPy + NVIDIA CUDA (NVRTC)",
+      "purpose": "DATA-DISPLAY-001 离线生成静态场多级显示瓦片。读取和摘要校验无需 CUDA。"
+    },
     {
       "name": "Library of Congress / US National Archives / South Carolina Historical Society / Washington State University Libraries / Wikimedia Commons",
       "purpose": "DATA-051 首次下载事件场史料图，来源与 SHA-256 见 b-Code/historical-event-illustrations.json。日常构建与校验使用本地 JPEG。"

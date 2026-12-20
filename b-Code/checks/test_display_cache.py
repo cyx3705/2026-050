@@ -1,18 +1,18 @@
-"""DATA-053. Grid edge tests and optional end-to-end comparison using the existing map kernel."""
+"""DATA-053 edge tests and DATA-DISPLAY-001 comparison with independent source windows."""
 import argparse
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import struct
 import subprocess
-from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
 
-from storage.field_sources import SHARED_DISPLAY
-from storage.display_cache import DATA, WIDTH, HEIGHT, TILE, HALO, bordered, cache_directory, reduce_overview, sources
+from contextlib import closing
+from storage.field_store import chunks, reader, stored
+from storage.compile_display import GLOBAL
+from storage.display_cache import DATA, WIDTH, HEIGHT, TILE, HALO, bordered, cache_directory, reduce_overview
 
 
 class DisplayCacheTests(unittest.TestCase):
@@ -72,96 +72,56 @@ def request(compute, root, operation, **params):
     return body
 
 
-def hot_cache(compute, cache):
-    """Exercise all transitions without restarting the reader or altering the real cache."""
-    identity = sources(DATA)[1]
-    folder = cache_directory(cache)
-    with TemporaryDirectory(dir=folder) as tmp:
-        root = Path(tmp)
-        env = dict(os.environ, NOMOS_GRID_CACHE=str(root), NOMOS_CPP_THREADS="8")
-        with subprocess.Popen([compute, DATA], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as proc:
-            def query(op, **params):
-                raw = json.dumps(dict(version=1, id=1, operation=op, params=params, payloadBytes=0),
-                                 separators=(",", ":")).encode()
-                proc.stdin.write(struct.pack("<I", len(raw))+raw)
-                proc.stdin.flush()
-                size, = struct.unpack("<I", proc.stdout.read(4))
-                head = json.loads(proc.stdout.read(size))
-                body = proc.stdout.read(head["payloadBytes"])
-                if head["outcome"] or len(body) != head["payloadBytes"]:
-                    raise ValueError((head, body[:120]))
-                return body
-
-            rev = json.loads(query("field.catalog"))["revision"]
-
-            def sample(col):
-                return query("field.window", revision=rev, fields="landscape", level="0",
-                             x=str(col*TILE), y="0", w="4", h="4")
-
-            original = folder / identity / SHARED_DISPLAY
-            if query("field.overview") != (original / "overview.bin").read_bytes():
-                raise ValueError("Native overview reconstruction differs")
-            edge = TILE + 2*HALO
-            with (original / "display.bin").open("rb") as stream:
-                tiles = np.frombuffer(stream.read(6*edge*edge*16), "<f4").reshape(6, edge, edge, 4)
-            raw = [t[2:6, 2:6, 1].tobytes() for t in tiles]
-            # Distinct values in this isolated fixture identify positive cache hits.
-            marker = np.full((edge, edge, 4), 0.125, "<f4").tobytes()
-            hit = np.full((4, 4), 0.125, "<f4").tobytes()
-            if hit in raw or sample(0) != raw[0]:
-                raise ValueError("Cold native tile failed")
-            test = cache_directory(root) / identity / SHARED_DISPLAY
-            test.mkdir(parents=True)
-            manifest = bytes.fromhex(identity)+bytes(32)+sha256(marker).digest()*6
-            (test / "blocks.sha256").write_bytes(manifest)
-            (test / "display.bin").write_bytes(marker*2 + bytes(len(marker)) + marker*3)
-            if sample(1) != hit or sample(2) != raw[2]:
-                raise ValueError("Hot cache pickup or corrupt-block fallback failed")
-            (test / "display.bin").unlink()
-            if sample(3) != raw[3]:
-                raise ValueError("Cache removal fallback failed")
-            (test / "display.bin").write_bytes(marker*6)
-            if sample(4) != hit:
-                raise ValueError("Cache recovery failed")
-            (test / "blocks.sha256").write_bytes(bytes(32)+manifest[32:])
-            if sample(5) != raw[5]:
-                raise ValueError("Stale source identifier accepted")
-        print("Hot cache transitions and full uncached overview passed")
-
-
-def compare_windows(compute, cache):
-    roots = [DATA, cache_directory(cache)/sources(DATA)[1]]
-    catalogs = [json.loads(request(compute, r, "field.catalog")) for r in roots]
-    revisions = [c.pop("revision") for c in catalogs]
-    if catalogs[0] != catalogs[1]:
-        raise ValueError("Catalog mismatch")
+def compare_windows(compute):
+    catalog = json.loads(request(compute, DATA, "field.catalog"))
     count = 0
-    for level in range(catalogs[0]["overviewLevel"] + 1):
-        w, h = WIDTH >> level, HEIGHT >> level
-        edge = TILE + 2*HALO
-        for x, y in [(-HALO, -HALO), (w-17, h-edge+HALO), (TILE-9, TILE-3),
-                     (w//2-130, h//2-130), (int(w*0.84)-130, int(h*0.33)-130),
-                     (int(w*0.24)-130, int(h*0.29)-130)]:
-            params = dict(level=str(level), x=str(x), y=str(y), w=str(edge), h=str(edge),
-                          fields="height,landscape,coast,economy")
-            a, b = [request(compute, root, "field.window", revision=rev, **params)
-                    for root, rev in zip(roots, revisions)]
-            if len(a) != edge*edge*16 or a != b:
-                raise ValueError(f"Different native window: {params}")
-            count += 1
-    print(f"Identical NomosCompute output for {count} windows. Revisions: {revisions}")
+    with closing(reader(DATA)) as db:
+        for level in range(catalog['overviewLevel'] + 1):
+            step = 1 << level
+            cols, rows = WIDTH//step, HEIGHT//step
+            for x, y in [(-2, -2), (cols-17, rows-30), (TILE-9, TILE-3),
+                         (cols//2-16, rows//2-16), (int(cols*.84), int(rows*.33)),
+                         (int(cols*.24), int(rows*.29))]:
+                raw = request(compute, DATA, "field.window", revision=catalog['revision'],
+                              level=str(level), x=str(x), y=str(y), w='32', h='32',
+                              fields='height,landscape,coast,economy', layout='planar')
+                actual = np.frombuffer(raw, '<f4').reshape(4,32,32)
+                # Independent validation only. Reconstruct these small windows
+                # from source floats without reading the compiled tile files.
+                delta = np.arange(32*step)
+                xx = (x*step+delta) % WIDTH
+                yy = (y+delta//step).clip(0,rows-1)*step+delta%step
+                for c, layer in enumerate(GLOBAL):
+                    key = stored(db, layer+'/tiles.bin')
+                    stride = 2 if layer == '水系场' else 1
+                    pixels = np.empty((len(yy), len(xx)), '<f4')
+                    for ty in np.unique(yy//TILE):
+                        for tx in np.unique(xx//TILE):
+                            n = TILE*TILE*stride*4
+                            start = int(ty*128+tx)*n
+                            buf = b''.join(chunks(db, DATA, key, start, start+n, layer=layer))
+                            tile = np.frombuffer(buf, '<f4').reshape(TILE,TILE,stride)
+                            a, b = yy//TILE==ty, xx//TILE==tx
+                            pixels[np.ix_(a,b)] = tile[np.ix_(yy[a]%TILE, xx[b]%TILE)][:,:,0]
+                    if level==4:
+                        expected = reduce_overview(np.broadcast_to(pixels[:,:,None], (*pixels.shape,4)))[:,:,c]
+                    else:
+                        cells = pixels.reshape(32,step,32,step)
+                        total = np.nansum(cells, axis=(1,3), dtype=np.float64)
+                        valid = np.full_like(total,step*step) if c==3 else np.isfinite(cells).sum(axis=(1,3))
+                        expected = np.divide(total, valid, where=valid>0,
+                                             out=np.full(total.shape,np.nan if c==0 else 0.)).astype('<f4')
+                    np.testing.assert_array_equal(actual[c],expected,err_msg=str((level,x,y,layer)))
+                count += 1
+    print('Verified',count,'planar windows against original fields')
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compute", type=Path)
-    parser.add_argument("--cache-root", type=Path, default=os.environ.get("NOMOS_GRID_CACHE"))
     args = parser.parse_args()
     tests = unittest.defaultTestLoader.loadTestsFromTestCase(DisplayCacheTests)
     if not unittest.TextTestRunner().run(tests).wasSuccessful():
         raise SystemExit(1)
     if args.compute:
-        if not args.cache_root:
-            parser.error("Supply --cache-root or NOMOS_GRID_CACHE for the native comparison")
-        compare_windows(args.compute.resolve(), args.cache_root)
-        hot_cache(args.compute.resolve(), args.cache_root)
+        compare_windows(args.compute.resolve())

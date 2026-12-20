@@ -1,0 +1,215 @@
+"""DATA-DISPLAY-001. Compile immutable, revision-specific display products from the active field packs."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import gzip
+from hashlib import sha256, file_digest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+import numpy as np
+
+from storage.field_store import DATA, reader, stored, chunks
+
+ROOT = Path(DATA)
+GLOBAL = ('高度场', '景观场', '水系场', '经济场')
+LAYERS = {'population': '人口场', 'building': '建筑场'}
+
+
+def digest(path):
+    with path.open('rb') as f:
+        return file_digest(f, 'sha256').hexdigest()
+
+
+def sources(db, product):
+    if product == 'global':
+        names = [layer+'/'+name for layer in GLOBAL for name in ('field.json', 'tiles.bin')]
+    else:
+        layer = LAYERS[product.split('-')[0]]
+        names = [layer+'/detail/index.json'] if product.endswith('-fine') else [layer+'/tiles.bin']
+    return {name: stored(db, name) for name in names}
+
+
+def compile_fine(db, product, inputs, dest):
+    import cupy as cp
+    layer = LAYERS[product.split('-')[0]]
+    index = json.loads(b''.join(chunks(db, ROOT, next(iter(inputs.values())), layer=layer)))
+    grid = index['grid']
+    size = grid['tile']
+    step = np.pi / (180*grid['pixelsPerDegree'])
+    seconds = 3600 / grid['pixelsPerDegree']
+    prefix = f'{seconds:g}-' if seconds.is_integer() else str(seconds)+'-'
+    files = [(key, value) for key, value in index['tiles'].items()
+             if key.startswith(prefix) and value != 'empty']
+    if not files or grid['encoding'] != 'f32-le':
+        raise ValueError('Missing float detail tiles')
+    def decode(blob):
+        raw = gzip.decompress(blob)
+        if len(raw) != size*size*4:
+            raise ValueError('Bad detail tile')
+        return np.frombuffer(raw, '<f4')
+
+    kernel = cp.RawKernel(Path(__file__).with_name('display.cu').read_text('utf8'), 'detail')
+    spans = {}
+    with ThreadPoolExecutor(8) as pool, (dest/'fine.bin').open('xb') as pack:
+        for start in range(0, len(files), 24):
+            batch = files[start:start+24]
+            decoded, north = [], []
+            for key, name in batch:
+                obj = stored(db, f'{layer}/detail/{name}.f32.gz')
+                if not obj.startswith(name):
+                    raise ValueError('Detail checksum mismatch')
+                decoded.append(pool.submit(decode, b''.join(chunks(db, ROOT, obj, layer=layer))))
+                north.append(np.deg2rad(index['north'])-int(key.split('-')[2])*size*step)
+            raw = cp.asarray(np.stack([f.result() for f in decoded]))
+            out = cp.empty(raw.shape, cp.uint8)
+            kernel(((size*size+255)//256, len(batch)), (256,),
+                   (raw, cp.asarray(north), np.float64(step), np.int32(size),
+                    np.int32(layer == '建筑场'), out))
+            encoded = pool.map(lambda row: gzip.compress(row, compresslevel=1, mtime=0), out.get())
+            for (key, _), blob in zip(batch, encoded):
+                token = sha256(blob).hexdigest()[:24]
+                if token not in spans:
+                    spans[token] = [pack.tell(), len(blob)]
+                    pack.write(blob)
+                index['tiles'][key] = token
+            if start % 2400 == 0:
+                print(product, start, '/', len(files), flush=True)
+    index['displayEncoding'] = 'r8'
+    for name, obj in [('index', index), ('ranges', spans)]:
+        (dest/(name+'.json')).write_text(json.dumps(obj, separators=(',', ':')), 'utf8')
+
+
+def compile_grid(db, product, inputs, dest):
+    import cupy as cp
+    code = Path(__file__).with_name('display.cu').read_text('utf8')
+    scale = cp.RawKernel(code, 'scale', options=('--fmad=false',))
+    density = cp.RawKernel(code, 'density', options=('--fmad=false',))
+    overview = {}
+    for name, obj in inputs.items():
+        if not name.endswith('/tiles.bin'):
+            continue
+        layer = name.split('/')[0]
+        stride = 2 if layer in ('人口场', '水系场') else 1
+        stream = iter(chunks(db, ROOT, obj, layer=layer))
+        if product == 'global':
+            channels = [2, 4] if layer == '水系场' else [GLOBAL.index(layer)]
+            # Emit whole tile rows, including at lower resolutions. Only the
+            # final, on-disk representation crosses back from the GPU.
+            buffers = {(c, l): cp.empty((1 << l, 128, 256 >> l, 256 >> l), cp.float32)
+                       for c in channels for l in range(5)}
+        else:
+            image = cp.empty((4096, 8192), cp.uint8)
+        for row in range(64):
+            data = b''.join(next(stream) for _ in range(128*stride))
+            if len(data) != 128*stride*256*256*4:
+                raise ValueError('Invalid source row '+name)
+            raw = cp.asarray(np.frombuffer(data, '<f4'))
+            if product != 'global':
+                density((16, 128), (256,), (raw, np.int32(row*128), np.int32(product=='building'), image))
+                continue
+            for (c, level), band in buffers.items():
+                n = 1 << level
+                side = 256 >> level
+                scale((16 if level==4 else side*side//256, 128), (256,),
+                      (raw, band[row % n], np.int32(level), np.int32(c)))
+                if (row+1) % n:
+                    continue
+                tiles = band.reshape(n, 128//n, n, side, side).transpose(1, 0, 3, 2, 4)
+                with (dest/f'{c}-{level}.bin').open('ab') as f:
+                    f.write(cp.ascontiguousarray(tiles).get())
+                if level == 4:
+                    if c not in overview:
+                        overview[c] = cp.empty((1024, 2048), cp.float32)
+                    overview[c][row//16*256:row//16*256+256] = band.transpose(0,2,1,3).reshape(256,2048)
+        if next(stream, None) is not None:
+            raise ValueError('Excess tile data')
+        print('Compiled', layer, flush=True)
+    if product == 'global':
+        cp.stack([overview[i] for i in range(4)], axis=-1).get().tofile(dest/'overview.bin')
+        overview[4].get().tofile(dest/'river.bin')
+    else:
+        raw = image.get().tobytes()
+        (dest/'density.bin').write_bytes(raw)
+        (dest/'density.r8.gz').write_bytes(gzip.compress(raw, compresslevel=5, mtime=0))
+
+
+def validate_files(product, directory, names):
+    if product == 'global':
+        sizes = {f'{c}-{level}.bin': (32768 >> level)*(16384 >> level)*4
+                 for c in range(5) for level in range(5)}
+        sizes.update({'overview.bin': 2048*1024*16, 'river.bin': 2048*1024*4})
+    elif product.endswith('-fine'):
+        sizes = dict.fromkeys(('index.json', 'ranges.json', 'fine.bin'))
+        index = json.loads((directory/'index.json').read_bytes())
+        spans = json.loads((directory/'ranges.json').read_bytes())
+        seconds = 3600/index['grid']['pixelsPerDegree']
+        expected = {v for k, v in index['tiles'].items()
+                    if float(k.split('-')[0]) == seconds and v != 'empty'}
+        if not expected or set(spans) != expected or index.get('displayEncoding') != 'r8':
+            raise ValueError('Invalid display tile index')
+        with (directory/'fine.bin').open('rb') as pack:
+            for token, (start, length) in spans.items():
+                if start != pack.tell() or not 0 < length <= 8*1024**2:
+                    raise ValueError('Invalid display tile range')
+                raw = pack.read(length)
+                if len(raw) != length or sha256(raw).hexdigest()[:24] != token:
+                    raise ValueError('Invalid tile payload')
+            if pack.read(1):
+                raise ValueError('Trailing tile data')
+    else:
+        sizes = {'density.bin': 8192*4096, 'density.r8.gz': None}
+        if gzip.decompress((directory/'density.r8.gz').read_bytes()) != (directory/'density.bin').read_bytes():
+            raise ValueError('Density transport bytes differ')
+    if set(names) != sizes.keys():
+        raise ValueError('Invalid display product inventory')
+    for name, size in sizes.items():
+        if size and (directory/name).stat().st_size != size:
+            raise ValueError('Invalid display file size '+name)
+
+
+def build(db, product, check):
+    inputs = sources(db, product)
+    key = ''.join(inputs.values())
+    if len(inputs) > 1:
+        key = sha256(key.encode()).hexdigest()
+    target = ROOT/'display-v3'/product/key
+    start = perf_counter()
+    if target.exists() or check:
+        manifest = json.loads((target/'manifest.json').read_bytes())
+        if manifest['inputs'] != inputs or not manifest['files']:
+            raise ValueError('Incorrect display revision')
+        validate_files(product, target, manifest["files"])
+        for name, checksum in manifest['files'].items():
+            if digest(target/name) != checksum:
+                raise ValueError('Incorrect display digest '+name)
+    else:
+        target.parent.mkdir(exist_ok=True, parents=True)
+        with TemporaryDirectory(dir=target.parent) as tmp:
+            stage = Path(tmp)/'tiles'
+            stage.mkdir()
+            if product.endswith('-fine'):
+                compile_fine(db, product, inputs, stage)
+            else:
+                compile_grid(db, product, inputs, stage)
+            manifest = dict(inputs=inputs, files={p.name: digest(p) for p in stage.iterdir()})
+            validate_files(product, stage, manifest["files"])
+            (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')
+            if sources(db, product) != inputs:
+                raise ValueError('Source changed during compilation')
+            stage.rename(target)
+    print(product, key, sum(p.stat().st_size for p in target.iterdir()), 'bytes',
+          round(perf_counter()-start, 3), 's', flush=True)
+
+
+if __name__ == '__main__':
+    products = ['global', *LAYERS, *(key+'-fine' for key in LAYERS)]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    parser.add_argument('--only', choices=products, nargs='+')
+    args = parser.parse_args()
+    with closing(reader(ROOT)) as db:
+        for product in args.only or products:
+            build(db, product, args.check)
