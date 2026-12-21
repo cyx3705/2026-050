@@ -114,7 +114,7 @@ def assemble(work,root):
             historicalBoundary=dict(edges=boundary['sha256'],exterior=boundary['exterior']['sha256']))
         save(layer+'/points.json',desc)
     print('Merged source dates and geometry',len(periods),flush=True)
-    # Keep dated attributes and control sources, never the atlas/modern polygon bundle.
+    # Keep dated names and control sources, never the atlas/modern polygon bundle.
     def rewrite(r):
         return dict(r,source=r['source'].replace('政权场/polity-subdivision','控制等级场/polity-subdivision'))
     levels=[rewrite(row) for row in read('控制等级场/records.json')]
@@ -124,13 +124,17 @@ def assemble(work,root):
     for key in files:
         if key.startswith('政权场/polity-subdivision'):
             assets[key.replace('政权场/','控制等级场/')]=work/key
-        if key in ('政权场/overseas.tsv','政权场/history-footprints.json','政权场/north-america-history.json','政权场/westward-frontiers.json'):
-            path=dest(key.replace('政权场/','政权属性场/'))
-            with closing(reader(root)) as db,path.open('wb') as f:
-                for chunk in chunks(db,root,files[key],layer='政权场'):f.write(chunk)
+    from storage.political_assets import (attach_history, split_frontiers, split_atlas,
+                                          territory_index, TERRITORIES, FOOTPRINTS)
+    for name,value in split_frontiers(read('政权场/westward-frontiers.json')).items():
+        save(name,value)
+    for name,value in split_atlas(read('政权场/north-america-history.json'),
+                                  read('省份归属场/province-history.json')).items():
+        save(name,value)
+    dest(FOOTPRINTS).write_bytes((work/'政权场/history-footprints.json').read_bytes())
     from storage.point_names import bind_owners, take_labels, MEMBERSHIP, PROVINCE
     directory=read('政权归属场/index.json')['directory']
-    dated={(r['owner'],r['start'],r['end']):r['name'] for r in directory.pop('dated')}
+    dated=directory.pop('dated')
     old=read('政权场/history-regions.json')
     relevant={k for period in periods for k in period['records']}
     preserved=relevant|{r['owner'] for r in levels+claims}|set(directory['codes'].values())
@@ -139,14 +143,12 @@ def assemble(work,root):
     idx={row['id']:i for i,row in enumerate(directory['polities'])}
     oldRecords={old['polities'][r['polityIndex']]['id']:r for r in old['records'] if r['fromYear']==2000}
     if relevant-idx.keys():raise ValueError('Unregistered owners '+str(relevant-idx.keys()))
-    props=read('政权属性场/records.json')
     prior={k for period in periods if period['start']<edges.HISTORICAL_END for k in period['records']}
     controlOwners={r['owner'] for r in levels+claims}
     retained=[]
-    for row in props:
+    for row in dated:
         k=row['owner']
         if k not in preserved:continue
-        row['name']=dated[k,row['start'],row['end']]
         if k not in prior and k not in controlOwners:
             if row['end']<=edges.HISTORICAL_END:continue
             row=dict(row,start=max(edges.HISTORICAL_END,row['start']))
@@ -169,8 +171,11 @@ def assemble(work,root):
         source={k:v for k,v in old['source'].items() if k in ('name','license','doi','url','version')})
     membership=json.loads(assets[MEMBERSHIP].read_bytes())
     bind_owners(membership,directory,retained,manifest)
+    rules=(work/'政权场/overseas.tsv').read_text(encoding='utf8').splitlines()
+    membership['territoryRules']=[[r[0],r[1],*map(float,r[3:7]+r[8:])]
+        for r in (line.split() for line in rules if line and not line.startswith('#'))]
+    dest(TERRITORIES).write_bytes(territory_index(membership))
     save(MEMBERSHIP,membership)
-    save('政权属性场/records.json',retained)
     province=json.loads(assets[PROVINCE].read_bytes())
     for key in files:
         if key.startswith('省份归属场/province-history'):
@@ -178,12 +183,14 @@ def assemble(work,root):
             take_labels(province,key,timeline)
             save(key,timeline)
     save(PROVINCE,province)
-    save('政权属性场/history-regions.json',manifest)
     inputs=plan['inputs'].copy()
     for name in ['边界场/field.json','边界场/edges.bin',*assets]:
+        if name.startswith(('事件场/', '边界场/westward-', '省份归属场/north-america-', '控制等级场/north-america-')) or name==FOOTPRINTS:
+            continue
         inputs[name]=filehash(assets[name]) if name in assets else files[name]
-    save(cache+'composition.json',dict(version=1,plan='pointPolities',inputs=inputs,
-        periods=periods,historicalRegion='north-america'))
+    projection=dict(version=1,plan='pointPolities',inputs=inputs,periods=periods,historicalRegion='north-america')
+    attach_history(projection,manifest,membership['polities'])
+    save(cache+'composition.json',projection)
     save('政权归属场/index.json',dict(version=2,geometry='point',count=len(entries),
         regions='省份归属场/cache/composition.json'))
     return assets
@@ -208,7 +215,7 @@ def publish(work,root,*,backup=None,verified=None):
         files={k:v for k,v in files.items() if not k.startswith('政权场/')}
         for name,path in sorted(assets.items()):
             layer=name.split('/')[0]
-            if layer not in ('边界场','省份归属场','政权归属场','控制等级场','政权属性场'):raise ValueError(name)
+            if layer not in ('边界场','省份归属场','政权归属场','控制等级场','事件场'):raise ValueError(name)
             obj=ingest(db,root,path,name)
             layer=physical_layer(db,name)
             if layer!=products.POINT_LAYER:
@@ -241,7 +248,7 @@ def validate_layout(work,stage):
         revision,=db.execute('select rev from active').fetchone()
         files=dict(db.execute('select path,object from files join active using(rev)'))
         if any(k.startswith('政权场/') for k in files):raise ValueError('Old atlas is still active')
-        keys=['边界场/field.json','政权属性场/history-regions.json',
+        keys=['边界场/field.json','省份归属场/cache/composition.json',
               '省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json']
         sources={checks[k] for k in keys}
         if any(checks[k]!=files[k] for k in keys):raise ValueError('Stale index')
@@ -281,7 +288,7 @@ def compile_history(root,base,proof):
                 for block in chunks(db,root,obj,layer=physical_layer(db,name)):f.write(block)
             assert filehash(path)==obj
         for name in files:
-            if name.startswith(('政权归属场/','政权属性场/','控制等级场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
+            if name.startswith(('政权归属场/','控制等级场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
         export('政权场/'+read('政权场/history-regions.json')['binFile'])
         print('extracted',flush=True)
     m=read('边界场/field.json')

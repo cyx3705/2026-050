@@ -15,8 +15,8 @@ from storage.field_store import DATA, chunks, hash_bytes, reader, physical_layer
 COAST = '边界场/exterior.bin'
 ADMIN = '省份归属场/cache/region-field.json'
 PERIMETER = '省份归属场/cache/region-perimeters.json'
-HISTORY = '政权属性场/history-regions.json'
-FRONTIERS = '政权属性场/westward-frontiers.json'
+from storage.political_assets import FRONTIERS, DISPUTES, join_frontiers
+HISTORY = '省份归属场/cache/composition.json'
 TREATIES = '事件场/treaty-history-CAN.json'
 RAW = np.dtype([('xy','<f8',4), ('start','<i4'), ('end','<i4')])
 # Proleptic Gregorian days from 1970-01-01, matching fieldDay, including year zero.
@@ -276,7 +276,7 @@ class Spool:
 
 
 def inputs(files):
-    names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,TREATIES}
+    names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,DISPUTES,TREATIES}
     if '政权归属场/points.json' in files:
         names.add('政权归属场/points.json')
     names.update(f for f in files if f.endswith('.json') and
@@ -332,8 +332,10 @@ def extract(data,work):
             return target
 
         docs = {p:json.loads(read(p)) for p in inputs(files)}
-        if docs[HISTORY].get('schemaVersion')==4:
-            docs[HISTORY]['polities']=docs['政权归属场/points.json']['polities']
+        docs[FRONTIERS] = join_frontiers(docs.__getitem__)
+        del docs[DISPUTES]
+        docs[HISTORY] = docs[HISTORY]['history']
+        docs[HISTORY]['polities'] = docs['政权归属场/points.json']['polities']
         replaced = defaultdict(list)
         for path,m in docs.items():
             if path.startswith('省份归属场/province-history'):

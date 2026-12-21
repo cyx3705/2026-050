@@ -73,8 +73,7 @@ def compile_tables(src):
                '边界场/edges.bin':src.files['边界场/edges.bin'],
                '边界场/exterior.bin':src.files['边界场/exterior.bin']}
     # Pre-point atlas import. Carry names with ownership until point IDs are assigned.
-    dated = [dict(owner=r['owner'],start=r['start'],end=r['end'],name=r.pop('name'))
-             for r in rows['attributes']]
+    dated = rows['dated']
     directory = dict(polities=src.h['polities'],aliases=src.h.get('countryAliases',{}),
                      codes=src.h.get('countryCodes',{}),dated=dated)
     values = {layer+'/records.json':encode(sorted(rows[key],key=encode)) for key,layer in LAYERS.items()}
@@ -96,7 +95,7 @@ def prepare(out):
         summary = audit(src)
         print('Verified',summary,flush=True)
         # The test root has its own catalog. Large immutable inputs are
-        # read-only shares; only the three new tables may be appended.
+        # read-only shares; only the two new tables may be appended.
         newpacks = {v+'.pack' for v in LAYERS.values()}
         for path in root.glob('*.pack'):
             if path.name in newpacks:

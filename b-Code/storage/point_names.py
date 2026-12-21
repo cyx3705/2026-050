@@ -5,8 +5,6 @@ import json
 PROVINCE = '省份归属场/points.json'
 MEMBERSHIP = '政权归属场/points.json'
 DENSITY = '人口密度场/field.json'
-HISTORY = '政权属性场/history-regions.json'
-PROPERTIES = '政权属性场/records.json'
 COMPOSITION = '省份归属场/cache/composition.json'
 
 
@@ -40,7 +38,7 @@ def take_labels(points, path, timeline):
     points.setdefault('history', {})[path.split('/')[-1]] = table
 
 
-def bind_owners(points, directory, properties, history):
+def bind_owners(points, directory, dated, history):
     if (history.pop('polities') != directory['polities'] or
             history.pop('countryAliases') != directory['aliases'] or
             history.pop('countryCodes') != directory['codes']):
@@ -54,9 +52,9 @@ def bind_owners(points, directory, properties, history):
     for p in rows:
         p.update(pointId=indices[p['id']], names=[])
         by_id[p['id']] = p
-    for prop in sorted(properties,key=lambda r:r['start']):
+    for prop in sorted(dated,key=lambda r:r['start']):
         names = by_id[prop['owner']]['names']
-        label = prop.pop('name')
+        label = prop['name']
         if not label or prop['start']>=prop['end'] or names and names[-1]['end']>prop['start']:
             raise ValueError('Invalid name interval '+prop['owner'])
         names.append(dict(start=prop['start'],end=prop['end'],name=label))
@@ -75,11 +73,17 @@ def bind_owners(points, directory, properties, history):
 
 def check_names(read):
     province, membership = read(PROVINCE), read(MEMBERSHIP)
-    density, history, properties = read(DENSITY), read(HISTORY), read(PROPERTIES)
+    density, plan = read(DENSITY), read(COMPOSITION)
+    history = plan['history']
     if 'divisions' in density or {'polities','countryCodes','countryAliases','territories'} & history.keys():
         raise ValueError('Name table outside points')
-    if history['schemaVersion']!=4 or any('name' in row for row in history['records']+properties):
+    if history['schemaVersion']!=4 or any('name' in row for row in history['records']):
         raise ValueError('Legacy polity name')
+    if (history['recordCount'] != len(history['records']) or
+            history['recordCount'] != sum(p['count'] for p in plan['periods']) or
+            any('records' in p for p in plan['periods']) or
+            history['binSha256'] != plan['inputs']['省份归属场/cache/shapes.bin']):
+        raise ValueError('Invalid history projection')
     admin = province['admin1']
     if admin['year']!=density['year'] or admin['tiles']!=sha256(encode(density['sha256'])).hexdigest():
         raise ValueError('Stale ADM1 index')
@@ -94,6 +98,9 @@ def check_names(read):
                     raise ValueError('Mismatched province name')
     if not province['labels'] or not membership['territoryNames'] or not membership['historicalNames']:
         raise ValueError('Missing bilingual map labels')
+    from storage.political_assets import territory_index, TERRITORIES
+    if sha256(territory_index(membership)).hexdigest()!=plan['inputs'][TERRITORIES]:
+        raise ValueError('Stale territory index')
     rows = membership['polities']
     if 'owners' in membership or len({p['id'] for p in rows})!=len(rows):
         raise ValueError('Duplicate owner directory')
@@ -119,8 +126,6 @@ def sync_names(db, root, files, before):
 
     if COMPOSITION not in files:
         return
-    if '政权属性场/index.json' in files:
-        raise ValueError('Obsolete name table')
     def read(path, key=None):
         return json.loads(b''.join(fs.chunks(db,root,key or files[path],layer=fs.physical_layer(db,path))))
     def put(path, value):
@@ -155,7 +160,6 @@ def sync_names(db, root, files, before):
             for item in (old,new):
                 item['polities'] = [(r['pointId'],r['id']) for r in item['polities']]
                 item.pop('aliases',None)
-                item.pop('territories',None)
         if old!=new:
             raise ValueError('Point identity changed, recompile point composition')
         plan['inputs'][path] = files[path]
@@ -164,4 +168,5 @@ def sync_names(db, root, files, before):
         with tempfile.TemporaryDirectory(dir=stage_root(root)) as tmp:
             path = Path(tmp)/'composition.json'
             path.write_bytes(encode(plan))
-            files[COMPOSITION] = fs.ingest(db,root,path,COMPOSITION)
+            obj = fs.ingest(db,root,path,COMPOSITION)
+            files[COMPOSITION] = obj

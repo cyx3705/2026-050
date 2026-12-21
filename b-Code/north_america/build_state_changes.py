@@ -13,7 +13,7 @@ from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
 ROOT = PROJECT_ROOT
-SOURCE = BUILD / "政权属性场/north-america-history.json"
+from storage.political_assets import join_atlas
 DESTINATION = BUILD / "省份归属场/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 
@@ -129,7 +129,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="rebuild and compare with the generated field")
     args = parser.parse_args()
-    atlas = json.loads(SOURCE.read_bytes())
+    atlas = join_atlas(lambda k: json.loads((BUILD/k).read_bytes()))
     output = build(atlas)
     validate(output)
     if args.check:

@@ -18,8 +18,8 @@ from history.historical_hre import iter_shape_parts, polygonal
 from history.historical_modern_frontiers import date_range
 
 INDEX = BUILD / "政权场" / "history-regions.json"
-OUTPUT = BUILD / "政权属性场" / "history-footprints.json"
-NORTH_AMERICA = BUILD / "政权属性场" / "north-america-history.json"
+OUTPUT = BUILD / "省份归属场/cache/history-footprints.json"
+NORTH_AMERICA = BUILD / "控制等级场/north-america-control.json"
 FIRST = date(1775, 1, 1)
 UNTIL = date(1901, 1, 1)
 # The lower 48 mainland, DC, and nearby coastal islands; excludes Alaska and
@@ -141,7 +141,7 @@ def country_periods(manifest, name, windows):
             boundaries.update((start, end))
 
     with NORTH_AMERICA.open("rb") as stream:
-        origin = json.load(stream)["polity"]["origin"]
+        origin = json.load(stream)["origin"]
     def snapshot(period):
         start, end = period
         active = [row for first, last, row in dated if first <= start < last]

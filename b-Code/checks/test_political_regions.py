@@ -28,8 +28,7 @@ class Politics(unittest.TestCase):
         self.a,self.b = [self.faces.locate(p)[0] for p in [(1,1),(11,1)]]
         self.inputs = dict(membership=[record(self.a,1),record(self.b,1,end=1),
             record(self.b,2,start=1),record(self.b,3,'claim'),record(self.b,4,'claim')],
-            control=[dict(face=self.b,owner=2,start=1,end=8,level='settled')],
-            attributes=[dict(owner=2,start=1,end=2,name='B'),dict(owner=2,start=2,end=8,name='C')])
+            control=[dict(face=self.b,owner=2,start=1,end=8,level='settled')])
 
     def evaluate(self,t):
         return operators().evaluate_vector('polities',self.inputs,day=t,partition=self.faces)
@@ -45,8 +44,8 @@ class Politics(unittest.TestCase):
         self.assertEqual(row['owner'],2)
         self.assertEqual(row['levels'][2],['settled'])
         self.assertEqual(row['claims'],[3,4])
-        self.assertEqual(row['properties'][2]['name'],'B')
-        self.assertEqual(self.evaluate(2).point((10,5))['properties'][2]['name'],'C')
+        self.assertNotIn('properties',row)
+        self.assertEqual(self.evaluate(2).point((10,5))['owner'],2)
         self.assertEqual(self.evaluate(0).point((10,5))['owner'],1)
         self.assertFalse(after.contains((10,5),4))
         self.assertEqual(list(after.window((8,2,9,3))),[self.b])
@@ -100,16 +99,16 @@ class Politics(unittest.TestCase):
 
     def test_borders_use_only_membership(self):
         self.inputs['control'] = []
-        self.inputs['attributes'] = [dict(owner=1,start=0,end=9,color='red')]
-        self.assertEqual(self.evaluate(0).point((1,1))['paint'],'red')
+        self.assertIsNone(self.evaluate(0).point((1,1))['paint'])
         self.assertEqual(len(list(self.evaluate(1).borders())),1)
-        self.inputs['control'] = [dict(face=self.a,owner=1,level='controlled',start=0,end=9),
+        self.inputs['control'] = [dict(face=self.a,owner=1,level='controlled',start=0,end=9,color='red'),
                                   dict(face=self.b,owner=9,level='settled',start=0,end=9)]
         self.inputs['membership'].append(record(self.b,9,'observation'))
         first = self.evaluate(0)
         self.assertFalse(list(first.borders()))
         self.assertEqual(first.point((11,1))['owner'],1)
-        self.assertEqual(first.point((11,1))['paint'],'red')
+        self.assertIsNone(first.point((11,1))['paint'])
+        self.assertEqual(first.point((1,1))['paint'],'red')
         self.assertEqual(first.point((1,1))['shade'],'controlled')
         self.assertEqual(len(list(self.evaluate(1).borders())),1)
         self.assertFalse(list(self.evaluate(0).borders()))
@@ -148,13 +147,13 @@ class Politics(unittest.TestCase):
     def test_semantic_intervals(self):
         common = dict(region='a',owner=0,source='test',start=0,end=10)
         rows = dict(membership=[dict(common,relation='claim')],control=[dict(common,level='claimed')],
-                    attributes=[dict(owner=0,start=0,end=7),dict(owner=0,start=7,end=10)])
+                    dated=[dict(owner=0,start=0,end=7),dict(owner=0,start=7,end=10)])
         self.assertEqual(check_semantics(rows)['assignmentRecords'],0)
         for start in (6,8):
-            rows['attributes'][1]['start'] = start
+            rows['dated'][1]['start'] = start
             with self.assertRaises(ValueError):
                 check_semantics(rows)
-        rows['attributes'][1]['start'] = 7
+        rows['dated'][1]['start'] = 7
         rows['control'][0]['region'] = 'other'
         with self.assertRaisesRegex(ValueError,'Orphan'):
             check_semantics(rows)

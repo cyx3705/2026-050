@@ -53,7 +53,7 @@
       "root": "b-Data",
       "specification": "b-Data/数据存储规范.md",
       "catalog": "catalog.sqlite",
-      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "内水场.pack", "人口密度场.pack", "边界场.pack", "政权归属场.pack", "省份归属场.pack", "控制等级场.pack", "政权属性场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
+      "payloads": ["高度场.pack", "分水岭场.pack", "景观场.pack", "经济场.pack", "建筑场.pack", "内水场.pack", "人口密度场.pack", "边界场.pack", "政权归属场.pack", "省份归属场.pack", "控制等级场.pack", "交通场.pack", "城市场.pack", "民族场.pack", "事件场.pack"]
     },
     "archiveRoots": [
       "b-Data/源数据",
@@ -204,10 +204,8 @@
     "testHistoricalCities": "python -B -X utf8 b-Code checks.test_historical_cities",
     "buildUrbanCentres": "python -B -X utf8 b-Code demographics.build_urban_centres",
     "buildEthnicity": "python -B -X utf8 b-Code demographics.build_ethnicity",
-    "preparePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names --labels",
-    "activatePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names --labels --activate",
-    "preparePointNames": "python -B -X utf8 b-Code storage.migrate_point_names",
-    "activatePointNames": "python -B -X utf8 b-Code storage.migrate_point_names --activate",
+    "preparePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names",
+    "activatePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names --activate",
     "checkPointNames": "python -B -X utf8 b-Code storage.migrate_point_names --check",
     "activatePopulationDensity": "python -B -X utf8 b-Code demographics.migrate_population --activate",
     "preparePopulationDensity": "python -B -X utf8 b-Code demographics.migrate_population",

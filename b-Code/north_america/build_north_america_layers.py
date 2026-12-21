@@ -24,7 +24,8 @@ from north_america import historical_na_laramie as laramie
 from north_america import historical_na_states as states
 from north_america import historical_na_polity as polity
 
-DESTINATION = BUILD / "政权属性场/north-america-history.json"
+from storage.political_assets import join_atlas, split_atlas
+INDEX = BUILD / "政权场/history-regions.json"
 FIRST, LAST = "1775-01-01", "1901-01-01"
 CANADA_SHA = "a5eec0bee2f13a721578fba96b1bcfc5b1720775179d6dae3d7401cd5c495c5a"
 
@@ -168,7 +169,7 @@ def validate(atlas):
 
 
 # DATA-035. Keep the general viewer independent of the full regional atlas.
-FIELD = DESTINATION.with_name("polity-subdivision.json")
+FIELD = BUILD / "控制等级场/polity-subdivision.json"
 
 
 def segments(geom):
@@ -232,9 +233,9 @@ def temporary_edges(footprint, claims, start, until):
 def northern_claims():
     from history.historical_hre import decode_shape
     from shapely.affinity import translate
-    index = json.loads(DESTINATION.with_name("history-regions.json").read_bytes())
+    index = json.loads(INDEX.read_bytes())
     rows = index["source"]["northAmerica1775"]["northernClaims"]
-    with DESTINATION.with_name(index["binFile"]).open("rb") as stream:
+    with INDEX.with_name(index["binFile"]).open("rb") as stream:
         for r in rows:
             item = {key: r[key] for key in ("start", "until", "claim")}
             geom = decode_shape(stream, r)
@@ -379,7 +380,7 @@ def province_field(atlas, check):
     """DATA-040. The regional renderer needs only timed lines and label rings."""
     target = BUILD / "省份归属场/province-history.json"
     records = list(clipped_provinces(atlas))
-    administrations = list(early_administration(atlas, DESTINATION.with_name("history-regions.json")))
+    administrations = list(early_administration(atlas, INDEX))
     releases = [r for rec in records for r in rec["releases"]]
     assert releases and all(rec["start"] < r["start"] < rec["until"]
                             for rec in records for r in rec["releases"])
@@ -474,19 +475,22 @@ if __name__ == "__main__":
     parser.add_argument("--field-only", action="store_true")
     args = parser.parse_args()
     if args.check or args.field_only:
-        result = json.loads(DESTINATION.read_bytes())
+        result = join_atlas(lambda k: json.loads((BUILD/k).read_bytes()))
         if not args.field_only:
             validate(result)
     else:
         result = compile_layers()
-        with NamedTemporaryFile(dir=DESTINATION.parent, delete=False) as f:
-            path = Path(f.name)
-            f.write(json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode())
-        try:
-            validate(json.loads(path.read_bytes()))
-            path.replace(DESTINATION)
-        finally:
-            path.unlink(missing_ok=True)
+        validate(result)
     result["northernClaims"] = list(northern_claims())
     ordinary_field(result, args.check)
     province_field(result, args.check)
+    if not args.check and not args.field_only:
+        del result['northernClaims']
+        timeline = json.loads((BUILD / '省份归属场/province-history.json').read_bytes())
+        for name, value in split_atlas(result, timeline).items():
+            target = BUILD / name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            with NamedTemporaryFile(dir=target.parent, delete=False) as f:
+                path = Path(f.name)
+                f.write(json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode())
+            path.replace(target)

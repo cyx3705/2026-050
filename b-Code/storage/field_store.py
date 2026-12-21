@@ -30,7 +30,7 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '内水场': ['river-coverage'], '人口密度场': ['populationDensity', 'admin1']}
 FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
-          '政权归属场', '控制等级场', '政权属性场', '省份归属场')
+          '政权归属场', '控制等级场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
@@ -319,7 +319,6 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
     lines=('省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json')
-    read('省份归属场/cache/composition.json')
     for src in ['内水场/water-lines.json','分水岭场/global-divides.json',*lines, *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
@@ -346,8 +345,8 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
     rev = read('交通场/latest.json')['revision']
     if '交通场/transport-'+rev+'.bin' not in checks:
         raise ValueError('Missing selected traffic revision')
-    src = '政权属性场/history-regions.json'
-    hist = read(src)
+    src = '省份归属场/cache/composition.json'
+    hist = read(src)['history']
     binary = '省份归属场/cache/'+hist['binFile']
     checks[binary] = hist['binSha256']
     def geographic(x,y):
@@ -440,7 +439,9 @@ def check_pack_only(root):
     folder = Path(root)
     if not folder.exists():
         return
-    reserved = set(FIELDS) | {'人口场','政权场','区域场'}
+    if (folder/'政权属性场.pack').exists():
+        raise ValueError('Retired polity pack in live Data')
+    reserved = set(FIELDS) | {'人口场','政权场','区域场','政权属性场'}
     reserved.update(p.stem for p in folder.glob('*.pack'))
     extra = set()
     for item in folder.iterdir():
@@ -593,9 +594,14 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
         if replacement is None: validate_river_index(workspace,files)
-        if any(k.startswith(('省份归属场/','政权归属场/','政权属性场/','人口密度场/field.json')) for k in before):
-            from storage.point_names import sync_names
+        if any(k.startswith(('省份归属场/','政权归属场/','人口密度场/field.json')) for k in before):
+            from storage.point_names import COMPOSITION, sync_names
+            previous = files.get(COMPOSITION)
             sync_names(db,root,files,before)
+            if previous and previous != files[COMPOSITION]:
+                # Metadata edits repin unchanged geometry. Keep prior revisions independently queryable.
+                checks[COMPOSITION] = files[COMPOSITION]
+                spatial = [(files[COMPOSITION],*row[1:]) if row[0]==previous else row for row in spatial]
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():

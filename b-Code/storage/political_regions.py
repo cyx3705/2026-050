@@ -19,7 +19,7 @@ from storage.field_store import physical_layer, DATA, SCHEMA, catalog, reader, c
 from storage.operator_library import operators
 
 DATES = ('1590-01-01','1755-01-01','1763-02-09','1763-02-10','1867-06-30','1867-07-01','2000-01-01')
-LAYERS = {'membership':'政权归属场','control':'控制等级场','attributes':'政权属性场'}
+LAYERS = {'membership':'政权归属场','control':'控制等级场'}
 MODERN = edges.day('2000-01-01')
 END = edges.day('2001-01-01')
 WINDOW = (-9700000.,4600000.,-7600000.,6100000.)
@@ -139,7 +139,7 @@ class Sources:
                 any(self.files.get(k)!=v for k,v in required.items()) or
                 self.meta['sha256']!=self.files['边界场/edges.bin']):
             raise ValueError('Boundary sources changed, rebuild DATA-078')
-        self.h = json.loads(self.read(edges.HISTORY))
+        self.h = json.loads(self.read(edges.HISTORY))['history']
         if self.h.get('schemaVersion')==4:
             points = json.loads(self.read('政权归属场/points.json'))
             self.h.update(polities=points['polities'],countryCodes=points['codes'],countryAliases=points['aliases'])
@@ -273,10 +273,10 @@ def role(row):
 def global_tables(src):
     """Migrate all source semantics before spatial reconciliation. A source
     footprint digest is NOT a face ID. Join it to complete faces only after
-    overlay validation, and keep the crosswalk outside all three packs."""
+    overlay validation, and keep the crosswalk outside both packs."""
     result = {key:[] for key in LAYERS}
     membership = result['membership']
-    names,attributes = {},defaultdict(list)
+    names,dated = {},defaultdict(list)
     shapes = {}
     # Visit shapes in disk order, never materialise the 1.6 GB archive in RAM.
     for i,a,b in sorted(src.epochs,key=lambda item:src.h['records'][item[0]]['byteOffset']):
@@ -293,16 +293,11 @@ def global_tables(src):
                                order=[-r['area'],r['polityIndex']],
                                source='NMHR/'+str(i)))
         names[owner] = p.get('zhName',p.get('name',owner))
-        attributes[owner,names[owner]].append((a,b))
+        dated[owner,names[owner]].append((a,b))
     raw = src.record(src.h['modernSnapshot'])
     for i,(owner,name,ref) in enumerate(modern(raw,(float('inf'),)*4,with_ref=True)):
         membership.append(dict(region=ref,owner=owner,start=MODERN,end=END,relation='atlas',order=[i],source='NMCC/'+owner))
-        attributes[owner,name].append((MODERN,END))
-    palettes = defaultdict(list)
-    for path,(doc,_) in src.partitions.items():
-        if 'palette' in doc:
-            a,b = edges.interval(doc)
-            palettes[doc['owner']].append(dict(start=a,end=b,colors=doc['palette']))
+        dated[owner,name].append((MODERN,END))
     for path,doc,xy,row,i,a,b in src.spans():
         # Geometry may be shared by several independent claims.
         ref = sha256(xy.astype('<f8',copy=False).tobytes()).hexdigest()
@@ -311,18 +306,16 @@ def global_tables(src):
         membership.append(dict(common,relation=role(row),evidence=row.get('evidence'),code=row.get('code')))
         result['control'].append(dict(common,level=row['ink'],priority=row.get('priority',0)))
         if a<MODERN:
-            attributes[owner,names.get(owner,owner)].append((a,min(b,MODERN)))
+            dated[owner,names.get(owner,owner)].append((a,min(b,MODERN)))
         if b>MODERN:
-            spans = [span for (k,_),values in attributes.items() if k==owner for span in values]
-            attributes[owner,names.get(owner,owner)].extend(edges.subtract((max(a,MODERN),b),spans))
-    for (owner,name),spans in attributes.items():
-        for start,end in edges.merged(spans):
-            result['attributes'].append(dict(owner=owner,start=start,end=end,name=name,
-                palettes=[p for p in palettes[owner] if p['start']<end and start<p['end']]))
+            spans = [span for (k,_),values in dated.items() if k==owner for span in values]
+            dated[owner,names.get(owner,owner)].extend(edges.subtract((max(a,MODERN),b),spans))
+    result['dated'] = [dict(owner=owner,start=start,end=end,name=name)
+                       for (owner,name),spans in dated.items() for start,end in edges.merged(spans)]
     return result
 
 
-def materialize(tables,accepted,t):
+def materialize(tables,accepted,t,partitions):
     # Source IDs refer to a pinned revision, never to a page or a triangle in
     # the derived display. Materialised tables contain only verified face IDs.
     links = defaultdict(set)
@@ -332,31 +325,33 @@ def materialize(tables,accepted,t):
     for key in ('membership','control'):
         out[key] = [dict(r,face=face,start=t,end=t+1) for r in tables[key]
                     if r['start']<=t<r['end'] for face in sorted(links.get(r['source'],()))]
+    for r in out['control']:
+        doc, _ = partitions[r['source'].split('#')[0]]
+        palette = doc.get('palette', {})
+        if r['level'] in palette:
+            r['color'] = palette[r['level']]
     if len(out['membership'])!=len(accepted):
         raise ValueError('Unmatched source semantics')
-    owners = {r['owner'] for r in out['membership']}
-    out['attributes'] = [dict(r,start=t,end=t+1) for r in tables['attributes']
-                         if r['owner'] in owners and r['start']<=t<r['end']]
     return out
 
 
 def check_semantics(rows):
     """Coverage is evidence, never a default flag for political control."""
     spans = defaultdict(list)
-    for r in rows['attributes']:
+    for r in rows['dated']:
         if r['start']>=r['end']:
-            raise ValueError('Empty attribute period')
+            raise ValueError('Empty name period')
         spans[r['owner']].append((r['start'],r['end']))
     for owner,periods in spans.items():
         periods.sort()
         if any(b>c for (_,b),(c,_) in zip(periods,periods[1:])):
-            raise ValueError('Overlapping properties '+str(owner))
+            raise ValueError('Overlapping names '+str(owner))
     indexed = set()
     assigned = []
     for r in rows['membership']:
         span = r['start'],r['end']
         if span[0]>=span[1] or list(edges.subtract(span,spans[r['owner']])):
-            raise ValueError('Missing attributes '+r['source'])
+            raise ValueError('Missing name period '+r['source'])
         indexed.add((r['owner'],r['region'],r['source'],span))
         if r['relation'] in ('atlas','assignment'):
             assigned.append(span)
@@ -406,7 +401,7 @@ def evaluate(source,date,extent,probes,global_rows,whole=False):
     projected = ((sh.transform(g,restore),r) for g,r in evidence)
     accepted,partial = operators().vector('overlayEvidence',faces,projected,selected=selection,diagnostics=diagnostics)
     # A sampled snapshot is never extrapolated to the next requested date.
-    tables = materialize(global_rows,accepted,t)
+    tables = materialize(global_rows,accepted,t,source.partitions)
     result = operators().evaluate_vector('polities',tables,day=t,partition=faces)
     replay_start = perf_counter()
     replay,digest,cached = source.partition(t,extent)
@@ -433,7 +428,7 @@ def evaluate(source,date,extent,probes,global_rows,whole=False):
 
 def pack(folder,tables,parent):
     import io
-    payloads = {key:encode(sorted(rows,key=encode)) for key,rows in tables.items()}
+    payloads = {key:encode(sorted(rows,key=encode)) for key,rows in tables.items() if key in LAYERS}
     digests = {key:sha256(raw).hexdigest() for key,raw in payloads.items()}
     revision = sha256(encode([parent,digests])).hexdigest()
     with closing(sqlite3.connect(catalog(folder))) as db,db:
@@ -530,7 +525,7 @@ def main():
         raw = global_tables(src)
         report['sourceDigests'] = pack(pending,raw,src.rev)
         global_rows = unpack(pending)
-        report['semantics'] = check_semantics(global_rows)
+        report['semantics'] = check_semantics(dict(global_rows,dated=raw['dated']))
         report['sourceRecords'] = {k:len(rows) for k,rows in global_rows.items()}
         print(report['sourceRecords'],flush=True)
         tables = {k:[] for k in LAYERS}

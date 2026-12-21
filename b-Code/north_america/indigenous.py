@@ -200,7 +200,7 @@ def coastal_footprint(p,coast,name):
 def periods(active,relief):
     # Read the archived DATA-028 vector reference. Do not activate its
     # multi-century envelope or ingest the surrender/treaty overlays here.
-    raw=json.loads((active/'政权属性场/north-america-history.json').read_bytes())
+    raw=json.loads((active/'事件场/north-america-history.json').read_bytes())
     source={r['name']:r for r in raw['features'] if r['kind']=='homeland'}
     def group(*names):
         assert all(source[n]['source']==SOURCE_URL for n in names)

@@ -25,7 +25,7 @@ GEOD = Geod(ellps="WGS84")
 
 FIELD = BUILD / "事件场/historical-events.json"
 PARCEL_FIELD = BUILD / "事件场/westward-parcels.json"
-ATLAS = BUILD / "政权属性场/north-america-history.json"
+ATLAS = BUILD / "事件场/north-america-history.json"
 PREFIX = "westward-"
 # DATA-046. This is the sole editable event copy. The independent land
 # catalogue below describes specific tracts, including their areas.
@@ -454,9 +454,9 @@ def main(check, fetch):
     ]}
     from north_america.historical_us_claims import build
     claims = build()
-    target = BUILD / "政权属性场/westward-frontiers.json"
+    from storage.political_assets import join_frontiers, split_frontiers
     if check:
-        assert json.loads(target.read_bytes()) == claims, "Stale frontier claims"
+        assert join_frontiers(lambda k: json.loads((BUILD/k).read_bytes())) == claims, "Stale frontier claims"
         validate(field, required, parcels)
         assert json.loads(PARCEL_FIELD.read_bytes()) == catalogue, "Stale parcel catalogue"
     else:
@@ -484,7 +484,8 @@ def main(check, fetch):
         validate(field, required, parcels)
         if original is not None and FIELD.read_bytes() != original:
             raise RuntimeError("Event field changed during build")
-        write_json(target, claims)
+        for name, payload in split_frontiers(claims).items():
+            write_json(BUILD/name, payload)
         write_json(PARCEL_FIELD, catalogue)
         write_json(FIELD, field)
     print(f"DATA-046 {len(required)} historical events, {len(field['events'])} total, {len(parcels)} searchable parcels")
