@@ -367,18 +367,9 @@ def read_points(out,paths):
             key,=db.execute('SELECT object FROM files JOIN active USING(rev) WHERE path=?',(path,)).fetchone()
             h=sha256()
             point_data=bytearray()
-            cursor=0
-            with (out/(label+'.pack')).open('rb') as f:
-                for pos,offset,size,digest in db.execute(
-                    'SELECT p.pos,b.pos,b.size,b.hash FROM pieces p JOIN blocks b ON b.hash=p.block '
-                    'WHERE p.object=? AND b.layer=? ORDER BY p.pos',(key,label)):
-                    f.seek(offset)
-                    blob=f.read(size)
-                    if len(blob)!=size or cursor!=pos or sha256(blob).hexdigest()!=digest:
-                        raise ValueError('Corrupt candidate block '+path)
-                    h.update(blob)
-                    cursor+=size
-                    if name=='points.bin':point_data.extend(blob)
+            for blob in chunks(db,out,key,layer=label):
+                h.update(blob)
+                if name=='points.bin':point_data.extend(blob)
             if key!=h.hexdigest() or key!=expected:raise ValueError('Corrupt object '+path)
             if name=='points.bin':points[label]=np.frombuffer(point_data,POINT)
     return [points['省份归属场'],points['政权归属场']]

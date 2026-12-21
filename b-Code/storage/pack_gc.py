@@ -155,7 +155,6 @@ def collect_layer(db, root, stage, layer, *, recode=False):
     rows = db.execute("""SELECT hash,size,prior.pos FROM blocks JOIN used USING(layer,hash) LEFT JOIN prior USING(layer,hash)
                          WHERE layer=? ORDER BY prior.pos""", (layer,)).fetchall()
     original = source.stat().st_size
-    recode = recode and layer in fs.ENCODED_LAYERS
     if not recode and not output.exists() and original == sum(size for _,size,_ in rows):
         os.link(source, output)
         return
@@ -176,7 +175,7 @@ def collect_layer(db, root, stage, layer, *, recode=False):
     def transform(pair):
         key,data=pair
         raw=fs.decode_block(data,lengths[key],key)
-        return key,fs.encode_block(layer,raw) if recode else data
+        return key,fs.encode_block(raw) if recode else data
     from concurrent.futures import ThreadPoolExecutor
     with source.open('rb') as src, output.open('ab') as dest, ThreadPoolExecutor(max_workers=6) as pool:
         updates = []

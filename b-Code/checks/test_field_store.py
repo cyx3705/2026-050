@@ -57,7 +57,7 @@ class Storage(unittest.TestCase):
             source.write_bytes(raw)
             with closing(sqlite3.connect(field_store.catalog(root))) as db,db:
                 db.executescript(SCHEMA)
-                for layer in ('交通场','内水场','分水岭场'):
+                for layer in field_store.FIELDS:
                     obj=ingest(db,root,source,layer+'/test.bin')
                     self.assertEqual(obj,hash_bytes(raw))
                     sizes=[r[0] for r in db.execute('SELECT size FROM blocks WHERE layer=? ORDER BY pos',(layer,))]
@@ -105,13 +105,14 @@ class Storage(unittest.TestCase):
                 gc.install(root,stage)
             self.assertEqual(pack.read_bytes(),before)
             gc.install(root,stage)
-            self.assertEqual(pack.read_bytes(),payload+b'new')
+            compact = field_store.encode_block(payload)+b'new'
+            self.assertEqual(pack.read_bytes(),compact)
             gc.install(root,stage,rollback=True)
             self.assertEqual(pack.read_bytes(),before)
             with closing(reader(root)) as db:
                 self.assertEqual(stored(db,'事件场/a','old'),hash_bytes(payload+b'old'))
             gc.automatic(root)
-            self.assertEqual(pack.read_bytes(),payload+b'new')
+            self.assertEqual(pack.read_bytes(),compact)
             clean=gc.state(root)
             gc.automatic(root)
             self.assertEqual(gc.state(root),clean)
@@ -197,9 +198,21 @@ class Storage(unittest.TestCase):
             self.assertFalse(any(p.startswith(('区域场/', '政权场/')) for p in names))
             for name in ('省份归属场/cache/composition.json', '省份归属场/province-history.json',
                          '省份归属场/province-history-CAN.json', '省份归属场/province-history-BNA.json',
-                         '省份归属场/history-state-changes.json', '事件场/treaty-history-CAN.json',
+                         '省份归属场/cache/history-state-changes.json', '事件场/treaty-history-CAN.json',
                          '事件场/westward-parcels.json'):
                 self.assertEqual(hash_bytes((DATA/name).read_bytes()), stored(db, name))
+
+    def test_source_payloads_and_offline_residents(self):
+        import json
+        from storage.compile_display import URBAN, build
+        with closing(reader(DATA)) as db:
+            paths = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+            self.assertTrue(field_store.DERIVED.isdisjoint(paths))
+            info = json.loads((DATA/'城市场/urban-2025.json').read_bytes())
+            self.assertEqual(info['sha256'], paths['城市场/urban-2025.bin'])
+            self.assertEqual((DATA/'城市场/urban-2025.bin').stat().st_size, 4*info['count'])
+            self.assertFalse(any(row['file'].startswith(('人口场/', '人口密度场/')) for row in info['sources']))
+            build(db, URBAN, True)
 
     def test_incremental(self):
         with TemporaryDirectory() as tmp, closing(sqlite3.connect(':memory:')) as db:

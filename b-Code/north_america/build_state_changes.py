@@ -1,5 +1,4 @@
 """DATA-039. Build white-flash meshes for actual U.S. state-boundary changes."""
-from project_paths import PROJECT_ROOT
 import argparse
 from base64 import b64decode, b64encode
 import json
@@ -12,9 +11,8 @@ import shapely as sh
 from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
-ROOT = PROJECT_ROOT
 from storage.political_assets import PARTITIONS, join_atlas
-DESTINATION = BUILD / "省份归属场/history-state-changes.json"
+DESTINATION = BUILD / "省份归属场/cache/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 
 
@@ -136,6 +134,7 @@ def main():
         if output != existing:
             raise SystemExit("Generated state-change field differs from the stored output")
     else:
+        DESTINATION.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(dir=DESTINATION.parent, delete=False) as file:
             path = Path(file.name)
             file.write(json.dumps(output, allow_nan=False, separators=(",", ":")).encode("ascii"))

@@ -12,12 +12,10 @@ import sqlite3
 from storage.field_sources import DATA, FieldPath, stage_root, require_staging
 from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, cache, decode_block
 
-ENCODED_LAYERS = frozenset(('交通场','内水场','分水岭场'))
 
-
-def encode_block(layer, raw):
+def encode_block(raw):
     """DATA-092. Preserve the original block hash and independently seekable offsets."""
-    if layer not in ENCODED_LAYERS or len(raw)<32:
+    if len(raw)<32:
         return raw
     from compression import zstd
     option = zstd.CompressionParameter
@@ -33,7 +31,8 @@ FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民�
           '政权归属场', '政权分区场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
-DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
+DERIVED = {'省份归属场/history-state-changes.json', '内水场/hydro-rivers.csv.gz',
+           '民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
            '人口密度场/density.r8.gz'}
 DIVIDES = ('global-divides.json', 'global-divides.bin')
 
@@ -178,7 +177,7 @@ def write_blocks(db,pack,stream,raster=None):
             raw=data[i:i+CHUNK]
             key=hash_bytes(raw)
             if not db.execute('SELECT 1 FROM blocks WHERE layer=? AND hash=?',(layer,key)).fetchone():
-                packed=encode_block(layer,raw)
+                packed=encode_block(raw)
                 db.execute('INSERT INTO blocks VALUES(?,?,?,?)',(layer,key,len(packed),pack.tell()))
                 pack.write(packed)
             refs.append((size,key))
@@ -383,6 +382,11 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
     for src in ['城市场/global-cities.json','城市场/europe-cities.json','城市场/urban-2025.json',
                 '事件场/historical-events.json','民族场/field.json']:
         meta = read(src)
+        if src == '城市场/urban-2025.json':
+            binary = '城市场/urban-2025.bin'
+            if (root/binary).stat().st_size != meta['count']*4:
+                raise ValueError('Expected only uint32 urban cell IDs')
+            checks[binary] = meta['sha256']
         for kind in ('cities','names','events','regions','context'):
             for i,t in enumerate(meta.get(kind,())):
                 if kind in ('regions','context'):

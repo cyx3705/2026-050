@@ -223,7 +223,6 @@
     "buildAlignedPopulation": "python -B -X utf8 b-Code demographics.build_aligned_population",
     "testAlignedPopulation": "python -B -X utf8 b-Code checks.test_aligned_population",
     "buildNamedRivers": "python -B -X utf8 b-Code water.build_named_rivers",
-    "importHydroRivers": "python -B -X utf8 b-Code water.import_hydro_rivers",
     "buildNamedRiverFlowCandidates": "python -B -X utf8 b-Code water.build_named_river_flow_candidates"
   },
   "externalDependencies": [

@@ -16,7 +16,7 @@ import struct
 import tempfile
 import zipfile
 from pathlib import Path
-from storage.field_sources import BuildPath, BUILD
+from storage.field_sources import BUILD
 
 import numpy as np
 import shapefile
@@ -26,7 +26,7 @@ from shapely import box as boxes
 from shapely.strtree import STRtree
 
 ROOT = PROJECT_ROOT
-SOURCE = BuildPath(ROOT) / "b-Data/源数据/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
+SOURCE = ROOT / "b-Backup/HydroRIVERS/v1.0/HydroRIVERS_v10_shp.zip"
 NAMED = BUILD / "内水场/named-rivers.geojson"
 OUT_POINTS = BUILD / "内水场/named-river-flow-candidates.geojson"
 OUT_SUMMARY = BUILD / "内水场/named-river-flow-summary.csv"

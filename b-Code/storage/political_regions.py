@@ -444,15 +444,7 @@ def unpack(folder):
             obj, = db.execute('SELECT object FROM files JOIN active USING(rev) WHERE path=?',
                               (layer+'/faces.json',)).fetchone()
             row = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
-            raw = bytearray()
-            with (folder/(layer+'.pack')).open('rb') as stream:
-                for pos,offset,size in db.execute(
-                    'SELECT p.pos,b.pos,b.size FROM pieces p JOIN blocks b ON b.hash=p.block '
-                    'WHERE p.object=? AND b.layer=? ORDER BY p.pos',(obj,layer)):
-                    if pos!=len(raw):
-                        raise ValueError('Non-contiguous pack')
-                    stream.seek(offset)
-                    raw.extend(stream.read(size))
+            raw = b''.join(chunks(db,folder,obj,layer=layer))
             if len(raw)!=row[0] or sha256(raw).hexdigest()!=obj:
                 raise ValueError('Damaged '+layer)
             data[key] = json.loads(raw)

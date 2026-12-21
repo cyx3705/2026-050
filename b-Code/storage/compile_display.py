@@ -29,7 +29,36 @@ def digest(path):
 TOPOLOGY = {product: part for part, product in compile_topology.PRODUCTS.items()}
 
 
+URBAN = 'urban-residents-v1'
+URBAN_INPUTS = ('城市场/urban-2025.bin', '人口密度场/tiles.bin', '人口密度场/field.json')
+
+
+def compile_residents(root, dest):
+    from storage.field_sources import FieldPath, native_array
+    data = FieldPath(root)
+    info = json.loads((data/'城市场/urban-2025.json').read_bytes())
+    meta = json.loads((data/URBAN_INPUTS[2]).read_bytes())
+    w, h, tile = 32768, 16384, 256
+    if ((info['year'], info['width'], info['height']) != (2025, w, h)
+            or (meta['year'], meta['width'], meta['height'], meta['tile'], meta['channels'])
+            != (2025, w, h, tile, ['populationDensity', 'admin1'])):
+        raise ValueError('Unaligned urban and density grids')
+    raw = (data/URBAN_INPUTS[0]).read_bytes()
+    cells = np.frombuffer(raw, '<u4')
+    if (not len(cells) or len(cells) != info['count'] or sha256(raw).hexdigest() != info['sha256']
+            or cells[-1] >= w*h or np.any(cells[1:] <= cells[:-1])):
+        raise ValueError('Invalid urban cells')
+    tiles = native_array(data/URBAN_INPUTS[1], '<f4', shape=(h//tile, w//tile, tile, tile, 2))
+    y, x = np.divmod(cells, w)
+    counts = operators().urban_residents(tiles[y//tile, x//tile, y%tile, x%tile, 0], y, 360/w)
+    if np.any(counts < 0) or not np.isfinite(counts).all():
+        raise ValueError('Invalid urban residents')
+    counts.astype('<f4', copy=False).tofile(dest/'residents.bin')
+
+
 def sources(db, product):
+    if product == URBAN:
+        return {name: stored(db, name) for name in URBAN_INPUTS}
     if product in TOPOLOGY:
         return compile_topology.inputs(db, TOPOLOGY[product])
     if product == 'ethnicity':
@@ -203,11 +232,14 @@ def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
         (dest/'density.r8.gz').write_bytes(gzip.compress(raw, compresslevel=5, mtime=0))
 
 
-def validate_files(product, directory, names, revision):
+def validate_files(product, directory, names, revision, *, db=None):
     if product == 'ethnicity':
         from storage.ethnicity_display import validate
         return validate(directory, names, revision)
-    if product == 'global':
+    if product == URBAN:
+        size, = db.execute('SELECT size FROM objects WHERE hash=?', (stored(db, URBAN_INPUTS[0]),)).fetchone()
+        sizes = {'residents.bin': size}
+    elif product == 'global':
         sizes = {f'{c}-{level}.bin': (32768 >> level)*(16384 >> level)*4
                  for c in range(5) for level in range(5)}
         sizes.update({'overview.bin': 2048*1024*16, 'river.bin': 2048*1024*4})
@@ -240,7 +272,7 @@ def validate_files(product, directory, names, revision):
             raise ValueError('Invalid display file size '+name)
 
 
-PRODUCTS = ('global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
+PRODUCTS = (URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
 
 
 def display_revision(db, product):
@@ -271,13 +303,15 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
     start = perf_counter()
     if target.exists() or check:
         manifest = check_manifest(target, inputs)
-        validate_files(product, target, manifest["files"], key)
+        validate_files(product, target, manifest["files"], key, db=db)
         for name, checksum in manifest['files'].items():
             if digest(target/name) != checksum:
                 raise ValueError('Incorrect display digest '+name)
     else:
         with cache.publication('display.tiles', product, key) as stage:
-            if product == 'ethnicity':
+            if product == URBAN:
+                compile_residents(root, stage)
+            elif product == 'ethnicity':
                 from storage.ethnicity_display import compile_pages
                 compile_pages(db, inputs, stage, key)
             elif product.endswith('-fine'):
@@ -285,7 +319,7 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
             else:
                 compile_grid(db, product, inputs, stage, root, boundary_root=boundary_root)
             manifest = dict(inputs=inputs, files={p.name: digest(p) for p in stage.iterdir()})
-            validate_files(product, stage, manifest["files"], key)
+            validate_files(product, stage, manifest["files"], key, db=db)
             (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')
             if sources(db, product) != inputs:
                 raise ValueError('Source changed during compilation')

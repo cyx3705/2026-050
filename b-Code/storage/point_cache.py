@@ -5,7 +5,7 @@ import os
 import sqlite3
 
 from storage.field_store import CHUNK, catalog, chunks, filehash, hash_bytes, pack_path, reader
-from nomos_fields import POINT_PREFIX, cache
+from nomos_fields import POINT_PREFIX, cache, decode_block
 
 PROVINCE = '省份归属场'
 
@@ -52,7 +52,9 @@ def split(root, output):
             raise ValueError('Missing point data')
         for obj in sorted(caches):
             cache.publish_point(chunks(db,root,obj,layer=PROVINCE),obj)
-        needed = {row[0] for obj in sources for row in db.execute('SELECT block FROM pieces WHERE object=?',(obj,))}
+        needed = dict(row for obj in sources for row in db.execute(
+            'SELECT block,min(?,size-pos) FROM pieces JOIN objects ON object=hash WHERE object=?',
+            (CHUNK,obj)))
         with dst, pack_path(root,PROVINCE).open('rb') as old, pack_path(output,PROVINCE).open('xb') as new:
             dst.execute('DELETE FROM blocks WHERE layer=?',(PROVINCE,))
             for block,pos,size in db.execute('SELECT hash,pos,size FROM blocks WHERE layer=? ORDER BY pos',(PROVINCE,)):
@@ -60,11 +62,11 @@ def split(root, output):
                     continue
                 old.seek(pos)
                 data=old.read(size)
-                if len(data)!=size or hash_bytes(data)!=block:
+                if len(data)!=size:
                     raise ValueError('Invalid province block '+block)
+                decode_block(data,needed.pop(block),block)
                 dst.execute('INSERT INTO blocks VALUES(?,?,?,?)',(PROVINCE,block,size,new.tell()))
                 new.write(data)
-                needed.remove(block)
             if needed:
                 raise ValueError('Incomplete source pack')
             new.flush()
