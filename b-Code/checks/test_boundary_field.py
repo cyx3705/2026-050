@@ -1,7 +1,7 @@
 """DATA-078 geometry and time regressions, independent of the installed atlas."""
 import unittest
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from storage.field_sources import cache as products
 import json
 import struct
 
@@ -91,7 +91,7 @@ class Boundaries(unittest.TestCase):
         old = b.day('1899-12-31')
         stop = b.day('2001-01-01')
         edge = np.array([[1.,2.,3.,4.]])
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             spool = b.Spool(Path(tmp))
             for source in ('province','subdivision','atlas','datedLines'):
                 spool.add(edge, [(old,stop),(boundary,stop)], source)
@@ -108,7 +108,7 @@ class Boundaries(unittest.TestCase):
         # A tiny bowtie is two cycles, including the small return loop.
         xy = np.array([[0,0],[2,2],[0,2],[2,0]],float)
         edges = np.column_stack((xy,np.roll(xy,-1,axis=0)))
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             index = Network(edges,Path(tmp))
             try:
                 pairs = index.crossings()
@@ -128,7 +128,7 @@ class Boundaries(unittest.TestCase):
         (xy,ends,times),_ = b.compact(raw)
         blob,page = b.packed_page(xy,ends,times)
         meta = dict(version=1,count=1,periods=1,sha256=b.hash_bytes(blob),pages=[dict(page,offset=0)])
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             src,dst = Path(tmp),Path(tmp)/'boundary'
             (src/'edges.bin').write_bytes(blob)
             from storage.planet_topology import Network
@@ -176,7 +176,7 @@ class Boundaries(unittest.TestCase):
         # Closure for just part of a line's life, with an intervening gap.
         data += [([30,1,31,2],a,z) for a,z in [(2,4),(6,9)]]
         raw = np.array(data,b.RAW)
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             src,dst = Path(tmp)/'input',Path(tmp)/'output'
             src.mkdir()
             (xy,ends,times),_ = b.compact(raw)
@@ -344,7 +344,7 @@ class Boundaries(unittest.TestCase):
                                                 (-1,-1,5,5)),[False,False,True])
 
     def test_stored_query_t_and_page_integrity(self):
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             folder = Path(tmp)
             spool = b.Spool(folder)
             spool.add(np.array([[0,0,3,3],[3,3,0,0],[1,0,0,1]]),[(0,2)],'lines')

@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import struct
 import subprocess
-import tempfile
 
 import numpy as np
 
@@ -95,9 +94,7 @@ def fixture(base):
 
 
 def main():
-    cache = products.cache_root()
-    cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="nomos-traffic-", dir=cache) as scratch:
+    with products.temporary_directory() as scratch:
         base = Path(scratch)/"data"
         base.mkdir()
         source = base / "roads.osm"

@@ -67,4 +67,9 @@ def main(args):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    if not sys.argv[1:] or sys.argv[1] in ('--help', '-h', '--list', 'listPythonCommands'):
+        main(sys.argv[1:])
+    else:
+        from storage.field_sources import cache
+        with cache.tool_environment():
+            main(sys.argv[1:])

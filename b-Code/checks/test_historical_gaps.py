@@ -4,7 +4,7 @@ from datetime import date
 from io import BytesIO
 from pathlib import Path
 import struct
-from tempfile import TemporaryDirectory
+from storage.field_sources import cache as products
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -59,7 +59,7 @@ class CoastalWashTests(unittest.TestCase):
         island = box(50_000, 105_000, 56_000, 115_000)
         tiny_island = box(63_000, 108_000, 63_600, 108_800)
         read_coast = coast_compiler.load_tiled_coast_land
-        with TemporaryDirectory() as directory:
+        with products.temporary_directory() as directory:
             path = Path(directory) / "exterior.bin"
             rings = [np.asarray(poly.exterior.coords[:-1], dtype="<f8") for poly in (claim, island, tiny_island)]
             path.write_bytes(struct.pack("<I", len(rings)) + b"".join(

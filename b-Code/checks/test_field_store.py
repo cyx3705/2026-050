@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from storage import field_store
-from tempfile import TemporaryDirectory
 from contextlib import closing
 from storage.field_sources import DATA, cache as products, stage_root
 from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, reader, stored,
@@ -17,7 +16,7 @@ class Storage(unittest.TestCase):
         import os
         from storage import migrate_point_names as migration, pack_gc
         for fail in (True,False):
-            with self.subTest(fail=fail), TemporaryDirectory(dir=products.cache_root()) as tmp, \
+            with self.subTest(fail=fail), products.temporary_directory() as tmp, \
                     patch.dict(os.environ,NOMOS_GRID_CACHE=str(Path(tmp)/'cache')):
                 root = Path(tmp)/'live'
                 stage = products.workspace(root)/'job'
@@ -50,7 +49,7 @@ class Storage(unittest.TestCase):
 
     def test_mixed_blocks_keep_offsets_and_detect_corruption(self):
         from os import urandom
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             root=Path(tmp)
             raw=bytes(CHUNK)+urandom(CHUNK)+b'abc'*500
             source=root/'fixture'
@@ -75,7 +74,7 @@ class Storage(unittest.TestCase):
     def test_collection_preserves_shared_blocks_and_supports_rollback(self):
         from storage import pack_gc as gc
         from storage.field_store import catalog
-        with TemporaryDirectory() as temp, patch.object(field_store,'FIELDS',('事件场',)), \
+        with products.temporary_directory() as temp, patch.object(field_store,'FIELDS',('事件场',)), \
                 patch.object(field_store,'layout',return_value=({}, {}, {}, [])), patch.object(field_store,'RANKS',{}):
             root, stage = Path(temp).resolve()/'live', Path(temp).resolve()/'stage'
             root.mkdir()
@@ -131,7 +130,7 @@ class Storage(unittest.TestCase):
 
     def test_split_divides_keeps_history_and_restores_after_interrupted_install(self):
         from storage.split_divides import prepare, install
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             root, stage = Path(tmp)/'live', Path(tmp)/'split'
             root.mkdir()
             src = root/'input'
@@ -181,7 +180,7 @@ class Storage(unittest.TestCase):
                 field_store.inventory(root)
 
     def test_historical_city_replacement_requires_both_files(self):
-        with TemporaryDirectory(dir=products.cache_root()) as tmp:
+        with products.temporary_directory(staging=True) as tmp:
             stage=Path(tmp)/'stage'
             city=stage/'城市场'
             city.mkdir(parents=True)
@@ -215,7 +214,7 @@ class Storage(unittest.TestCase):
             build(db, URBAN, True)
 
     def test_incremental(self):
-        with TemporaryDirectory() as tmp, closing(sqlite3.connect(':memory:')) as db:
+        with products.temporary_directory() as tmp, closing(sqlite3.connect(':memory:')) as db:
             root = Path(tmp)
             db.executescript(SCHEMA)
             path = root/'tiles.bin'
@@ -244,7 +243,7 @@ class Storage(unittest.TestCase):
 
     def test_packs_are_independent_even_for_identical_blocks(self):
         from storage.field_sources import FieldPath
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             root=Path(tmp)
             source=root/'fixture'
             source.write_bytes(bytes(CHUNK)+b'hello')
@@ -268,10 +267,10 @@ class Storage(unittest.TestCase):
                 FieldPath(root/'省份归属场/test.bin').read_bytes()
 
     def test_reader_stays_on_last_verified_snapshot(self):
-        with TemporaryDirectory() as tmp, patch.object(field_store,'FIELDS',['事件场']), \
+        with products.temporary_directory() as tmp, patch.object(field_store,'FIELDS',['事件场']), \
                 patch.object(field_store,'RANKS',{}), patch.object(field_store,'layout',return_value=({}, {}, {}, [])):
             root = Path(tmp)
-            stage = self.enterContext(TemporaryDirectory(dir=products.cache_root()))
+            stage = self.enterContext(products.temporary_directory())
             self.enterContext(patch.dict('os.environ', NOMOS_GRID_CACHE=stage))
             path = stage_root(root)/'事件场/sample.bin'
             path.parent.mkdir()
@@ -319,7 +318,7 @@ class Storage(unittest.TestCase):
 
     def test_pack_only_gate(self):
         from storage.field_sources import BuildPath, FieldPath
-        with TemporaryDirectory() as tmp, TemporaryDirectory(dir=products.cache_root()) as cache, \
+        with products.temporary_directory() as tmp, products.temporary_directory() as cache, \
                 patch.dict('os.environ',NOMOS_GRID_CACHE=cache):
             root=Path(tmp)
             name='事件场/historical-events.json'
@@ -384,7 +383,7 @@ class Storage(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'F:'):
                         products.asset('display.tiles')
         check_cache_location = products.check_data
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             check_cache_location(Path(tmp))
             (Path(tmp)/'display-v3').mkdir()
             with self.assertRaisesRegex(ValueError, 'forbidden'):
@@ -399,7 +398,7 @@ class Storage(unittest.TestCase):
             self.skipTest('F: is required')
         with self.assertRaises(ValueError):
             products.require_workspace('C:/not-cache')
-        with TemporaryDirectory(dir=products.cache_root()) as tmp, patch.dict(os.environ,NOMOS_GRID_CACHE=tmp):
+        with products.temporary_directory() as tmp, patch.dict(os.environ,NOMOS_GRID_CACHE=tmp):
             root=Path(tmp)/'sources'
             root.mkdir()
             name='省份归属场/cache/units.bin'
@@ -426,7 +425,7 @@ class Storage(unittest.TestCase):
         import json
         from storage.field_sources import FieldPath
         from storage.field_store import inventory
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             misplaced = Path(tmp)/'内水场/exterior.bin'
             misplaced.parent.mkdir()
             misplaced.write_bytes(b'wrong generator')

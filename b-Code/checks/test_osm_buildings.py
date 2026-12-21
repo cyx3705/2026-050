@@ -3,7 +3,7 @@ import json
 import gzip
 import sqlite3
 import subprocess
-import tempfile
+from storage.field_sources import cache as products
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -45,7 +45,7 @@ def fixture(path):
 
 class Buildings(unittest.TestCase):
     def test_reject_invalid_fraction_even_with_matching_checksum(self):
-        with tempfile.TemporaryDirectory() as directory, closing(sqlite3.connect(':memory:')) as db:
+        with products.temporary_directory() as directory, closing(sqlite3.connect(':memory:')) as db:
             db.executescript(SCHEMA)
             root = Path(directory)
             path = root/'tiles.bin'
@@ -57,11 +57,13 @@ class Buildings(unittest.TestCase):
                     ingest(db,root,path,'建筑场/tiles.bin',raster=meta)
 
     def test_coverage(self):
-        scratch = subprocess.check_output(['wsl.exe','-e','mktemp','-d','/tmp/nomos-test.XXXXXXXX'],text=True).strip()
-        self.addCleanup(wsl,scratch,'python3','-c',
-                        'from pathlib import Path; import shutil; d=Path.cwd(); assert d.match("/tmp/nomos-test.????????"); shutil.rmtree(d)')
+        work = self.enterContext(products.temporary_directory())
+        scratch = subprocess.check_output(['wsl.exe', '-e', 'wslpath', '-a', '-u', work],
+                                          text=True, encoding='utf8').strip()
+        if not scratch.startswith('/'):
+            raise ValueError('Expected an absolute WSL work directory')
         compile_tools(scratch)
-        with tempfile.TemporaryDirectory() as directory:
+        with products.temporary_directory() as directory:
             path = Path(directory)/'fixture.osm.pbf'
             fixture(path)
             sections = boundaries(path)
@@ -74,7 +76,7 @@ class Buildings(unittest.TestCase):
         def tile(row,col):
             raw=wsl(scratch,'cat','coverage/'+str(row*128+col),capture_output=True).stdout
             return np.frombuffer(raw,'<f4').reshape(256,256)
-        with tempfile.TemporaryDirectory() as directory:
+        with products.temporary_directory() as directory:
             dest=Path(directory)
             stats=package_detail(scratch,dest)
             index=json.loads((dest/'detail/index.json').read_bytes())

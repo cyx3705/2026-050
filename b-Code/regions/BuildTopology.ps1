@@ -18,6 +18,7 @@ New-Item -ItemType Directory -Force -Path $objects | Out-Null
 Push-Location $objects
 try {
     $cmd='call "{0}" >nul && cl /nologo /std:c++17 /O2 /fp:precise /EHsc /utf-8 /MT /W4 /MP /I"{1}" /I"{2}" {3} /Fe:"{4}"' -f $vcvars,$include,$src,$units,$binary
-    & cmd.exe /d /c $cmd
+    $OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $cmd | & node (Join-Path $PSScriptRoot '../../../2026-052-NomosCore/b-缓存库/run-compiler.mjs')
     if($LASTEXITCODE){throw 'Topology compiler build failed'}
 } finally { Pop-Location }

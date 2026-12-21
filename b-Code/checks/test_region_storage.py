@@ -4,7 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from storage.field_sources import cache as products
 import unittest
 from unittest.mock import patch
 import sqlite3
@@ -68,7 +68,7 @@ class ModernSnapshot(unittest.TestCase):
 
 class RegionStorage(unittest.TestCase):
     def setUp(self):
-        temp = TemporaryDirectory()
+        temp = products.temporary_directory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.index = self.root / "history-regions.json"

@@ -1,6 +1,6 @@
 """Independent regressions for DATA-084 offline point compilation."""
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from storage.field_sources import cache as products
 import unittest
 
 import numpy as np
@@ -71,7 +71,7 @@ class PointMigration(unittest.TestCase):
         self.assertFalse(province.any())
 
     def test_coast_closes_but_never_draws(self):
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             g=Path(tmp)
             np.array([[0,0],[0,2],[1,0],[1,2],[2,0],[2,2]],'<f8').tofile(g/'vertices.bin')
             pairs=[(0,1),(0,2),(1,3),(2,3),(2,4),(3,5),(4,5)]

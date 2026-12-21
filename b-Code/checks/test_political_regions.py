@@ -1,7 +1,7 @@
 """DATA-076 reproducible geometry, evidence and candidate pack checks."""
 from copy import deepcopy
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from storage.field_sources import cache as products
 import unittest
 
 import shapely as sh
@@ -128,7 +128,7 @@ class Politics(unittest.TestCase):
             (0,day('0001-04-01'),day('0003-01-01')),(1,day('0001-03-01'),day('0001-04-01'))])
 
     def test_pack_isolation(self):
-        with TemporaryDirectory() as tmp:
+        with products.temporary_directory() as tmp:
             path = Path(tmp)
             baseline = pack(path,self.inputs,'base')
             for k in LAYERS:
@@ -140,8 +140,12 @@ class Politics(unittest.TestCase):
                 self.assertEqual([name for name in updated if updated[name]!=baseline[name]],[k])
                 self.assertEqual(len(unpack(target)[k]),len(rows[k]))
             with (path/'政权分区场.pack').open('r+b') as f:
+                # The block reader rejects a broken Zstd header before unpack checks the object.
+                compressed = f.read(4) == b'\x28\xb5\x2f\xfd'
+                f.seek(0)
                 f.write(b'!')
-            with self.assertRaisesRegex(ValueError,'Damaged'):
+            expected = r'^Corrupt field frame$' if compressed else r'^Corrupt field block [0-9a-f]{64}$'
+            with self.assertRaisesRegex(ValueError,expected):
                 unpack(path)
 
     def test_semantic_intervals(self):

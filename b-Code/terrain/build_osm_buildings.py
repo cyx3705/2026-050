@@ -113,7 +113,7 @@ def compile_tools(scratch):
         source = Path(__file__).with_name('building_'+module+'.cpp')
         flags = ['-L'+libs, '-Wl,-rpath,'+libs, '-lpolyclipping', libs+'/libz.a'] if target=='raster' else [libs+'/libz.a']
         print('Compiling', module, flush=True)
-        wsl(scratch, 'g++', '-std=c++17', '-DNDEBUG', '-O3', '-fopenmp', '-isystem', prefix+'/include',
+        wsl(scratch, 'env', 'TMPDIR='+scratch, 'g++', '-std=c++17', '-DNDEBUG', '-O3', '-fopenmp', '-isystem', prefix+'/include',
             '-x', 'c++', '-', '-x', 'none', *flags, '-o', target, input=source.read_bytes())
 
 

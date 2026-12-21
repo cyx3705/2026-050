@@ -2,7 +2,7 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
-import tempfile
+from storage.field_sources import cache as products
 import numpy as np
 from water.osm_water_source import extract
 from water.osm_river_names import compile_names
@@ -29,7 +29,7 @@ XML = """<osm version="0.6" generator="Nomos">
 
 
 def main():
-    with tempfile.TemporaryDirectory() as tmp:
+    with products.temporary_directory(staging=True) as tmp:
         folder = Path(tmp)
         source = folder / 'source.osm'
         source.write_text(XML, encoding='utf8')
