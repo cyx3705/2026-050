@@ -28,7 +28,7 @@ class Politics(unittest.TestCase):
         self.a,self.b = [self.faces.locate(p)[0] for p in [(1,1),(11,1)]]
         self.inputs = dict(membership=[record(self.a,1),record(self.b,1,end=1),
             record(self.b,2,start=1),record(self.b,3,'claim'),record(self.b,4,'claim')],
-            control=[dict(face=self.b,owner=2,start=1,end=8,level='settled')])
+            polityPartitions=[dict(face=self.b,owner=2,start=1,end=8,level='settled')])
 
     def evaluate(self,t):
         return operators().evaluate_vector('polities',self.inputs,day=t,partition=self.faces)
@@ -98,10 +98,10 @@ class Politics(unittest.TestCase):
         self.assertFalse(link['complete'])
 
     def test_borders_use_only_membership(self):
-        self.inputs['control'] = []
+        self.inputs['polityPartitions'] = []
         self.assertIsNone(self.evaluate(0).point((1,1))['paint'])
         self.assertEqual(len(list(self.evaluate(1).borders())),1)
-        self.inputs['control'] = [dict(face=self.a,owner=1,level='controlled',start=0,end=9,color='red'),
+        self.inputs['polityPartitions'] = [dict(face=self.a,owner=1,level='controlled',start=0,end=9,color='red'),
                                   dict(face=self.b,owner=9,level='settled',start=0,end=9)]
         self.inputs['membership'].append(record(self.b,9,'observation'))
         first = self.evaluate(0)
@@ -139,14 +139,14 @@ class Politics(unittest.TestCase):
                 updated = pack(target,rows,'base')
                 self.assertEqual([name for name in updated if updated[name]!=baseline[name]],[k])
                 self.assertEqual(len(unpack(target)[k]),len(rows[k]))
-            with (path/'控制等级场.pack').open('r+b') as f:
+            with (path/'政权分区场.pack').open('r+b') as f:
                 f.write(b'!')
             with self.assertRaisesRegex(ValueError,'Damaged'):
                 unpack(path)
 
     def test_semantic_intervals(self):
         common = dict(region='a',owner=0,source='test',start=0,end=10)
-        rows = dict(membership=[dict(common,relation='claim')],control=[dict(common,level='claimed')],
+        rows = dict(membership=[dict(common,relation='claim')],polityPartitions=[dict(common,level='claimed')],
                     dated=[dict(owner=0,start=0,end=7),dict(owner=0,start=7,end=10)])
         self.assertEqual(check_semantics(rows)['assignmentRecords'],0)
         for start in (6,8):
@@ -154,7 +154,7 @@ class Politics(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_semantics(rows)
         rows['dated'][1]['start'] = 7
-        rows['control'][0]['region'] = 'other'
+        rows['polityPartitions'][0]['region'] = 'other'
         with self.assertRaisesRegex(ValueError,'Orphan'):
             check_semantics(rows)
 

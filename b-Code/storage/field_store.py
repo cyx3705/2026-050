@@ -30,7 +30,7 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '内水场': ['river-coverage'], '人口密度场': ['populationDensity', 'admin1']}
 FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
-          '政权归属场', '控制等级场', '省份归属场')
+          '政权归属场', '政权分区场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
@@ -439,9 +439,9 @@ def check_pack_only(root):
     folder = Path(root)
     if not folder.exists():
         return
-    if (folder/'政权属性场.pack').exists():
+    if any((folder/name).exists() for name in ('政权属性场.pack','控制等级场.pack')):
         raise ValueError('Retired polity pack in live Data')
-    reserved = set(FIELDS) | {'人口场','政权场','区域场','政权属性场'}
+    reserved = set(FIELDS) | {'人口场','政权场','区域场','政权属性场','控制等级场'}
     reserved.update(p.stem for p in folder.glob('*.pack'))
     extra = set()
     for item in folder.iterdir():
@@ -537,7 +537,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             if pair.intersection(entries) and not pair.issubset(entries):
                 raise ValueError('Expected paired historical city files')
             if not entries or any(not (p.startswith('省份归属场/province-history-') or
-                                       p.startswith('控制等级场/polity-subdivision-') or
+                                       p.startswith('政权分区场/polity-subdivision-') or
                                        p.startswith('事件场/treaty-history-')) or
                                   not p.endswith('.json') for p in entries if p not in pair):
                 raise ValueError('Expected isolated historical fields')
@@ -663,7 +663,11 @@ def check(root):
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
         if '省份归属场/cache/composition.json' in current:
             from storage.point_names import check_names
-            check_names(lambda path:json.loads((root/path).read_bytes()))
+            from storage.political_assets import check_partitions
+            def read_json(path):
+                return json.loads((root/path).read_bytes())
+            check_names(read_json)
+            print('Verified partition spans',check_partitions(current,read_json))
         if any(name.split('/',1)[0] not in FIELDS for name in current):
             raise ValueError('Unknown field in active revision')
         if any(divide_path(name)!=name for name in current):

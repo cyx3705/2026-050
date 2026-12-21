@@ -114,16 +114,23 @@ def assemble(work,root):
             historicalBoundary=dict(edges=boundary['sha256'],exterior=boundary['exterior']['sha256']))
         save(layer+'/points.json',desc)
     print('Merged source dates and geometry',len(periods),flush=True)
-    # Keep dated names and control sources, never the atlas/modern polygon bundle.
-    def rewrite(r):
-        return dict(r,source=r['source'].replace('政权场/polity-subdivision','控制等级场/polity-subdivision'))
-    levels=[rewrite(row) for row in read('控制等级场/records.json')]
-    save('控制等级场/records.json',levels)
-    claims=[rewrite(row) for row in read('政权归属场/records.json') if row['relation'] in ('observation','claim')]
-    save('政权归属场/records.json',claims)
+    # Import each partition once. The point index needs only its owner.
+    partition_owners=set()
     for key in files:
-        if key.startswith('政权场/polity-subdivision'):
-            assets[key.replace('政权场/','控制等级场/')]=work/key
+        if not key.startswith('政权场/polity-subdivision'):
+            continue
+        mesh=read(key)
+        if 'contactLand' in mesh:
+            continue
+        if mesh.get('contact') and mesh.get('underlay'):
+            mesh['paintOnly']=True
+        for attr in ('contact','underlay','palette','legend','baseInk'):
+            mesh.pop(attr,None)
+        for row in mesh['spans']:
+            if 'id' in row and mesh['owner']=='United States of America':
+                row.setdefault('start','1776-07-04')
+        save('政权分区场/'+key.split('/')[1],mesh)
+        partition_owners.add(mesh['owner'])
     from storage.political_assets import (attach_history, split_frontiers, split_atlas,
                                           territory_index, TERRITORIES, FOOTPRINTS)
     for name,value in split_frontiers(read('政权场/westward-frontiers.json')).items():
@@ -137,19 +144,18 @@ def assemble(work,root):
     dated=directory.pop('dated')
     old=read('政权场/history-regions.json')
     relevant={k for period in periods for k in period['records']}
-    preserved=relevant|{r['owner'] for r in levels+claims}|set(directory['codes'].values())
+    preserved=relevant|partition_owners|set(directory['codes'].values())
     directory['polities']=[p for p in directory['polities'] if p['id'] in preserved]
     directory['aliases']={k:v for k,v in directory['aliases'].items() if k in preserved or v in preserved}
     idx={row['id']:i for i,row in enumerate(directory['polities'])}
     oldRecords={old['polities'][r['polityIndex']]['id']:r for r in old['records'] if r['fromYear']==2000}
     if relevant-idx.keys():raise ValueError('Unregistered owners '+str(relevant-idx.keys()))
     prior={k for period in periods if period['start']<edges.HISTORICAL_END for k in period['records']}
-    controlOwners={r['owner'] for r in levels+claims}
     retained=[]
     for row in dated:
         k=row['owner']
         if k not in preserved:continue
-        if k not in prior and k not in controlOwners:
+        if k not in prior and k not in partition_owners:
             if row['end']<=edges.HISTORICAL_END:continue
             row=dict(row,start=max(edges.HISTORICAL_END,row['start']))
         retained.append(row)
@@ -185,7 +191,7 @@ def assemble(work,root):
     save(PROVINCE,province)
     inputs=plan['inputs'].copy()
     for name in ['边界场/field.json','边界场/edges.bin',*assets]:
-        if name.startswith(('事件场/', '边界场/westward-', '省份归属场/north-america-', '控制等级场/north-america-')) or name==FOOTPRINTS:
+        if name.startswith(('事件场/', '边界场/westward-', '省份归属场/north-america-')) or name==FOOTPRINTS:
             continue
         inputs[name]=filehash(assets[name]) if name in assets else files[name]
     projection=dict(version=1,plan='pointPolities',inputs=inputs,periods=periods,historicalRegion='north-america')
@@ -202,9 +208,6 @@ def publish(work,root,*,backup=None,verified=None):
     parent=(work/'revision').read_text()
     output=work/'release'
     assets={p.relative_to(output).as_posix():p for p in output.rglob('*') if p.is_file()}
-    for key in files:
-        if key.startswith('政权场/polity-subdivision'):
-            assets[key.replace('政权场/','控制等级场/')]=work/key
     if not (output/'省份归属场/cache/composition.json').is_file():raise ValueError('Incomplete release')
     if backup is not None:
         backup.mkdir()
@@ -215,7 +218,7 @@ def publish(work,root,*,backup=None,verified=None):
         files={k:v for k,v in files.items() if not k.startswith('政权场/')}
         for name,path in sorted(assets.items()):
             layer=name.split('/')[0]
-            if layer not in ('边界场','省份归属场','政权归属场','控制等级场','事件场'):raise ValueError(name)
+            if layer not in ('边界场','省份归属场','政权归属场','政权分区场','事件场'):raise ValueError(name)
             obj=ingest(db,root,path,name)
             layer=physical_layer(db,name)
             if layer!=products.POINT_LAYER:
@@ -288,7 +291,7 @@ def compile_history(root,base,proof):
                 for block in chunks(db,root,obj,layer=physical_layer(db,name)):f.write(block)
             assert filehash(path)==obj
         for name in files:
-            if name.startswith(('政权归属场/','控制等级场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
+            if name.startswith(('政权归属场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
         export('政权场/'+read('政权场/history-regions.json')['binFile'])
         print('extracted',flush=True)
     m=read('边界场/field.json')
@@ -365,7 +368,7 @@ def compile_history(root,base,proof):
     h=read('政权场/history-regions.json')
     extent=(-20037509,450000,-1000000,20037509)
     rows={}
-    for item in read('政权归属场/records.json'):
+    for item in read('政权归属场/index.json')['atlas']:
         if item['relation']!='atlas' or item['start']>=end:continue
         key=item['source']
         rec=h['records'][int(key[5:])]

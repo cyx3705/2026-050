@@ -9,7 +9,7 @@ import shutil
 import sqlite3
 
 from storage.field_store import DATA, GRID, catalog, chunks, reader, intern, hash_bytes
-from storage.political_regions import Sources, LAYERS, global_tables, check_semantics, encode, audit
+from storage.political_regions import Sources, global_tables, check_semantics, encode, audit
 
 
 def revision(files):
@@ -36,7 +36,7 @@ def append(db,root,values,parent):
 def write_tables(db,root,files,values):
     for name,data in values.items():
         layer = name.split('/')[0]
-        if layer not in LAYERS.values():
+        if name != '政权归属场/index.json':
             raise ValueError(name)
         with (root/(layer+'.pack')).open('ab') as stream:
             obj = intern(db,stream,io.BytesIO(data))
@@ -76,9 +76,10 @@ def compile_tables(src):
     dated = rows['dated']
     directory = dict(polities=src.h['polities'],aliases=src.h.get('countryAliases',{}),
                      codes=src.h.get('countryCodes',{}),dated=dated)
-    values = {layer+'/records.json':encode(sorted(rows[key],key=encode)) for key,layer in LAYERS.items()}
+    values = {}
+    atlas = sorted((r for r in rows['membership'] if r['relation']=='atlas'),key=encode)
     # Store only references and semantics. All point arrays stay in their original files.
-    values['政权归属场/index.json'] = encode(dict(version=1,inputs=sources,regions=refs,
+    values['政权归属场/index.json'] = encode(dict(version=1,atlas=atlas,inputs=sources,regions=refs,
         modern=src.h['modernSnapshot'],origins=sorted(src.origins),directory=directory))
     return values
 
@@ -95,8 +96,8 @@ def prepare(out):
         summary = audit(src)
         print('Verified',summary,flush=True)
         # The test root has its own catalog. Large immutable inputs are
-        # read-only shares; only the two new tables may be appended.
-        newpacks = {v+'.pack' for v in LAYERS.values()}
+        # read-only shares; only the atlas index may be appended.
+        newpacks = {'政权归属场.pack'}
         for path in root.glob('*.pack'):
             if path.name in newpacks:
                 shutil.copyfile(path,out/path.name)
@@ -117,7 +118,7 @@ def install(out):
     stamp = json.loads((out/'political-release.json').read_bytes())
     if root==out:
         raise ValueError('Invalid release path')
-    expected = {layer+'/records.json' for layer in LAYERS.values()} | {'政权归属场/index.json'}
+    expected = {'政权归属场/index.json'}
     if set(stamp['objects'])!=expected:
         raise ValueError('Incomplete political release')
     with closing(reader(out)) as candidate:

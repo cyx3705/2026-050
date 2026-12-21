@@ -280,14 +280,12 @@ def inputs(files):
     if '政权归属场/points.json' in files:
         names.add('政权归属场/points.json')
     names.update(f for f in files if f.endswith('.json') and
-                 f.startswith(('省份归属场/province-history','控制等级场/polity-subdivision')))
+                 f.startswith(('省份归属场/province-history','政权分区场/polity-subdivision')))
     return sorted(names)
 
 
 def paint_only(doc):
-    # Contact underlays are overlapping claim, control and settlement masks.
-    # Their clipping corridors and charter envelopes are not partition lines.
-    return 'contactLand' in doc or bool(doc.get('contact') and doc.get('underlay'))
+    return doc.get('paintOnly') is True
 
 
 # DATA-078. Apply the resolution limit to the administrative source only.
@@ -350,7 +348,7 @@ def extract(data,work):
                         if span[0]<span[1]:
                             xy = np.frombuffer(base64.b64decode(s['edges'],validate=True),'<f4').reshape(-1,4)
                             spool.add(xy+np.tile(m['origin'],2),[span],'province')
-            elif path.startswith('控制等级场/polity-subdivision'):
+            elif path.startswith('政权分区场/polity-subdivision'):
                 # coastSha256 describes how the archived subdivision was authored.
                 # It is not an instruction to load its old coastline into the network.
                 if paint_only(m):
@@ -360,12 +358,6 @@ def extract(data,work):
                     raise ValueError(path)
                 xy = np.frombuffer(vertices,'<f4').reshape(-1,2)
                 scope = interval(m)
-                if not m.get('first') and not m.get('until') and not m.get('palette'):
-                    # Legacy undated cessions start when the owning polity first exists.
-                    atlas = docs[HISTORY]
-                    periods = [interval(r) for r in atlas['records']
-                               if atlas['polities'][r['polityIndex']]['id']==m['owner']]
-                    scope = (min(a for a,_ in periods),max(b for _,b in periods))
                 scope = (scope[0], min(scope[1],HISTORICAL_END))
                 for s in m['spans']:
                     a,n = s['first'],s['count']

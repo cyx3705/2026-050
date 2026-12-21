@@ -2,7 +2,7 @@
 
 ATLAS = '事件场/north-america-history.json'
 STATES = '省份归属场/north-america-states.json'
-CONTROL = '控制等级场/north-america-control.json'
+PARTITIONS = '政权分区场/polity-subdivision.json'
 FRONTIERS = '边界场/westward-frontiers.json'
 DISPUTES = '事件场/westward-disputes.json'
 TERRITORIES = '省份归属场/cache/overseas.tsv'
@@ -42,7 +42,7 @@ def split_atlas(atlas, timeline):
             state['label'] = row['label'][:3]+row['label'][5:]
         states.append(state)
     return {ATLAS:{k:v for k,v in atlas.items() if k not in ('states','polity')},
-            STATES:states, CONTROL:atlas['polity']}
+            STATES:states}
 
 
 def join_atlas(read):
@@ -64,7 +64,7 @@ def join_atlas(read):
         state = {k:row[k] if k in row else ref[k] for k in ('code','start','until','geometry','edges')}
         state['label'] = pos[:3]+pair+pos[-1:]
         states.append(state)
-    return dict(read(ATLAS), states=states, polity=read(CONTROL))
+    return dict(read(ATLAS), states=states)
 
 
 def split_frontiers(claims):
@@ -109,3 +109,37 @@ def attach_history(plan, history, polities):
         raise ValueError('Missing shapes')
     plan['history'] = history
     plan['periods'] = [dict(start=p['start'],end=p['end'],count=len(p['records'])) for p in plan['periods']]
+
+
+def check_partitions(files, read):
+    """The dated triangle spans are the sole source of partition semantics."""
+    from base64 import b64decode
+    from hashlib import sha256
+    from storage.boundary_field import day
+    from storage.point_names import COMPOSITION
+    from re import fullmatch
+
+    names = {k for k in files if k.startswith('政权分区场/')}
+    pins = read(COMPOSITION)['inputs']
+    if (PARTITIONS not in names or '政权归属场/records.json' in files or
+            {k for k in pins if k.startswith('政权分区场/')} != names):
+        raise ValueError('Invalid partition directory')
+    count = 0
+    for key in sorted(names):
+        if not fullmatch(r'政权分区场/polity-subdivision(?:-[A-Z0-9_]+)*\.json',key) or files[key]!=pins[key]:
+            raise ValueError('Stale partition '+key)
+        mesh = read(key)
+        if not mesh['owner'] or not mesh['spans'] or {'palette','legend','baseInk','contactLand','contact','underlay'} & mesh.keys():
+            raise ValueError('Invalid partition source '+key)
+        raw = b64decode(mesh['vertices'],validate=True)
+        offset = 0
+        for r in mesh['spans']:
+            if (r['first']!=offset or r['count']<=0 or r['count']%3 or not r['ink'] or
+                    type(r['priority']) is not int or day(r['start'])>=day(r['until']) or
+                    mesh.get('first',r['start'])>r['start'] or r['until']>mesh.get('until',r['until'])):
+                raise ValueError('Invalid partition interval or range '+key)
+            offset += r['count']
+        if offset*8!=len(raw) or sha256(raw).hexdigest()!=mesh['sha256']:
+            raise ValueError('Corrupt partition vertices '+key)
+        count += len(mesh['spans'])
+    return count

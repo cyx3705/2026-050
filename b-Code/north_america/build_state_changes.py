@@ -13,21 +13,20 @@ from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
 ROOT = PROJECT_ROOT
-from storage.political_assets import join_atlas
+from storage.political_assets import PARTITIONS, join_atlas
 DESTINATION = BUILD / "省份归属场/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 
 
-def state_geometries(atlas):
+def state_geometries(polity):
     """Rebuild each state-period from the source's projected triangle vertices."""
-    polity = atlas["polity"]
     vertices = np.frombuffer(b64decode(polity["vertices"], validate=True), dtype="<f4")
     if vertices.size % 2:
         raise ValueError("Polity vertex buffer has an incomplete xy pair")
     vertices = vertices.reshape(-1, 2)
     result = {}
     for span in polity["spans"]:
-        if "code" not in span:
+        if "code" not in span or span["start"] >= END_OF_STATE_HISTORY:
             continue
         first, count = span["first"], span["count"]
         if count <= 0 or count % 3 or first < 0 or first + count > len(vertices):
@@ -72,8 +71,8 @@ def encode_change(geometry):
     return b64encode(encoded).decode("ascii")
 
 
-def build(atlas):
-    by_state = state_geometries(atlas)
+def build(atlas, partitions):
+    by_state = state_geometries(partitions)
     claims = [(item["until"], sh.transform(shape(geo), polity_field.project, interleaved=False))
               for item, geo in polity_field.parts(atlas) if "id" in item]
     index = sh.STRtree([g for _, g in claims])
@@ -130,7 +129,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="rebuild and compare with the generated field")
     args = parser.parse_args()
     atlas = join_atlas(lambda k: json.loads((BUILD/k).read_bytes()))
-    output = build(atlas)
+    output = build(atlas, json.loads((BUILD / PARTITIONS).read_bytes()))
     validate(output)
     if args.check:
         existing = json.loads(DESTINATION.read_bytes())

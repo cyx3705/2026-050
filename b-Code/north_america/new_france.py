@@ -20,7 +20,7 @@ from north_america.build_canada import ROOT, ORIGIN, project, snapshot
 from storage.field_sources import FieldPath, BUILD
 from storage.field_store import sync
 
-NAME = '控制等级场/polity-subdivision-NFR.json'
+NAME = '政权分区场/polity-subdivision-NFR.json'
 CACHE = ROOT / '源数据' / 'NA-New-France'
 SOURCES = {
     'divides': ('https://f000.backblazeb2.com/file/hydrobasins/standard/hybas_na_lev10_v1c.zip',
@@ -45,9 +45,6 @@ REFS = {
     'siege': PARKS+'qc/ristigouche/culture/histoire-history/contexte',
     'conquest': PARKS+'qc/fortchambly/culture/histoire-history/site/conquete-conquest',
 }
-PALETTE = dict(claimed=dict(rgb=[89,201,248],alpha=.72),
-               controlled=dict(rgb=[27,36,246],alpha=1),
-               settled=dict(rgb=[255,108,0],alpha=1))
 END = '1763-02-10'
 FALL = '1760-09-08'
 QC = '1759-09-18'
@@ -329,7 +326,7 @@ def build_atlas_and_north(atlas=None):
     settle('detroit-farms',1749,FALL,'upper',(-83.116,42.28,1),(-83.05,42.33,4),(-82.92,42.345,2))
 
     return dict(owner='New France',origin=list(ORIGIN),first='1605-01-01',until=END,
-                underlay=True,contact=True,palette=PALETTE,legend={'claimed':'法国主张','controlled':'实际控制','settled':'定居区'},
+                paintOnly=True,
                 sources=REFS,coastSha256=continental_land()[1],spans=spans,vertices=b64encode(buf).decode(),sha256=sha256(buf).hexdigest())
 
 
@@ -342,8 +339,8 @@ def validate(f):
     data = b64decode(f['vertices'],validate=True)
     assert sha256(data).hexdigest()==f['sha256']
     tri = np.frombuffer(data,dtype='<f4').reshape(-1,3,2)
-    assert np.isfinite(tri).all() and f['underlay'] and f['owner']=='New France'
-    assert set(f['legend'])==set(f['palette'])=={'claimed','controlled','settled'}
+    assert np.isfinite(tri).all() and f['paintOnly'] and f['owner']=='New France'
+    assert {r['ink'] for r in f['spans']}=={'claimed','controlled','settled'}
     total = 0
     for s in f['spans']:
         assert s['first']==total and s['count']>0 and s['count']%3==0

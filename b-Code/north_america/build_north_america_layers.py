@@ -24,7 +24,7 @@ from north_america import historical_na_laramie as laramie
 from north_america import historical_na_states as states
 from north_america import historical_na_polity as polity
 
-from storage.political_assets import join_atlas, split_atlas
+from storage.political_assets import PARTITIONS, join_atlas, split_atlas
 INDEX = BUILD / "政权场/history-regions.json"
 FIRST, LAST = "1775-01-01", "1901-01-01"
 CANADA_SHA = "a5eec0bee2f13a721578fba96b1bcfc5b1720775179d6dae3d7401cd5c495c5a"
@@ -105,13 +105,11 @@ def compile_layers():
     atlas = dict(version=4, first=FIRST, until=LAST, crosswalk=royce.IOA,
                 states=states.state_frames(encode),
                 royce=royce.SCHEDULE, canada=canada.SOURCE_PAGE, features=rows)
-    atlas["polity"] = polity.bake(atlas)
     return atlas
 
 
 def validate(atlas):
     assert (atlas["version"], atlas["first"], atlas["until"]) == (4, FIRST, LAST)
-    polity.validate(atlas)
     states.validate(atlas["states"])
     records = {row["id"]: row for row in atlas["features"]}
     assert len(records) == len(atlas["features"])
@@ -169,7 +167,7 @@ def validate(atlas):
 
 
 # DATA-035. Keep the general viewer independent of the full regional atlas.
-FIELD = BUILD / "控制等级场/polity-subdivision.json"
+FIELD = BUILD / PARTITIONS
 
 
 def segments(geom):
@@ -390,7 +388,7 @@ def province_field(atlas, check):
     print("Province field", len(administrations), "civil intervals,", len(records), "state intervals,",
           len(releases), "staged edge groups,",
           len(temporary), "temporary edge groups")
-    field = dict(countryCode="USA", origin=atlas["polity"]["origin"],
+    field = dict(countryCode="USA", origin=list(polity.ORIGIN),
                  first=FIRST, until=LAST, records=records, administrations=administrations,
                  referenceNames=sorted({r["label"][3] for r in records} |
                                        {"Arizona", "New Mexico", "Oklahoma", "Alaska", "Hawaii", "District of Columbia"}))
@@ -444,14 +442,13 @@ def ordinary_field(atlas, check):
     if check:
         field = json.loads(FIELD.read_bytes())
     else:
-        field = dict(owner="United States of America", baseInk="controlled", **polity.bake(continued))
+        field = dict(owner="United States of America", **polity.bake(continued))
         for row in field["spans"]:
             row["ink"], row["priority"] = ("admitted", 0) if "code" in row else ("claimed", 1)
-    assert field["baseInk"] == "controlled"
     assert all((row["ink"], row["priority"]) == (("admitted", 0) if "code" in row else ("claimed", 1))
                for row in field["spans"])
     assert field["owner"] == "United States of America"
-    polity.validate(dict(**continued, polity=field))
+    polity.validate(continued, field)
     spans = [s for s in field["spans"] if "code" in s]
     for code in {s["code"] for s in spans}:
         periods = [(s["start"], s["until"]) for s in spans if s["code"] == code]

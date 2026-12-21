@@ -7,6 +7,7 @@ from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 import json
 from storage.field_sources import BUILD
+from storage.political_assets import PARTITIONS
 
 import numpy as np
 import shapely
@@ -19,7 +20,7 @@ from history.historical_modern_frontiers import date_range
 
 INDEX = BUILD / "政权场" / "history-regions.json"
 OUTPUT = BUILD / "省份归属场/cache/history-footprints.json"
-NORTH_AMERICA = BUILD / "控制等级场/north-america-control.json"
+NORTH_AMERICA = BUILD / PARTITIONS
 FIRST = date(1775, 1, 1)
 UNTIL = date(1901, 1, 1)
 # The lower 48 mainland, DC, and nearby coastal islands; excludes Alaska and

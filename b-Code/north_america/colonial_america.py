@@ -53,9 +53,6 @@ SPLIT = '1709-01-01'
 AHCB = 'US_AtlasHCB_Counties_Gen01.zip'
 AHCB_SHA = 'ce6d19a47daa542904640a99bafb4e360c5d1391e6a45e3bff9c2ddb6ac2ba19'
 INKS = ('claimed','controlled','settled')
-BRITISH_RED = [208,20,70]
-BRITISH = [BRITISH_RED,BRITISH_RED,[255,178,18]]
-SPANISH = [[253,225,134],[211,104,17],[145,27,14]]
 
 
 def web(g):
@@ -73,10 +70,9 @@ def waterways():
 
 
 class DatedMesh:
-    def __init__(self,owner,first,end,rgb=None,label='',base=None):
-        self.data = base or dict(owner=owner,first=first,until=end,underlay=True,contact=True,origin=list(ORIGIN),
-            palette={key:dict(rgb=color,alpha=.73 if i==0 else 1) for i,(key,color) in enumerate(zip(INKS,rgb))},
-            legend=dict(zip(INKS,[label+'主张',label+'实际控制',label+'定居区'])),spans=[],sources={})
+    def __init__(self,owner,first,end,base=None):
+        self.data = base or dict(owner=owner,first=first,until=end,paintOnly=True,
+                                 origin=list(ORIGIN),spans=[],sources={})
         self.buf = bytearray(b64decode(self.data.get('vertices','')))
 
     def add(self,code,level,start,end,g,src):
@@ -364,51 +360,27 @@ def colonial_cities(manifest,raw):
     return post_names(m,data)
 
 
-def contact_land(atlas=None):
-    # Retained for older snapshot readers. Current renderers discard this
-    # transparent mesh entirely. It never establishes a political boundary.
-    from north_america.indigenous import FIRST
-    if atlas is None:
-        atlas=json.loads((ACTIVE/WORLD).read_bytes())
-    meta=atlas['source']['canada1590']['indigenous']
-    coast=nf.land_mask((-122,23,-50,66),local=True)
-    tri=sh.constrained_delaunay_triangles(sh.set_precision(coast,1))
-    xy=sh.get_coordinates(tri).reshape(-1,4,2)[:,:3]
-    buf=xy.astype('<f4').tobytes()
-    return dict(owner='North America contact mask',origin=list(ORIGIN),first=FIRST,until=LAST,
-        palette={'land':dict(rgb=[0,0,0],alpha=0)},underlay=True,contact=True,
-        contactLand=sorted(meta['records']),sources=dict(coast=nf.COAST_FILE),coastSha256=nf.continental_land()[1],
-        vertices=b64encode(buf).decode(),sha256=sha256(buf).hexdigest(),
-        spans=[dict(code='land',first=0,count=len(xy)*3,start=FIRST,until=LAST,
-                    ink='land',evidence='coast',priority=0)])
-
-
 def build(atlas=None):
     packages = {}
     def save(code,mesh):
-        packages['控制等级场/polity-subdivision-'+code+'.json']=mesh.finish()
+        packages['政权分区场/polity-subdivision-'+code+'.json']=mesh.finish()
     areas=eastern_areas()
     for code,owner,first,until in [('ENG',EN,'1607-05-13',SPLIT),('GBR',GB,SPLIT,LAST)]:
-        m=DatedMesh(owner,first,until,BRITISH,'英方')
-        # One wash across the atlas and both British layers. Keep dated claims distinct.
-        m.data['baseInk']='controlled'
-        m.data['palette']['claimed']=dict(m.data['palette']['controlled'])
+        m=DatedMesh(owner,first,until)
         atlantic(m,areas)
         save(code,m)
-    m=DatedMesh(ES,'1590-01-01',LAST,SPANISH,'西班牙')
+    m=DatedMesh(ES,'1590-01-01',LAST)
     florida(m)
     save('ESP',m)
-    interim=DatedMesh('First French colonial empire',PARIS,'1769-01-01',label='法国',
-                      rgb=[nf.PALETTE[k]['rgb'] for k in INKS])
+    interim=DatedMesh('First French colonial empire',PARIS,'1769-01-01')
     lower_valley(interim,PARIS,1769)
     save('FRA',interim)
-    dutch=DatedMesh(NL,'1624-01-01','1664-01-01',[[107,222,180],[7,125,116],[255,155,12]],'荷兰')
-    swede=DatedMesh(SE,'1638-01-01','1655-01-01',[[202,176,243],[99,48,184],[255,186,40]],'瑞典')
+    dutch=DatedMesh(NL,'1624-01-01','1664-01-01')
+    swede=DatedMesh(SE,'1638-01-01','1655-01-01')
     low_countries(dutch,swede)
     save('NLD',dutch)
     save('SWE',swede)
     packages[nf.NAME]=nf.build(atlas)
-    packages['控制等级场/polity-subdivision-NA-LAND.json']=contact_land(atlas)
     return packages
 
 
@@ -431,33 +403,21 @@ def validate(pack):
     for name,a,b,g,x,y in stations():
         assert sample(pack[nf.NAME],x,y,a) in ('controlled','settled'),(name,a)
     by_owner={f['owner']:f for f in pack.values()}
-    assert len(by_owner)==len(pack)==8
+    assert len(by_owner)==len(pack)==7
     assert all(f['coastSha256']==nf.continental_land()[1] for f in pack.values())
-    mask=by_owner['North America contact mask']
-    assert 'Haudenosaunee' in mask['contactLand'] and mask['palette']['land']['alpha']==0
-    assert sample(mask,-76.8,41.9,1750)=='land'
-    for x,y in [(-66.29,50.14),(-66.365,50.163),(-76.78,37.21),(-78.9,43.6)]:
-        assert sample(mask,x,y,1750)=='land',(x,y)
-    for x,y in [(-66.32,50.14),(-66.26,50.11),(-66.391,50.204)]:
-        assert sample(mask,x,y,1750) is None,(x,y)
     for f in by_owner.values():
-        assert f['underlay'] and f['contact']
+        assert f['paintOnly']
         buf=b64decode(f['vertices'],validate=True)
         assert sha256(buf).hexdigest()==f['sha256']
         offset=0
         for r in f['spans']:
             assert f['first']<=r['start']<r['until']<=f['until']
-            assert r['evidence'] in f['sources'] and r['ink'] in f['palette']
+            assert r['evidence'] in f['sources'] and r['ink'] in INKS
             assert r['first']==offset and r['count']>0 and r['count']%3==0
             offset+=r['count']
         assert len(buf)==8*offset
         print(f['owner'],len(f['spans']),'intervals',offset//3,'triangles',flush=True)
     c,m,t=INKS
-    for owner in (EN,GB):
-        f=by_owner[owner]
-        assert f['baseInk']==m
-        assert f['palette'][c]==f['palette'][m]==dict(rgb=BRITISH_RED,alpha=1)
-        assert f['palette'][t]['rgb']==[255,178,18]
     for owner,x,y,expected in [
         ('New France',-90.07,29.95,[(1681,None),('1682-04-09',c),(1750,t),(PARIS,None)]),
         ('New France',-90.6,29.7,[(1681,None),(1750,c),(PARIS,None)]),
@@ -477,7 +437,7 @@ def validate(pack):
             actual=sample(by_owner[owner],x,y,when)
             assert actual==want,(owner,x,y,when,actual,want)
     for owner in by_owner:
-        assert sample(by_owner[owner],-87,47.5,1750)=={'New France':c,mask['owner']:'land'}.get(owner)
+        assert sample(by_owner[owner],-87,47.5,1750)=={'New France':c}.get(owner)
         assert sample(by_owner[owner],-75,33,1750) is None
 
 

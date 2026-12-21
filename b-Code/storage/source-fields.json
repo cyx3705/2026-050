@@ -13,5 +13,5 @@
   {"id": "boundaries", "file": "边界场/field.json", "label": "边界场", "geometry": "line", "aggregation": "length", "layer": "borders", "order": 12},
   {"id": "provincePoints", "file": "省份归属场/points.bin", "label": "省份归属点", "geometry": "point", "aggregation": "count"},
   {"id": "membership", "file": "政权归属场/points.bin", "label": "政权归属场", "geometry": "relation", "aggregation": "reference"},
-  {"id": "control", "file": "控制等级场/records.json", "label": "控制等级场", "geometry": "relation", "aggregation": "reference"}
+  {"id": "polityPartitions", "file": "政权分区场/polity-subdivision.json", "label": "政权分区场", "geometry": "relation", "aggregation": "reference"}
 ]

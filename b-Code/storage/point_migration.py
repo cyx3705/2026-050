@@ -33,7 +33,7 @@ def inventory(out):
             if filehash(out/dest)!=obj:
                 raise ValueError(path)
         for path in ['边界场/field.json',edges.HISTORY,edges.ADMIN,edges.PERIMETER,
-                     '政权归属场/records.json','政权归属场/index.json']:
+                     '政权归属场/index.json']:
             copy(path,Path(path).name)
         for name,layer,prop,dest in [('history-regions.json','省份归属场/cache','binFile','atlas'),
                 ('region-field.json','省份归属场/cache','segments','admin'),
@@ -71,7 +71,7 @@ def distribute(data,folder):
 def extract_sides(root,folder):
     folder.mkdir()
     refs=json.loads((root/'history-regions.json').read_bytes())['records']
-    rows=json.loads((root/'records.json').read_bytes())
+    rows=json.loads((root/'index.json').read_bytes())['atlas']
     selected=[r for r in rows if r['relation']=='atlas' and r['source'].startswith('NMHR/')
               and r['end']>edges.HISTORICAL_END and r['start']<MODERN]
     def record(r):return refs[int(r['source'][5:])]
@@ -246,7 +246,7 @@ def atlas_records(root,rows):
 
 def point_sources(root,graph):
     from storage.political_regions import END
-    rows=[r for r in json.loads((root/'records.json').read_bytes())
+    rows=[r for r in json.loads((root/'index.json').read_bytes())['atlas']
           if r['end']>edges.HISTORICAL_END and r['relation']=='atlas']
     meta={r['source']:r for r in rows}
     if len(rows)!=len(meta):raise ValueError('Duplicate source keys')

@@ -428,10 +428,13 @@ class Storage(unittest.TestCase):
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
             from storage.point_names import check_names
-            self.assertFalse(any(k.startswith('政权属性场/') for k in current))
+            self.assertFalse(any(k.startswith(('政权属性场/','控制等级场/')) for k in current))
             from storage.political_assets import join_atlas, join_frontiers, territory_index, TERRITORIES
             def read(path):
                 return json.loads((root/path).read_bytes())
+            from storage.political_assets import check_partitions
+            self.assertNotIn('政权归属场/records.json',current)
+            self.assertEqual(check_partitions(current,read),1940)
             self.assertTrue(join_atlas(read)['states'])
             self.assertEqual({f['kind'] for f in join_frontiers(read)['features']},{'dispute','boundary'})
             self.assertEqual((root/TERRITORIES).read_bytes(),territory_index(read('政权归属场/points.json')))

@@ -82,8 +82,6 @@ UNITS = {**PROVINCES,'Yukon Territory':('YT','育空地区',1898),
 for district,zh in zip('Assiniboia Saskatchewan Alberta Athabaska Keewatin Mackenzie Yukon Franklin Ungava'.split(),
                        '阿西尼博亚 萨斯喀彻温 艾伯塔 阿萨巴斯卡 基瓦廷 麦肯齐 育空 富兰克林 翁加瓦'.split(), strict=True):
     UNITS['District of '+district]=('D-'+district,zh+'区',1876)
-PALETTE = dict(territory=dict(rgb=[255,192,164],alpha=.97), numbered=dict(rgb=[255,102,45],alpha=1),
-               province=dict(rgb=[174,8,52],alpha=1))
 EXTRA = {
     'Treaty 9 (1905-1906)':('James Bay Treaty 9','九号条约（詹姆斯湾，1905–1906）','1905-07-12',
                              'https://www.cirnac.gc.ca/eng/1100100028863/1581293189896'),
@@ -230,9 +228,9 @@ def build():
     return {
         '省份归属场/province-history-CAN.json':dict(countryCode='CAN',first=day(1867),until=UNTIL,origin=ORIGIN,
                             source=SERVICE,periods=periods,referenceNames=references,records=records),
-        '控制等级场/polity-subdivision-CAN.json':dict(owner='Canada',origin=ORIGIN,first=day(1867),until=UNTIL,
-                            baseInk='territory',palette=PALETTE,spans=spans,vertices=b64encode(buf).decode(),
-                            sha256=sha256(buf).hexdigest(),legend={'territory':'联邦辖地','numbered':'编号条约覆盖辖地','province':'已建省'}),
+        '政权分区场/polity-subdivision-CAN.json':dict(owner='Canada',origin=ORIGIN,first=day(1867),until=UNTIL,
+                            spans=spans,vertices=b64encode(buf).decode(),
+                            sha256=sha256(buf).hexdigest()),
         '事件场/treaty-history-CAN.json':dict(version=1,source=treaties.SOURCE_PAGE,features=features)
     }
 
@@ -261,7 +259,7 @@ def validate(pack):
 
     def sample(lon,lat,when):
         point = project(lon,lat)
-        ink = field['baseInk']
+        ink = 'territory'
         for span in field['spans']:
             if not span['start']<=when<span['until']:
                 continue

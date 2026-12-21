@@ -19,7 +19,7 @@ from storage.field_store import physical_layer, DATA, SCHEMA, catalog, reader, c
 from storage.operator_library import operators
 
 DATES = ('1590-01-01','1755-01-01','1763-02-09','1763-02-10','1867-06-30','1867-07-01','2000-01-01')
-LAYERS = {'membership':'政权归属场','control':'控制等级场'}
+LAYERS = {'membership':'政权归属场','polityPartitions':'政权分区场'}
 MODERN = edges.day('2000-01-01')
 END = edges.day('2001-01-01')
 WINDOW = (-9700000.,4600000.,-7600000.,6100000.)
@@ -149,11 +149,9 @@ class Sources:
         self.epochs = list(selected(self.h))
         self.partitions = {}
         for path in required:
-            if not path.startswith('控制等级场/polity-subdivision'):
+            if not path.startswith('政权分区场/polity-subdivision'):
                 continue
             doc = json.loads(self.read(path))
-            if 'contactLand' in doc:
-                continue
             vertices = base64.b64decode(doc.pop('vertices'),validate=True)
             if sha256(vertices).hexdigest()!=doc['sha256']:
                 raise ValueError(path)
@@ -252,10 +250,6 @@ class Sources:
     def spans(self):
         for path,(doc,vertices) in self.partitions.items():
             scope = edges.interval(doc)
-            if not doc.get('first') and not doc.get('until') and not doc.get('palette'):
-                spans = [edges.interval(r) for r in self.h['records']
-                         if self.h['polities'][r['polityIndex']]['id']==doc['owner']]
-                scope = (min(a for a,_ in spans),max(b for _,b in spans))
             for i,row in enumerate(doc['spans']):
                 a,b = edges.interval(row,scope)
                 if a>=b:
@@ -304,7 +298,7 @@ def global_tables(src):
         owner = doc['owner']
         common = dict(region=ref,owner=owner,start=a,end=b,source=path+'#'+str(i))
         membership.append(dict(common,relation=role(row),evidence=row.get('evidence'),code=row.get('code')))
-        result['control'].append(dict(common,level=row['ink'],priority=row.get('priority',0)))
+        result['polityPartitions'].append(dict(common,level=row['ink'],priority=row.get('priority',0)))
         if a<MODERN:
             dated[owner,names.get(owner,owner)].append((a,min(b,MODERN)))
         if b>MODERN:
@@ -315,21 +309,16 @@ def global_tables(src):
     return result
 
 
-def materialize(tables,accepted,t,partitions):
+def materialize(tables,accepted,t):
     # Source IDs refer to a pinned revision, never to a page or a triangle in
     # the derived display. Materialised tables contain only verified face IDs.
     links = defaultdict(set)
     for row in accepted:
         links[row['source']].add(row['face'])
     out = {}
-    for key in ('membership','control'):
+    for key in ('membership','polityPartitions'):
         out[key] = [dict(r,face=face,start=t,end=t+1) for r in tables[key]
                     if r['start']<=t<r['end'] for face in sorted(links.get(r['source'],()))]
-    for r in out['control']:
-        doc, _ = partitions[r['source'].split('#')[0]]
-        palette = doc.get('palette', {})
-        if r['level'] in palette:
-            r['color'] = palette[r['level']]
     if len(out['membership'])!=len(accepted):
         raise ValueError('Unmatched source semantics')
     return out
@@ -355,7 +344,7 @@ def check_semantics(rows):
         indexed.add((r['owner'],r['region'],r['source'],span))
         if r['relation'] in ('atlas','assignment'):
             assigned.append(span)
-    for r in rows['control']:
+    for r in rows['polityPartitions']:
         if (r['owner'],r['region'],r['source'],(r['start'],r['end'])) not in indexed:
             raise ValueError('Orphan level '+r['source'])
     return dict(assignmentRecords=len(assigned),assignmentPeriods=edges.merged(assigned))
@@ -401,7 +390,7 @@ def evaluate(source,date,extent,probes,global_rows,whole=False):
     projected = ((sh.transform(g,restore),r) for g,r in evidence)
     accepted,partial = operators().vector('overlayEvidence',faces,projected,selected=selection,diagnostics=diagnostics)
     # A sampled snapshot is never extrapolated to the next requested date.
-    tables = materialize(global_rows,accepted,t,source.partitions)
+    tables = materialize(global_rows,accepted,t)
     result = operators().evaluate_vector('polities',tables,day=t,partition=faces)
     replay_start = perf_counter()
     replay,digest,cached = source.partition(t,extent)
@@ -438,7 +427,7 @@ def pack(folder,tables,parent):
             path = folder/(layer+'.pack')
             with path.open('xb') as stream:
                 obj = write_blocks(db,stream,io.BytesIO(payloads[key]))
-            db.execute('INSERT INTO files VALUES(?,?,?)',(revision,layer+'/records.json',obj))
+            db.execute('INSERT INTO files VALUES(?,?,?)',(revision,layer+'/faces.json',obj))
             if obj!=digests[key]:
                 raise ValueError('Candidate hash mismatch')
         db.execute('INSERT INTO active VALUES(1,?)',(revision,))
@@ -453,7 +442,7 @@ def unpack(folder):
     with closing(reader(folder)) as db:
         for key,layer in LAYERS.items():
             obj, = db.execute('SELECT object FROM files JOIN active USING(rev) WHERE path=?',
-                              (layer+'/records.json',)).fetchone()
+                              (layer+'/faces.json',)).fetchone()
             row = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
             raw = bytearray()
             with (folder/(layer+'.pack')).open('rb') as stream:

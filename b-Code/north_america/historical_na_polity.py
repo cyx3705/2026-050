@@ -46,7 +46,7 @@ def parts(atlas):
                              for event in candidates)
     transfers.sort()
     for day, key, geometry in transfers:
-        yield dict(id=key, until=day), geometry
+        yield dict(id=key, start="1776-07-04", until=day), geometry
 
 
 def projected_parts(atlas):
@@ -70,8 +70,7 @@ def bake(atlas):
                 sha256=sha256(buf).hexdigest())
 
 
-def validate(atlas):
-    field = atlas["polity"]
+def validate(atlas, field):
     buf = b64decode(field["vertices"], validate=True)
     assert sha256(buf).hexdigest() == field["sha256"]
     assert tuple(field["origin"]) == ORIGIN

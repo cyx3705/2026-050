@@ -243,10 +243,8 @@ class Boundaries(unittest.TestCase):
         np.testing.assert_array_equal(result,b.ring_edges(np.vstack(expected),np.array([5,3,5])))
 
     def test_contact_underlays_are_not_frontiers(self):
-        self.assertTrue(b.paint_only(dict(contact=True,underlay=True)))
-        self.assertTrue(b.paint_only(dict(contactLand=True)))
-        self.assertFalse(b.paint_only(dict(contact=True)))
-        self.assertFalse(b.paint_only(dict(underlay=True)))
+        self.assertTrue(b.paint_only(dict(paintOnly=True)))
+        self.assertFalse(b.paint_only(dict(paintOnly=False)))
         self.assertFalse(b.paint_only(dict(spans=[])))
 
     def test_cycles_bridges_and_temporal_junctions(self):
