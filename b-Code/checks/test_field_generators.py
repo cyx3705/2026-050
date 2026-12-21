@@ -26,7 +26,7 @@ def verify(exe, root=DATA):
             return buf
         water = root/'内水场'
         checks = {}
-        for op,path in [('field.populationDensity',root/'人口场/density.r8.gz'),
+        for op,path in [('field.populationDensity',root/'人口密度场/density.r8.gz'),
                         ('field.riverOverview',water/'overview-river.bin')]:
             buf = query(op)
             h = sha256(buf).hexdigest()
@@ -58,8 +58,8 @@ def verify(exe, root=DATA):
             '内水场': ('31a85f3b786e6bd32d4aa496de049aec7bc68f037a1170c00c4f1b8b248afd6b', {
                 'overview-river.bin': '7841ea1f5713816ffc082703a156f796f39d1041825dd0ffaaf4c46c76637442',
                 'rivers.bin': '5aebe30ed237b4d3f6853e43821bde1acc7feae348b7a0ae9018ac169183c40d'}),
-            '人口场': ('b85b2add39997fe38f0716ab1dacf3024c3e950d9c0cc918de31f417a511ca47', {
-                'density.r8.gz': 'f52fa9950d2c3784c5f407b5a897dd3e97dcb1eff2a8e1d65d4ca2ca2681e7e1'})}
+            '人口密度场': ('983fb7a5c8a3a6bd0fb4ef0b557a3fee73a9d79455791ea625ff8b64349f698a', {
+                'density.r8.gz': '4ec80dace81367bb03ab0c5539f89199c53efaa512ba10b0f3598f559fdd2a64'})}
         for field,(identity,baseline) in expected.items():
             if sha256((root/field/'field.json').read_bytes()).hexdigest()!=identity:
                 print('No archived baseline for new revision of',field)

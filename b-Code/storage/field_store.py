@@ -28,13 +28,13 @@ DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
-           '内水场': ['river-coverage'], '人口场': ['population', 'admin1']}
+           '内水场': ['river-coverage'], '人口密度场': ['populationDensity', 'admin1']}
 FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
           '政权归属场', '控制等级场', '政权属性场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'民族场/settlements.png','内水场/rivers.bin', '内水场/overview-river.bin',
-           '人口场/density.r8.gz'}
+           '人口密度场/density.r8.gz'}
 DIVIDES = ('global-divides.json', 'global-divides.bin')
 
 
@@ -93,7 +93,7 @@ def reader(root):
 
 def pack_path(root, layer):
     # DATA-089. Read archived revisions for migration without registering an active atlas.
-    if layer not in FIELDS and layer!='政权场': raise ValueError('Invalid layer '+layer)
+    if layer not in FIELDS and layer not in ('政权场','人口场'): raise ValueError('Invalid layer '+layer)
     return Path(root)/(layer+'.pack')
 
 
@@ -260,6 +260,8 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
         if field=='建筑场' and not selected and not (root/src).exists() and not tiles.exists():
             continue  # Snapshots before DATA-065.
         m = read(src)
+        if field=='人口密度场' and (m['id'],m['units'],m['year'])!=('populationDensity',['people/km^2','index'],2025):
+            raise ValueError('Invalid population density')
         if field=='内水场':
             expected = ('river',['1'])
             if (m['id'],m['units'])!=expected:
@@ -291,7 +293,7 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
             step = GRID['step']*256
             add(src,'grid',f'{x}-{y}',binary,i*stride,stride,
                 (-180+x*step,90-(y+1)*step,-180+(x+1)*step,90-y*step))
-    for field in ('人口场','建筑场'):
+    for field in ('人口密度场','建筑场'):
         raster = rasters.get(field+'/tiles.bin')
         if field=='建筑场' and (not raster or 'detail' not in raster):
             continue
@@ -299,7 +301,9 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
         src = prefix+'index.json'
         m = read(src)
         g = m['grid']
-        width,tile = (432000,1200) if field=='人口场' else (393216,1024)
+        if field=='人口密度场' and (m['year'],g['units'])!=(2025,'people/km^2'):
+            raise ValueError('Invalid population density grid')
+        width,tile = (432000,1200) if field=='人口密度场' else (393216,1024)
         if (g['width'],g['height'],g['tile'],g['pixelsPerDegree'],g['west'],g['north'],g['crs'],g['encoding']) != (
                 width,width//2,tile,width/360,m['fineWest'],m['north'],'EPSG:4326','f32-le'):
             raise ValueError('Misaligned detail grid '+field)
@@ -436,7 +440,7 @@ def check_pack_only(root):
     folder = Path(root)
     if not folder.exists():
         return
-    reserved = set(FIELDS) | {'政权场','区域场'}
+    reserved = set(FIELDS) | {'人口场','政权场','区域场'}
     reserved.update(p.stem for p in folder.glob('*.pack'))
     extra = set()
     for item in folder.iterdir():

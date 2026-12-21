@@ -7,6 +7,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+from storage.operator_library import operators
 from storage.field_sources import native_array, ARCHIVE, BUILD
 import rasterio
 import shapefile
@@ -82,9 +83,9 @@ def build():
                 '5.1.2', 'Natural Earth Populated Places, public domain'),
         dict(file='城市场/minor-cities.bin', sha256=digest(MINOR), attribution='© OpenStreetMap contributors, ODbL'),
     ]
-    population = BUILD/'人口场'
+    population = BUILD/'人口密度场'
     meta = json.loads((population/'field.json').read_text(encoding='utf8'))
-    if (meta['year'], meta['width'], meta['height'], meta['tile'], meta['channels']) != (2025, W, H, TILE, ['population', 'admin1']):
+    if (meta['year'], meta['width'], meta['height'], meta['tile'], meta['channels']) != (2025, W, H, TILE, ['populationDensity', 'admin1']):
         raise ValueError('Build the 2025 population field first')
     output = Path('城市场/urban-2025.bin')
     with tempfile.TemporaryDirectory(dir=BUILD) as work:
@@ -97,7 +98,7 @@ def build():
             cells = np.concatenate(list(urban_cells(image))).astype('<u4')
         tiles = native_array(population/'tiles.bin', dtype='<f4', mode='r', shape=(H//TILE, W//TILE, TILE, TILE, 2))
         y, x = np.divmod(cells, W)
-        counts = tiles[y//TILE, x//TILE, y%TILE, x%TILE, 0]
+        counts = operators().urban_residents(tiles[y//TILE, x//TILE, y%TILE, x%TILE, 0], y, 360/W)
         if not len(cells) or np.any(cells[1:] <= cells[:-1]) or np.any(counts < 0) or not np.isfinite(counts).all():
             raise ValueError('Invalid urban population cells')
         names = anchors(cells)
@@ -105,7 +106,7 @@ def build():
         with (stage/output).open('wb') as f:
             cells.tofile(f)
             counts.tofile(f)
-        sources.append(dict(file='人口场/field.json', sha256=digest(population/'field.json'), attribution='GHS-POP R2023A E2025'))
+        sources.append(dict(file='人口密度场/field.json', sha256=digest(population/'field.json'), attribution='GHS-POP R2023A E2025'))
         info = dict(year=2025, width=W, height=H, count=len(cells), sha256=digest(stage/output), names=names, sources=sources)
         write_json(stage/output.with_suffix('.json'), info)
         install(stage, BUILD, [output, output.with_suffix('.json')])

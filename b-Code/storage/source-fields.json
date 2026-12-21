@@ -3,7 +3,7 @@
   {"id": "economy", "file": "经济场/tiles.bin", "label": "经济场 · 2023 GDP", "geometry": "raster", "aggregation": "areaMean", "layer": "economy", "order": 3},
   {"id": "landscape", "file": "景观场/tiles.bin", "label": "景观场", "geometry": "raster", "aggregation": "areaMean", "layer": "landscape", "order": 2},
   {"id": "river", "file": "内水场/tiles.bin", "label": "内水场", "geometry": "raster", "aggregation": "areaMean", "layer": "water", "order": 13},
-  {"id": "population", "file": "人口场/tiles.bin", "label": "人口场 · 格内人数", "geometry": "raster", "aggregation": "sum"},
+  {"id": "populationDensity", "file": "人口密度场/tiles.bin", "label": "人口密度场", "geometry": "raster", "aggregation": "areaMean", "layer": "population", "order": 4},
   {"id": "traffic", "file": "交通场/latest.json", "label": "交通场", "geometry": "line", "aggregation": "length", "layer": "traffic", "order": 10},
   {"id": "divides", "file": "分水岭场/global-divides.bin", "label": "分水岭", "geometry": "line", "aggregation": "length", "layer": "divides", "order": 7},
   {"id": "cities", "file": "城市场/global-cities.json", "label": "城市场", "geometry": "point", "aggregation": "count", "layer": "cities", "order": 11},

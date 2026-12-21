@@ -58,7 +58,7 @@ def verify(physical=False):
                     inputs, _, directory = display_revision(db, product)
                     check_manifest(directory, inputs)
                 print('NOMOS-CACHE-001', len(PRODUCTS), 'active display products on F:', flush=True)
-                for layer in ('区域场','政权场'):
+                for layer in ('区域场','政权场','人口场'):
                     if (root/(layer+'.pack')).exists() or (root/layer).exists() or db.execute(
                             'SELECT 1 FROM files WHERE rev=? AND path GLOB ?', (rev,layer+'/*')).fetchone():
                         raise ValueError('Retired field still mounted: '+layer)

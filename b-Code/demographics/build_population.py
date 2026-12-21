@@ -14,6 +14,7 @@ from rasterio.features import rasterize
 from rasterio.transform import from_bounds
 from scipy.sparse import csr_matrix
 
+from storage.operator_library import operators
 from storage.field_sources import ARCHIVE, DATA, BUILD
 from storage.height_field_install import install
 
@@ -23,7 +24,7 @@ POP = ARCHIVE / 'GHSL' / 'R2023A' / 'GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.z
 ADMIN = ARCHIVE / 'NaturalEarth' / '5.1.1' / 'ne_10m_admin_1_states_provinces.zip'
 POP_URL = 'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2025_GLOBE_R2023A_4326_30ss/V1-0/GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.zip'
 ADMIN_URL = 'https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip'
-FOLDER = '人口场'
+FOLDER = '人口密度场'
 
 
 def archive(path, url, digest, version, attribution):
@@ -168,7 +169,8 @@ def population_bands(image, admin, totals):
             band = project(np.where(valid, block, np.float32(0)))
             band[project(valid.astype('f4')) == 0] = np.nan
         totals['output'] += np.nansum(band, dtype='f8')
-        yield np.stack((band, coastal_units(admin, j, band)), axis=-1)
+        density = operators().import_population(band[None], [90-j*360/W], 360/W)[0]
+        yield np.stack((density, coastal_units(admin, j, band)), axis=-1)
 
 
 def build():
@@ -189,13 +191,13 @@ def build():
             with z.open(tif) as src, (stage/'pop.tif').open('wb') as dst:
                 shutil.copyfileobj(src, dst, 1024*1024)
         with rasterio.open(stage/'pop.tif') as image:
-            fields.write_field(stage, 'population', population_bands(image, grid, totals),
-                ['population', 'admin1'], ['people', 'index'], sources, '30 arc seconds',
-                [-180, -90, 180, 90], 'Sum-preserving grid overlap; ADM1 by geographic cell centre, unanimous adjacent land for inhabited coastal gaps')
+            fields.write_field(stage, 'populationDensity', population_bands(image, grid, totals),
+                ['populationDensity', 'admin1'], ['people/km^2', 'index'], sources, '30 arc seconds',
+                [-180, -90, 180, 90], 'Sum-preserving grid overlap normalized per spherical km²; ADM1 by geographic cell centre, unanimous adjacent land for inhabited coastal gaps')
         if not 7e9 < totals['output'] < 9e9 or not np.isclose(totals['source'], totals['output'], rtol=1e-6):
             raise ValueError(f'Unexpected global population: {totals}')
         folder = stage/FOLDER
-        (stage/'population').rename(folder)
+        (stage/'populationDensity').rename(folder)
         meta = json.loads((folder/'field.json').read_text(encoding='utf8'))
         with (folder/'tiles.bin').open('rb') as packed:
             for row in range(H//TILE):

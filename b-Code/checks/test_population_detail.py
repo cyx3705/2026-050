@@ -1,4 +1,4 @@
-"""DATA-025. Check the installed world index, archives, native counts and density rasters."""
+"""DATA-025. Check the installed world index, archives, native density and density rasters."""
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 import hashlib
@@ -13,7 +13,7 @@ from rasterio.windows import Window
 from storage.field_sources import ARCHIVE, DATA
 from storage.field_store import detail_bytes
 
-ROOT = DATA / '人口场/detail'
+ROOT = DATA / '人口密度场/detail'
 SOURCE = ARCHIVE / 'GHSL/R2023A'
 
 
@@ -31,10 +31,15 @@ def read_tile(tiles, level, x, y):
     a = np.frombuffer(gzip.decompress(blob), dtype='<f4' if level == 3 else 'u1').reshape(size, size)
     if level == 3:
         if not np.isfinite(a).all() or a.min() < 0:
-            raise ValueError(f'Invalid count in {key}')
+            raise ValueError(f'Invalid density in {key}')
     elif a.min() == 0:
         raise ValueError(f'Missing density in {key}')
     return a
+
+
+def areas(meta, y):
+    edges = np.deg2rad(meta['north']-y-np.arange(1201)/1200)
+    return -np.diff(np.sin(edges))*6371.0088**2*np.deg2rad(1/1200)
 
 
 def check_source(meta, name):
@@ -59,7 +64,7 @@ def check_source(meta, name):
                 read_tile(tiles, 12, col*5+x//2, row*5+y//2)
             a = read_tile(tiles, 3, col*10+x, row*10+y)
             if a is not None:
-                total += a.sum(dtype='f8')
+                total += a.sum(axis=1,dtype='f8') @ areas(meta,row*10+y)
     # GHS-POP stores Float64 estimates. The installed grid uses Float32.
     if not math.isclose(total, src['people'], abs_tol=.001, rel_tol=1e-8):
         raise ValueError(f'Population mismatch {name}: {total} vs {src["people"]}')
@@ -78,8 +83,8 @@ def check_location(meta, lon, lat):
     x, u = divmod(math.floor((center_lon-meta['fineWest'])*1200), 1200)
     y, v = divmod(math.floor((meta['north']-center_lat)*1200), 1200)
     tile = read_tile(meta['tiles'], 3, x, y)
-    np.testing.assert_array_equal(tile[v-4:v+5, u-4:u+5], np.where(np.isfinite(a) & (a > 0), a, 0).astype('<f4'))
-    print(lon, lat, 'people in cell:', float(tile[v, u]))
+    np.testing.assert_allclose(tile[v-4:v+5, u-4:u+5]*areas(meta,y)[v-4:v+5,None], np.where(np.isfinite(a) & (a > 0), a, 0).astype('<f4'))
+    print(lon, lat, 'people/km²:', float(tile[v, u]))
 
 
 def check_date_line(meta):
@@ -95,13 +100,14 @@ def check_date_line(meta):
     for i in range(10):
         tile = read_tile(meta['tiles'], 3, 0, 100+i)
         expected = merged[1200*i:1200*(i+1)]
-        np.testing.assert_array_equal(0 if tile is None else tile[:, :20], expected)
+        np.testing.assert_allclose(0 if tile is None else tile[:, :20]*areas(meta,100+i)[:,None], expected)
 
 
 def main():
     meta = json.loads((ROOT / 'index.json').read_text(encoding='utf8'))
     if (meta['year'], meta['version'], len(meta['sources']), len(meta['tiles'])) != (2025, 1, 349, 44796):
         raise ValueError('Incomplete world population index')
+    assert meta['grid']['units']=='people/km^2'
     check_date_line(meta)
     for lon, lat in [(4.35, 50.85), (121.47, 31.23), (-73.985, 40.748), (-46.63, -23.55),
                      (31.24, 30.05), (151.21, -33.87)]:

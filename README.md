@@ -42,7 +42,7 @@ python -B -X utf8 b-Code storage.field_store check
 
 ## 建筑场（DATA-065）
 
-`building` 是 2026-11-16 OSM 已绘建筑的占地比例，按约 100 米原格的整格球面面积归一到 0–1，按面积加权生成公共格概览。与人口场共用场包目录、原格浮点分块、多级显示分块和地图主着色器。值为零也可能源于漏绘。用 `map.fields.building.evaluate(lon, lat, undefined, 'native')` 查原格占地率，`map.fields.building.integral(window)` 求公共网格窗口内的占地平方公里数。交互地图在“图层与显示”中开启“建筑场”。离线构建、资源要求和验证见 [现行约定](b-Office/现行约定.md)。
+`building` 是 2026-11-16 OSM 已绘建筑的占地比例，按约 100 米原格的整格球面面积归一到 0–1，按面积加权生成公共格概览。与人口密度场共用场包目录、原格浮点分块、多级显示分块和地图主着色器。值为零也可能源于漏绘。用 `map.fields.building.evaluate(lon, lat, undefined, 'native')` 查原格占地率，`map.fields.building.integral(window)` 求公共网格窗口内的占地平方公里数。交互地图在“图层与显示”中开启“建筑场”。离线构建、资源要求和验证见 [现行约定](b-Office/现行约定.md)。
 
 ## 统一场存储（DATA-057、DATA-059）
 

@@ -13,6 +13,7 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
+from storage.operator_library import operators
 from storage.field_sources import ARCHIVE, DATA, BUILD
 from storage.field_store import save_detail_tile
 from storage.height_field_install import install
@@ -24,7 +25,7 @@ GLOBAL_HASH = 'cec59a706722493bc670bb53503ce4a2f9b9850aab76dbf9f21fb94746d01195'
 # SHA-256 of sorted "filename sha256\n" records from the JRC V1-0 tile set.
 COLLECTION_HASH = '7e0eb6674bff6b27f5a356fbb1dbe127f07b0cf4537b39a926e0150ae7831b16'
 URL = 'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/'
-DETAIL = Path('人口场/detail')
+DETAIL = Path('人口密度场/detail')
 PATTERN = re.compile(BASE + r'3ss_V1_0_R(\d+)_C(\d+)\.zip')
 
 
@@ -34,11 +35,7 @@ def digest(path):
 
 
 def encode(counts, north, seconds):
-    """Zero is reserved for absent tiles. One is a measured empty cell."""
-    edge = np.deg2rad(north - np.arange(counts.shape[0]+1) * seconds/3600)
-    area = 6371.0088**2 * np.deg2rad(seconds/3600) * -np.diff(np.sin(edge))
-    density = counts / np.maximum(area[:, None], 1e-10)
-    return (1 + np.rint(254*np.log1p(density)/np.log(100001)).clip(0,254)).astype('uint8')
+    return operators().import_population(counts[None], [north], seconds/3600, display=True)[0]
 
 
 def read(image, x, y, size):
@@ -100,7 +97,7 @@ def generate(path, stage, meta):
                     save_detail_tile(folder, meta['tiles'], 30, x, y, encode(a, top-y*10, 30))
                     b = a.reshape(600,2,600,2).sum(axis=(1,3), dtype='f8')
                     save_detail_tile(folder, meta['tiles'], 60, x, y, encode(b, top-y*10, 60))
-            ref = json.loads((BUILD/'人口场/field.json').read_text(encoding='utf8'))['sourceTotal']
+            ref = json.loads((BUILD/'人口密度场/field.json').read_text(encoding='utf8'))['sourceTotal']
             if not np.isclose(total, ref, rtol=1e-6):
                 raise ValueError(f'Population total mismatch {total} vs {ref}')
         else:
@@ -140,7 +137,7 @@ def generate(path, stage, meta):
                     for i in range(2):
                         for j in range(2):
                             c = a[i*1200:(i+1)*1200, j*1200:(j+1)*1200]
-                            save_detail_tile(folder, meta['tiles'], 3, col*10+x*2+j, row*10+y*2+i, c.astype('<f4', copy=False))
+                            save_detail_tile(folder, meta['tiles'], 3, col*10+x*2+j, row*10+y*2+i, operators().import_population(c[None], [top-y*2-i], 1/1200)[0])
     meta['sources'][path.name] = dict(sha256=sha, url=url, people=float(total),
                                      west=left, north=top, seconds=seconds)
     if match and col in (0, 35):
@@ -182,7 +179,7 @@ def main():
         index = dest/'index.json'
         if (args.add or args.from_dir) and index.exists():
             meta = json.loads(index.read_text(encoding='utf8'))
-            if meta.get('year')!=2025 or meta.get('version')!=1:
+            if meta.get('year')!=2025 or meta.get('version')!=1 or meta['grid']['units']!='people/km^2':
                 raise ValueError('Incompatible population catalog')
         else:
             meta = dict(version=1, year=2025, tiles={}, sources={})
@@ -203,7 +200,7 @@ def main():
         meta['nativeTotal'] = sum(v['people'] for k,v in meta['sources'].items() if PATTERN.fullmatch(k))
         meta['grid'] = dict(width=432000,height=216000,pixelsPerDegree=1200,tile=1200,
                             west=meta.get('fineWest'), north=meta['north'],
-                            encoding='f32-le',units='people',crs='EPSG:4326')
+                            encoding='f32-le',units='people/km^2',crs='EPSG:4326')
         if not args.add:
             manifest = hashlib.sha256()
             for name, src in sorted(meta['sources'].items()):

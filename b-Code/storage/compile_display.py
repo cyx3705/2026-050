@@ -17,7 +17,7 @@ from storage.field_store import DATA, reader, stored, chunks
 ROOT = Path(DATA)
 EXTERIOR='边界场/exterior.bin'
 GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
-LAYERS = {'population': '人口场', 'building': '建筑场'}
+LAYERS = {'population': '人口密度场', 'building': '建筑场'}
 
 
 def digest(path):
@@ -38,10 +38,10 @@ def sources(db, product):
     return {name: stored(db, name) for name in names}
 
 
-def compile_fine(db, product, inputs, dest):
+def compile_fine(db, product, inputs, dest, root=ROOT):
     import cupy as cp
     layer = LAYERS[product.split('-')[0]]
-    index = json.loads(b''.join(chunks(db, ROOT, next(iter(inputs.values())), layer=layer)))
+    index = json.loads(b''.join(chunks(db, root, next(iter(inputs.values())), layer=layer)))
     grid = index['grid']
     size = grid['tile']
     step = np.pi / (180*grid['pixelsPerDegree'])
@@ -67,7 +67,7 @@ def compile_fine(db, product, inputs, dest):
                 obj = stored(db, f'{layer}/detail/{name}.f32.gz')
                 if not obj.startswith(name):
                     raise ValueError('Detail checksum mismatch')
-                decoded.append(pool.submit(decode, b''.join(chunks(db, ROOT, obj, layer=layer))))
+                decoded.append(pool.submit(decode, b''.join(chunks(db, root, obj, layer=layer))))
                 north.append(np.deg2rad(index['north'])-int(key.split('-')[2])*size*step)
             raw = cp.asarray(np.stack([f.result() for f in decoded]))
             out = cp.empty(raw.shape, cp.uint8)
@@ -137,7 +137,7 @@ def exterior_bands(raw):
         distance((128,256),(256,),(land,vertical,np.int32(row),band))
         yield band
 
-def compile_grid(db, product, inputs, dest):
+def compile_grid(db, product, inputs, dest, root=ROOT):
     import cupy as cp
     code = Path(__file__).with_name('display.cu').read_text('utf8')
     scale = cp.RawKernel(code, 'scale', options=('--fmad=false',))
@@ -147,8 +147,8 @@ def compile_grid(db, product, inputs, dest):
         if name!=EXTERIOR and not name.endswith('/tiles.bin'):
             continue
         layer = name.split('/')[0]
-        stride = 2 if layer == '人口场' else 1
-        stream = iter(chunks(db, ROOT, obj, layer=layer))
+        stride = 2 if layer == '人口密度场' else 1
+        stream = iter(chunks(db, root, obj, layer=layer))
         if name==EXTERIOR:
             stream=exterior_bands(b''.join(stream))
         if product == 'global':
@@ -257,7 +257,7 @@ def check_manifest(target, inputs):
     return manifest
 
 
-def build(db, product, check):
+def build(db, product, check, *, root=ROOT):
     inputs, key, target = display_revision(db, product)
     start = perf_counter()
     if target.exists() or check:
@@ -272,9 +272,9 @@ def build(db, product, check):
                 from storage.ethnicity_display import compile_pages
                 compile_pages(db, inputs, stage, key)
             elif product.endswith('-fine'):
-                compile_fine(db, product, inputs, stage)
+                compile_fine(db, product, inputs, stage, root)
             else:
-                compile_grid(db, product, inputs, stage)
+                compile_grid(db, product, inputs, stage, root)
             manifest = dict(inputs=inputs, files={p.name: digest(p) for p in stage.iterdir()})
             validate_files(product, stage, manifest["files"], key)
             (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')
