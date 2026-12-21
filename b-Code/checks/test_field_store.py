@@ -12,6 +12,42 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_job_promotion_stays_inside_activation_rollback(self):
+        import json
+        import os
+        from storage import migrate_point_names as migration, pack_gc
+        for fail in (True,False):
+            with self.subTest(fail=fail), TemporaryDirectory(dir=products.cache_root()) as tmp, \
+                    patch.dict(os.environ,NOMOS_GRID_CACHE=str(Path(tmp)/'cache')):
+                root = Path(tmp)/'live'
+                stage = products.workspace(root)/'job'
+                parent, rev = hash_bytes(b'original'), hash_bytes(b'compiled')
+                for folder,version in ((root,parent),(stage,rev)):
+                    folder.mkdir(parents=True)
+                    with closing(sqlite3.connect(folder/'catalog.sqlite')) as db,db:
+                        db.execute('CREATE TABLE active(rev)')
+                        db.execute('INSERT INTO active VALUES(?)',(version,))
+                    for name in migration.POINTS:
+                        (folder/(name+'.pack')).write_bytes(version.encode())
+                before = pack_gc.state(root)
+                with products.job_lease('test'):
+                    products.finish_job(root,stage,source=before,candidate=pack_gc.state(stage),
+                                        parent=parent,rev=rev)
+                    if fail:
+                        with patch.object(migration.shutil,'copyfileobj',side_effect=lambda src,dst,_:
+                                dst.write(b'bad' if src.name.endswith('.pack') else src.read())):
+                            with self.assertRaisesRegex(ValueError,'checksum mismatch'):
+                                migration.activate(root,stage)
+                        self.assertEqual(pack_gc.state(root),before)
+                        self.assertEqual(products.finished_job(root,stage)['status'],'finished')
+                    else:
+                        migration.activate(root,stage)
+                        self.assertEqual(pack_gc.offline(root),rev)
+                        receipt = json.loads((stage/'verified.json').read_bytes())
+                        self.assertEqual(receipt['status'],'promoted')
+                        for name,digest in receipt['digests'].items():
+                            self.assertEqual(field_store.filehash(root/name),digest)
+
     def test_mixed_blocks_keep_offsets_and_detect_corruption(self):
         from os import urandom
         with TemporaryDirectory() as tmp:

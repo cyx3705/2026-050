@@ -127,9 +127,9 @@ def prepare():
                     raise ValueError(path)
     if state(root)!=source:
         raise ValueError('Source changed')
-    (stage/'verified.json').write_bytes(encode(dict(source=source,candidate=state(stage),parent=parent,rev=rev)))
-    print('Verified',rev,stage,flush=True)
     compile_tiles()
+    cache.finish_job(root,stage,source=source,candidate=state(stage),parent=parent,rev=rev)
+    print('Verified',rev,stage,flush=True)
 
 
 def compile_tiles():
@@ -156,7 +156,7 @@ def activate():
     root = Path(DATA).resolve()
     stage = Path(BUILD)/'density-migration'
     cache.require_staging(stage)
-    report = json.loads((stage/'verified.json').read_bytes())
+    report = cache.finished_job(root,stage)
     fs.check_pack_only(root)
     if state(root)!=report['source'] or state(stage)!=report['candidate']:
         raise ValueError('Input changed since verification')
@@ -185,9 +185,8 @@ def activate():
                 shutil.copyfileobj(src,dest,8*1024*1024)
                 dest.flush()
                 os.fsync(dest.fileno())
-            if fs.filehash(root/name)!=fs.filehash(stage/name):
-                raise ValueError('Failed publication checksum '+name)
         fs.check_pack_only(root)
+        cache.promote_job(root,stage,report)
     except BaseException:
         for name in reversed(written):
             (root/name).rename(backup/('failed-'+name))

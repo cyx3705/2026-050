@@ -115,13 +115,12 @@ def prepare(root, stage, labels, *, labels_only=False):
         print('Verified all changed field objects',flush=True)
     if pack_gc.state(root)!=before:
         raise ValueError('Source changed during compilation')
-    report = dict(parent=parent,rev=rev,source=before,candidate=pack_gc.state(stage))
-    (stage/'verified.json').write_bytes(encode(report))
+    cache.finish_job(root,stage,parent=parent,rev=rev,source=before,candidate=pack_gc.state(stage))
     print('Verified',rev,stage,flush=True)
 
 
 def activate(root,stage):
-    report = json.loads((stage/'verified.json').read_bytes())
+    report = cache.finished_job(root,stage)
     if pack_gc.state(root)!=report['source'] or pack_gc.state(stage)!=report['candidate']:
         raise ValueError('Input changed since verification')
     if pack_gc.offline(root)!=report['parent'] or pack_gc.offline(stage)!=report['rev']:
@@ -147,9 +146,8 @@ def activate(root,stage):
                 shutil.copyfileobj(src,dest,8<<20)
                 dest.flush()
                 os.fsync(dest.fileno())
-            if fs.filehash(root/name)!=fs.filehash(stage/name):
-                raise ValueError('Checksum mismatch '+name)
         fs.check_pack_only(root)
+        cache.promote_job(root,stage,report)
     except BaseException:
         for name in reversed(written):
             (root/name).rename(previous/('failed-'+name))
