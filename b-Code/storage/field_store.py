@@ -640,8 +640,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         changed = boundaries is not None and stored(db,'边界场/exterior.bin')!=previous_exterior
         db.execute('INSERT OR REPLACE INTO active VALUES(1,?)',(rev,))
         if changed:
-            from storage.compile_display import build
-            build(db,'global',False)
+            from storage.compile_display import COAST, build
+            build(db,COAST,False,root=root)
+            build(db,'global',False,root=root)
         db.commit()
         # Restore the standalone read-only format when there are no concurrent readers.
         try:

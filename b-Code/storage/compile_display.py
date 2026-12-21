@@ -5,6 +5,8 @@ from contextlib import closing
 import gzip
 from hashlib import sha256, file_digest
 import json
+import os
+import subprocess
 from pathlib import Path
 from time import perf_counter
 
@@ -17,6 +19,7 @@ from storage.field_store import DATA, reader, stored, chunks
 
 ROOT = Path(DATA)
 EXTERIOR='边界场/exterior.bin'
+COAST = 'coast-index-v1'
 GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
 LAYERS = {'population': '人口密度场', 'building': '建筑场'}
 
@@ -56,7 +59,21 @@ def compile_residents(root, dest):
     counts.astype('<f4', copy=False).tofile(dest/'residents.bin')
 
 
+def compile_coast(db, root, key, dest):
+    core = os.environ.get('NOMOS_CORE_DIR') or Path(__file__).resolve().parents[3]/'2026-052-NomosCore'
+    size, = db.execute('SELECT size FROM objects WHERE hash=?', (key,)).fetchone()
+    command = ['node', Path(__file__).with_name('compile_coast.mjs'), core, str(size), key, dest/'index.bin']
+    with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
+        with process.stdin as pipe:
+            for block in chunks(db, root, key, layer='边界场'):
+                pipe.write(block)
+        if process.wait():
+            raise RuntimeError('Failed to compile full-resolution coast index')
+
+
 def sources(db, product):
+    if product == COAST:
+        return {EXTERIOR: stored(db, EXTERIOR)}
     if product == URBAN:
         return {name: stored(db, name) for name in URBAN_INPUTS}
     if product in TOPOLOGY:
@@ -236,7 +253,15 @@ def validate_files(product, directory, names, revision, *, db=None):
     if product == 'ethnicity':
         from storage.ethnicity_display import validate
         return validate(directory, names, revision)
-    if product == URBAN:
+    if product == COAST:
+        with (directory/'index.bin').open('rb') as stream:
+            header = json.loads(stream.read(4096).split(b'\0', 1)[0])
+        length = (header['size']*header['nodeHeight']+header['width']*header['height'])*16
+        if (header['format'] != 1 or header['key'] != revision or header['metrics']['bytes'] != length
+                or header['metrics']['sourceEdges'] <= 0):
+            raise ValueError('Invalid coast index')
+        sizes = {'index.bin': 4096+length}
+    elif product == URBAN:
         size, = db.execute('SELECT size FROM objects WHERE hash=?', (stored(db, URBAN_INPUTS[0]),)).fetchone()
         sizes = {'residents.bin': size}
     elif product == 'global':
@@ -272,7 +297,7 @@ def validate_files(product, directory, names, revision, *, db=None):
             raise ValueError('Invalid display file size '+name)
 
 
-PRODUCTS = (URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
+PRODUCTS = (COAST, URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
 
 
 def display_revision(db, product):
@@ -309,7 +334,9 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
                 raise ValueError('Incorrect display digest '+name)
     else:
         with cache.publication('display.tiles', product, key) as stage:
-            if product == URBAN:
+            if product == COAST:
+                compile_coast(db, root, key, stage)
+            elif product == URBAN:
                 compile_residents(root, stage)
             elif product == 'ethnicity':
                 from storage.ethnicity_display import compile_pages

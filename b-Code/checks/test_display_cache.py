@@ -84,6 +84,21 @@ class DisplayCacheTests(unittest.TestCase):
         density = y.dot(amounts) / area
         self.assertAlmostEqual(density @ area, amounts.sum())
 
+    def test_coast_index_matches_active_exterior(self):
+        from storage.compile_display import COAST, EXTERIOR, check_manifest, display_revision, validate_files
+        with closing(reader(DATA)) as db:
+            inputs, key, folder = display_revision(db, COAST)
+            self.assertEqual(inputs, {EXTERIOR: stored(db, EXTERIOR)})
+            manifest = check_manifest(folder, inputs)
+            validate_files(COAST, folder, manifest['files'], key)
+            with self.assertRaises(ValueError):
+                validate_files(COAST, folder, manifest['files'], '0'*64)
+            size, = db.execute('SELECT size FROM objects WHERE hash=?', (key,)).fetchone()
+            rings, = struct.unpack('<I', b''.join(chunks(db, DATA, key, end=4, layer='边界场')))
+            with (folder/'index.bin').open('rb') as stream:
+                header = json.loads(stream.read(4096).split(b'\0', 1)[0])
+            self.assertEqual(4+20*rings+16*header['metrics']['sourceEdges'], size)
+
     def test_global_source_geometry(self):
         from storage.compile_display import EXTERIOR, sources
         with closing(reader(DATA)) as db:
