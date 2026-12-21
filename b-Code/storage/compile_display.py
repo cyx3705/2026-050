@@ -58,7 +58,8 @@ def compile_residents(root, dest):
     counts = operators().urban_residents(tiles[y//tile, x//tile, y%tile, x%tile, 0], y, 360/w)
     if np.any(counts < 0) or not np.isfinite(counts).all():
         raise ValueError('Invalid urban residents')
-    counts.astype('<f4', copy=False).tofile(dest/'residents.bin')
+    with cache.write_space(int(counts.size)*4):
+        counts.astype('<f4', copy=False).tofile(dest/'residents.bin')
 
 
 def compile_coast(db, root, key, dest):
@@ -137,7 +138,7 @@ def compile_fine(db, product, inputs, dest, root=ROOT):
 
     kernel = operators().kernel('encodeDetail')
     spans = {}
-    with ThreadPoolExecutor(8) as pool, (dest/'fine.bin').open('xb') as pack:
+    with ThreadPoolExecutor(8) as pool, cache.binary_writer(dest/'fine.bin') as pack:
         for start in range(0, len(files), 24):
             batch = files[start:start+24]
             decoded, north = [], []
@@ -215,7 +216,16 @@ def exterior_bands(raw):
         distance((128,256),(256,),(land,vertical,np.int32(row),band))
         yield band
 
+def global_sizes():
+    sizes = {f'{c}-{level}.bin': (32768 >> level)*(16384 >> level)*4
+             for c in range(5) for level in range(5)}
+    sizes.update({'overview.bin': 2048*1024*16, 'river.bin': 2048*1024*4})
+    return sizes
+
+
 def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
+    if product == 'global':
+        cache.require_space(sum(global_sizes().values()),fresh=True)
     import cupy as cp
     code = Path(__file__).with_name('display.cu').read_text('utf8')
     scale = cp.RawKernel(code, 'scale', options=('--fmad=false',))
@@ -257,7 +267,7 @@ def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
                 if (row+1) % n:
                     continue
                 tiles = band.reshape(n, 128//n, n, side, side).transpose(1, 0, 3, 2, 4)
-                with (dest/f'{c}-{level}.bin').open('ab') as f:
+                with cache.write_space(int(tiles.nbytes)), (dest/f'{c}-{level}.bin').open('ab') as f:
                     f.write(cp.ascontiguousarray(tiles).get())
                 if level == 4:
                     if c not in overview:
@@ -267,12 +277,15 @@ def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
             raise ValueError('Excess tile data')
         print('Compiled', layer, flush=True)
     if product == 'global':
-        cp.stack([overview[i] for i in range(4)], axis=-1).get().tofile(dest/'overview.bin')
-        overview[4].get().tofile(dest/'river.bin')
+        with cache.write_space(sum(int(overview[i].nbytes) for i in range(5))):
+            cp.stack([overview[i] for i in range(4)], axis=-1).get().tofile(dest/'overview.bin')
+            overview[4].get().tofile(dest/'river.bin')
     else:
         raw = image.get().tobytes()
-        (dest/'density.bin').write_bytes(raw)
-        (dest/'density.r8.gz').write_bytes(gzip.compress(raw, compresslevel=5, mtime=0))
+        encoded = gzip.compress(raw, compresslevel=5, mtime=0)
+        with cache.write_space(len(raw)+len(encoded)):
+            (dest/'density.bin').write_bytes(raw)
+            (dest/'density.r8.gz').write_bytes(encoded)
 
 
 def validate_files(product, directory, names, revision, *, db=None):
@@ -321,9 +334,7 @@ def validate_files(product, directory, names, revision, *, db=None):
         size, = db.execute('SELECT size FROM objects WHERE hash=?', (stored(db, URBAN_INPUTS[0]),)).fetchone()
         sizes = {'residents.bin': size}
     elif product == 'global':
-        sizes = {f'{c}-{level}.bin': (32768 >> level)*(16384 >> level)*4
-                 for c in range(5) for level in range(5)}
-        sizes.update({'overview.bin': 2048*1024*16, 'river.bin': 2048*1024*4})
+        sizes = global_sizes()
     elif product.endswith('-fine'):
         sizes = dict.fromkeys(('index.json', 'ranges.json', 'fine.bin'))
         index = json.loads((directory/'index.json').read_bytes())

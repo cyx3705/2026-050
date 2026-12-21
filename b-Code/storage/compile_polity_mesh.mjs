@@ -1,7 +1,7 @@
 // Read verified catalog blocks from compile_display, including uncommitted candidates.
 import {createRequire} from 'node:module';
 import {resolve,join} from 'node:path';
-import {readSync,openSync,writeFileSync,closeSync} from 'node:fs';
+import {readSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 
@@ -31,14 +31,15 @@ const active=select('2000-01-01').filter(({rec})=>rec.byteLength>0);
 process.stdout.write(JSON.stringify(active.map(({rec})=>[rec.byteOffset,rec.byteLength]))+'\n');
 const pages=[],countries=[],steps=[0,...polityGrids];
 let offset=0;
-const fd=openSync(join(stage,'pages.bin'),'wx');
-function page(owner,step,bounds,bytes){
+const {compiledWriter}=createRequire(resolve(core,'package.json'))('@nomos/core/cache');
+const writer=compiledWriter('display.tiles',join(stage,'pages.bin'));
+async function page(owner,step,bounds,bytes){
  const data=gzipSync(bytes,{level:1});
- writeFileSync(fd,data);
+ await writer.append(data);
  pages.push({owner,step,bounds,offset,size:data.length,bytes:bytes.length,hash:createHash('sha256').update(data).digest('hex')});
  offset+=data.length;
 }
-try{
+{
  for(const {rec} of active){
   const bytes=read(rec.byteLength),bounds=Array.from(new Float64Array(bytes.buffer,0,4));
   const {geometry,end}=decodeCountryShape(bytes.buffer,32);
@@ -47,7 +48,7 @@ try{
   const owner=countries.length,levels=[];
   countries.push({id,name:rec.name||name||id,alias:names.aliases?.[id]??zhName,bounds,levels});
   // Text layout needs the original components, including interiors and holes.
-  page(owner,-1,bounds,bytes);
+  await page(owner,-1,bounds,bytes);
   for(const step of steps){
    const source={id,bounds,...geometry};
    const {vertices,batches:[batch]}=packCountryBatches([step?displayMesh(source,step):source],undefined,true);
@@ -67,9 +68,12 @@ try{
     const header=new Uint32Array([i-first,stop-start]);
     const raw=Buffer.concat([header,ringCount.subarray(first,i),ringMeta.subarray(first*5,i*5),vertices.subarray(start*2,stop*2)]
       .map(a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength)));
-    page(owner,step,[w,s,e,n],raw);
+    await page(owner,step,[w,s,e,n],raw);
    }
   }
  }
-}finally{closeSync(fd);}
-writeFileSync(join(stage,'index.json'),JSON.stringify({revision,steps,countries,pages}));
+ await writer.flush();
+}
+const index=compiledWriter('display.tiles',join(stage,'index.json'));
+await index.append(Buffer.from(JSON.stringify({revision,steps,countries,pages})));
+await index.flush();

@@ -76,8 +76,13 @@ def build(data, part, check, reproduce=False):
         exe = compiler(part)
         with cache.publication("display.tiles", product, revision) as stage:
             path = stage / filename
-            with path.open("xb") as out:
-                subprocess.run([exe, data, revision], stdout=out, check=True, env=env)
+            with cache.binary_writer(path) as out, subprocess.Popen(
+                    [exe, data, revision], stdout=subprocess.PIPE, env=env) as child:
+                with child.stdout as stream:
+                    while block := stream.read(8 << 20):
+                        out.write(block)
+                if child.wait():
+                    raise RuntimeError("Topology compiler failed: " + part)
             verify(path, revision, part)
             manifest = dict(inputs=sources, files={filename: digest(path)})
             (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), "utf8")

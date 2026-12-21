@@ -1,6 +1,6 @@
 // Offline only. The pack reader sends verified blocks in their original order.
 // Keep the existing geometry builder and binary contract shared with 052.
-import {openSync,closeSync,readSync,writeFileSync} from 'node:fs';
+import {readSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
@@ -24,7 +24,7 @@ const json=Buffer.from(JSON.stringify({format:1,key,...meta}));
 if(json.length>=header.length)throw Error('Coast index header overflow');
 header.set(json);
 readCoastHeader(header,header.length+nodes.byteLength+segments.byteLength);
-const fd=openSync(output,'wx');
-try{
- for(const part of [header,nodes,segments])writeFileSync(fd,part);
-}finally{closeSync(fd);}
+const {compiledWriter}=await import(pathToFileURL(join(core,'b-缓存库/index.mjs')));
+const writer=compiledWriter('display.tiles',output);
+for(const part of [header,nodes,segments])await writer.append(part);
+await writer.flush();

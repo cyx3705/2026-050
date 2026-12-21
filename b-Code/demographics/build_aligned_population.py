@@ -25,10 +25,11 @@ def main():
     tiles, total = {}, 0.
     program = Path(__file__).with_name('aligned_density.mjs')
     with cache.publication('population.aligned',revision) as folder:
-        with subprocess.Popen(['node',program,DATA,revision],stdout=subprocess.PIPE) as proc, (folder/'tiles.bin').open('xb') as out:
+        with (subprocess.Popen(['node',program,DATA,revision],stdout=subprocess.PIPE) as proc,
+              proc.stdout as stream, cache.binary_writer(folder/'tiles.bin') as out):
             for y in range(64):
                 for x in range(128):
-                    raw = proc.stdout.read(256*256*9)
+                    raw = stream.read(256*256*9)
                     if len(raw)!=256*256*9:
                         raise ValueError('Incomplete density grid')
                     flags = np.frombuffer(raw,'u1',offset=256*256*8)
@@ -37,7 +38,7 @@ def main():
                     payload = zlib.compress(raw,1)
                     tiles[f'{x}-{y}'] = [out.tell(),len(payload),hashlib.sha256(payload).hexdigest()]
                     out.write(payload)
-            total = float(proc.stdout.read())
+            total = float(stream.read())
             if proc.wait() or not math.isfinite(total) or abs(total-meta['nativeTotal'])>1:
                 raise ValueError('Invalid density integral')
         index = dict(version=2,units=units,revision=revision,year=meta['year'],width=32768,height=16384,

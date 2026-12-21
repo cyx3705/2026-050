@@ -5,6 +5,7 @@ import gzip
 import io
 import json
 
+from storage.field_sources import cache
 from storage.operator_library import operators
 from storage.field_store import DATA, chunks, stored
 
@@ -51,13 +52,14 @@ def compile_pages(db, inputs, directory, revision):
     if bool(doc.get('usCensus')) != (US in inputs):
         raise ValueError('Inconsistent US census inputs')
     meta = {k: doc[k] for k in ('regions', 'context', 'usCensus') if k in doc}
-    (directory/'geometry.json.gz').write_bytes(gzip.compress(
-        json.dumps(meta, separators=(',', ':'), ensure_ascii=False).encode(), compresslevel=5, mtime=0))
+    with cache.binary_writer(directory/'geometry.json.gz') as geometry:
+        geometry.write(gzip.compress(
+            json.dumps(meta, separators=(',', ':'), ensure_ascii=False).encode(), compresslevel=5, mtime=0))
     index = dict(version=1, size=SIZE, halo=1, width=8192, height=4096, levels=LEVELS,
                  layers={})
     index['revision'] = revision
     ranges = {}
-    with (directory/'fine.bin').open('wb') as pack, ThreadPoolExecutor(8) as pool:
+    with cache.binary_writer(directory/'fine.bin') as pack, ThreadPoolExecutor(8) as pool:
         def store_layer(name, image):
             table = []
             for level, tiles in ops.rgba_pyramid(image, name=='world', SIZE, LEVELS):
@@ -73,7 +75,8 @@ def compile_pages(db, inputs, directory, revision):
 
         world = ops.polygon_atlas(ordered_parts(doc))
         # Compatibility PNG is an independent final output. No PNG feeds the pyramid.
-        Image.fromarray(world.get()).save(directory/'settlements.png', compress_level=4)
+        with cache.binary_writer(directory/'settlements.png') as png:
+            Image.fromarray(world.get()).save(png, format='PNG', compress_level=4)
         store_layer('world', world)
         if US in inputs:
             with Image.open(io.BytesIO(blob(US))) as image:
