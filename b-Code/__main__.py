@@ -4,6 +4,7 @@ import re
 import runpy
 import shlex
 import sys
+from contextlib import nullcontext
 
 sys.dont_write_bytecode = True
 
@@ -48,17 +49,21 @@ def main(args):
         defaults.append(token)
     build = (package not in ('checks', 'media') and module != 'storage.field_store'
              and not {'--help', '-h'}.intersection(extra))
+    lease = nullcontext()
     if build:
-        from storage.field_sources import BUILD, DATA
+        from storage.field_sources import BUILD, DATA, cache
         from storage.field_store import FIELDS, check_pack_only
         check_pack_only(DATA)
         if '--check' not in (*defaults, *extra):
+            lease = cache.job_lease(module)
+    with lease:
+        if build and '--check' not in (*defaults, *extra):
             for field in FIELDS:
                 (BUILD/field).mkdir(parents=True, exist_ok=True)
-    sys.argv = [str(target), *defaults, *extra]
-    runpy.run_module(module, run_name='__main__', alter_sys=True)
-    if build:
-        check_pack_only(DATA)
+        sys.argv = [str(target), *defaults, *extra]
+        runpy.run_module(module, run_name='__main__', alter_sys=True)
+        if build:
+            check_pack_only(DATA)
 
 
 if __name__ == '__main__':
