@@ -20,6 +20,8 @@ from storage.field_store import DATA, reader, stored, chunks
 ROOT = Path(DATA)
 EXTERIOR='边界场/exterior.bin'
 COAST = 'coast-index-v1'
+POLITY = 'polity-mesh-v1'
+MESH_INPUTS = ('省份归属场/cache/composition.json', '政权归属场/points.json', '省份归属场/cache/shapes.bin')
 GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
 LAYERS = {'population': '人口密度场', 'building': '建筑场'}
 
@@ -71,7 +73,31 @@ def compile_coast(db, root, key, dest):
             raise RuntimeError('Failed to compile full-resolution coast index')
 
 
+def compile_mesh(db, root, inputs, key, dest):
+    core = os.environ.get('NOMOS_CORE_DIR') or Path(__file__).resolve().parents[3]/'2026-052-NomosCore'
+    command = ['node', Path(__file__).with_name('compile_polity_mesh.mjs'), core, key, dest]
+    composition, points, shapes = inputs.values()
+    record = json.loads(b''.join(chunks(db, root, composition)))
+    names = b''.join(chunks(db, root, points)).decode('utf8')
+    identities = {name: stored(db, name) for name in record['inputs']}
+    payload = json.dumps(dict(composition=record, points=names, inputs={**identities, **inputs}),
+                         ensure_ascii=False).encode('utf8')
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+        with process.stdin as pipe:
+            pipe.write(len(payload).to_bytes(4, 'little'))
+            pipe.write(payload)
+            pipe.flush()
+            ranges = json.loads(process.stdout.readline())
+            for start, length in ranges:
+                for block in chunks(db, root, shapes, start, start+length):
+                    pipe.write(block)
+        if process.wait():
+            raise RuntimeError('Failed to compile polity mesh')
+
+
 def sources(db, product):
+    if product == POLITY:
+        return {name: stored(db, name) for name in MESH_INPUTS}
     if product == COAST:
         return {EXTERIOR: stored(db, EXTERIOR)}
     if product == URBAN:
@@ -253,7 +279,37 @@ def validate_files(product, directory, names, revision, *, db=None):
     if product == 'ethnicity':
         from storage.ethnicity_display import validate
         return validate(directory, names, revision)
-    if product == COAST:
+    if product == POLITY:
+        index = json.loads((directory/'index.json').read_bytes())
+        if index['revision'] != revision or not index['countries'] or index['steps'] != [0, 256, 1024]:
+            raise ValueError('Invalid polity mesh')
+        with (directory/'pages.bin').open('rb') as f:
+            ranges = [[0]*3 for _ in index['countries']]
+            labels = []
+            for p in index['pages']:
+                if not 0 <= p['owner'] < len(ranges) or p['offset'] != f.tell() or not 0 < p['size'] <= 64*1024**2:
+                    raise ValueError('Invalid polity page range')
+                block = f.read(p['size'])
+                if sha256(block).hexdigest() != p['hash']:
+                    raise ValueError('Polity page digest mismatch')
+                raw = gzip.decompress(block)
+                if len(raw) != p['bytes']:
+                    raise ValueError('Invalid polity page length')
+                if p['step'] == -1:
+                    labels.append(p['owner'])
+                else:
+                    count = int.from_bytes(raw[:4], 'little')
+                    vertices = int.from_bytes(raw[4:8], 'little')
+                    if len(raw) != 8+count*24+vertices*8:
+                        raise ValueError('Invalid parity block')
+                    ranges[p['owner']][index['steps'].index(p['step'])] += count
+            if labels != list(range(len(ranges))):
+                raise ValueError('Missing original label geometry')
+            sizes = {'index.json': None, 'pages.bin': f.tell()}
+            if not f.tell() or any(r != [level['nRings'] for level in c['levels']]
+                                   for r, c in zip(ranges, index['countries'])):
+                raise ValueError('Missing parity ranges')
+    elif product == COAST:
         with (directory/'index.bin').open('rb') as stream:
             header = json.loads(stream.read(4096).split(b'\0', 1)[0])
         length = (header['size']*header['nodeHeight']+header['width']*header['height'])*16
@@ -297,7 +353,7 @@ def validate_files(product, directory, names, revision, *, db=None):
             raise ValueError('Invalid display file size '+name)
 
 
-PRODUCTS = (COAST, URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
+PRODUCTS = (COAST, POLITY, URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
 
 
 def display_revision(db, product):
@@ -334,7 +390,9 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
                 raise ValueError('Incorrect display digest '+name)
     else:
         with cache.publication('display.tiles', product, key) as stage:
-            if product == COAST:
+            if product == POLITY:
+                compile_mesh(db, root, inputs, key, stage)
+            elif product == COAST:
                 compile_coast(db, root, key, stage)
             elif product == URBAN:
                 compile_residents(root, stage)

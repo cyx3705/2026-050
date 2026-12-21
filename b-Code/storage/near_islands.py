@@ -495,6 +495,7 @@ def candidate(work):
     print('Candidate',report['rev'],flush=True)
     with closing(reader(stage)) as db:
         compile_display.build(db,compile_display.COAST,False,root=stage)
+        compile_display.build(db,compile_display.POLITY,False,root=stage)
         compile_display.build(db,'global',False,boundary_root=stage)
         for product in compile_display.TOPOLOGY:
             compile_display.build(db,product,False,root=stage if product!='city-index-v1' else Path(DATA))
@@ -529,6 +530,7 @@ def verify(work):
         if any(fs.stored(db,k)!=v for k,v in plan['inputs'].items()):
             raise ValueError('Stale projections')
         compile_display.build(db,compile_display.COAST,True,root=stage)
+        compile_display.build(db,compile_display.POLITY,True,root=stage)
         compile_display.build(db,'global',True,boundary_root=stage)
         for product in compile_display.TOPOLOGY:
             compile_display.build(db,product,True,root=stage)

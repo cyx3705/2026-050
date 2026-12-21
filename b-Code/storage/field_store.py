@@ -639,6 +639,11 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         previous_exterior = files.get('边界场/exterior.bin')
         changed = boundaries is not None and stored(db,'边界场/exterior.bin')!=previous_exterior
         db.execute('INSERT OR REPLACE INTO active VALUES(1,?)',(rev,))
+        if '省份归属场/cache/composition.json' in files:
+            from storage.compile_display import MESH_INPUTS, POLITY, build
+            previous = dict(db.execute('SELECT path,object FROM files WHERE rev=?', parent)) if parent else {}
+            if any(previous.get(k) != files[k] for k in MESH_INPUTS):
+                build(db,POLITY,False,root=root)
         if changed:
             from storage.compile_display import COAST, build
             build(db,COAST,False,root=root)
