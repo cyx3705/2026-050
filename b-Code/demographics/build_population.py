@@ -15,6 +15,7 @@ from rasterio.transform import from_bounds
 from scipy.sparse import csr_matrix
 
 from storage.operator_library import operators
+from storage.point_names import PROVINCE, bind_admin
 from storage.field_sources import ARCHIVE, DATA, BUILD
 from storage.height_field_install import install
 
@@ -209,10 +210,14 @@ def build():
                         raise ValueError('Unknown administrative unit')
             if packed.read(1):
                 raise ValueError('Unexpected trailing population data')
-        meta.update(year=2025, width=W, height=H, tile=TILE, divisions=units, total=totals['output'], sourceTotal=totals['source'])
+        meta.update(year=2025, width=W, height=H, tile=TILE, total=totals['output'], sourceTotal=totals['source'])
+        points = json.loads((BUILD/PROVINCE).read_bytes())
+        bind_admin(points, meta, units)
+        (stage/PROVINCE).parent.mkdir()
+        fields.write_json(stage/PROVINCE, points)
         fields.write_json(folder/'field.json', meta)
         (BUILD/FOLDER).mkdir(exist_ok=True)
-        install(stage, BUILD, [Path(FOLDER)/name for name in ('tiles.bin', 'field.json')])
+        install(stage, BUILD, [Path(PROVINCE), Path(FOLDER)/'tiles.bin', Path(FOLDER)/'field.json'])
         print(f'Population totals: {totals}', flush=True)
 
 

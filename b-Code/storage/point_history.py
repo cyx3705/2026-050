@@ -128,13 +128,14 @@ def assemble(work,root):
             path=dest(key.replace('政权场/','政权属性场/'))
             with closing(reader(root)) as db,path.open('wb') as f:
                 for chunk in chunks(db,root,files[key],layer='政权场'):f.write(chunk)
-    directory=read('政权属性场/index.json')
+    from storage.point_names import bind_owners, take_labels, MEMBERSHIP, PROVINCE
+    directory=read('政权归属场/index.json')['directory']
+    dated={(r['owner'],r['start'],r['end']):r['name'] for r in directory.pop('dated')}
     old=read('政权场/history-regions.json')
     relevant={k for period in periods for k in period['records']}
     preserved=relevant|{r['owner'] for r in levels+claims}|set(directory['codes'].values())
     directory['polities']=[p for p in directory['polities'] if p['id'] in preserved]
     directory['aliases']={k:v for k,v in directory['aliases'].items() if k in preserved or v in preserved}
-    save('政权属性场/index.json',directory)
     idx={row['id']:i for i,row in enumerate(directory['polities'])}
     oldRecords={old['polities'][r['polityIndex']]['id']:r for r in old['records'] if r['fromYear']==2000}
     if relevant-idx.keys():raise ValueError('Unregistered owners '+str(relevant-idx.keys()))
@@ -145,11 +146,11 @@ def assemble(work,root):
     for row in props:
         k=row['owner']
         if k not in preserved:continue
+        row['name']=dated[k,row['start'],row['end']]
         if k not in prior and k not in controlOwners:
             if row['end']<=edges.HISTORICAL_END:continue
             row=dict(row,start=max(edges.HISTORICAL_END,row['start']))
         retained.append(row)
-    save('政权属性场/records.json',retained)
     entries=[]
     for p in periods:
         start,end=date(p['start']),date(p['end'])
@@ -166,6 +167,17 @@ def assemble(work,root):
         records=entries,changeYears=sorted({int(date(p['start'])[:4]) for p in periods}),
         countryCodes=directory['codes'],countryAliases=directory['aliases'],territories=old.get('territories',{}),
         source={k:v for k,v in old['source'].items() if k in ('name','license','doi','url','version')})
+    membership=json.loads(assets[MEMBERSHIP].read_bytes())
+    bind_owners(membership,directory,retained,manifest)
+    save(MEMBERSHIP,membership)
+    save('政权属性场/records.json',retained)
+    province=json.loads(assets[PROVINCE].read_bytes())
+    for key in files:
+        if key.startswith('省份归属场/province-history'):
+            timeline=read(key)
+            take_labels(province,key,timeline)
+            save(key,timeline)
+    save(PROVINCE,province)
     save('政权属性场/history-regions.json',manifest)
     inputs=plan['inputs'].copy()
     for name in ['边界场/field.json','边界场/edges.bin',*assets]:

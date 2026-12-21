@@ -1,0 +1,167 @@
+"""DATA-093. Names are source metadata of the two point fields."""
+from hashlib import sha256
+import json
+
+PROVINCE = '省份归属场/points.json'
+MEMBERSHIP = '政权归属场/points.json'
+DENSITY = '人口密度场/field.json'
+HISTORY = '政权属性场/history-regions.json'
+PROPERTIES = '政权属性场/records.json'
+COMPOSITION = '省份归属场/cache/composition.json'
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()
+
+
+def bind_admin(province, density, units):
+    # Grid slot 0 is missing. These are statistical units, not topology face IDs.
+    if not units or units[0] is not None or any(not (u['id'] and u['name']) for u in units[1:]):
+        raise ValueError('Invalid ADM1 names')
+    if len({u['id'] for u in units[1:]}) != len(units)-1:
+        raise ValueError('Duplicate ADM1 id')
+    province['admin1'] = dict(year=density['year'], tiles=sha256(encode(density['sha256'])).hexdigest(),
+                              units=units)
+
+
+def take_labels(points, path, timeline):
+    """Keep geometry in its original file. Key labels by source, series, code and start."""
+    table = dict(referenceNames=timeline.pop('referenceNames'))
+    for series in ('records', 'administrations'):
+        if series not in timeline:
+            continue
+        names = table[series] = {}
+        for row in timeline[series]:
+            key = row['code'] + '/' + row['start']
+            if key in names or len(row['label']) != 6:
+                raise ValueError('Invalid province label '+key)
+            names[key] = dict(until=row['until'], names=row['label'][3:5])
+            del row['label'][3:5]
+    points.setdefault('history', {})[path.split('/')[-1]] = table
+
+
+def bind_owners(points, directory, properties, history):
+    if (history.pop('polities') != directory['polities'] or
+            history.pop('countryAliases') != directory['aliases'] or
+            history.pop('countryCodes') != directory['codes']):
+        raise ValueError('Conflicting polity sources')
+    owners = points.pop('owners')
+    indices = {key:i for i,key in enumerate(owners)}
+    rows = directory['polities']
+    if owners[0] or len(owners)!=len(rows)+1 or set(owners[1:])!={p['id'] for p in rows}:
+        raise ValueError('Unmatched polity ID')
+    by_id = {}
+    for p in rows:
+        p.update(pointId=indices[p['id']], names=[])
+        by_id[p['id']] = p
+    for prop in sorted(properties,key=lambda r:r['start']):
+        names = by_id[prop['owner']]['names']
+        label = prop.pop('name')
+        if not label or prop['start']>=prop['end'] or names and names[-1]['end']>prop['start']:
+            raise ValueError('Invalid name interval '+prop['owner'])
+        names.append(dict(start=prop['start'],end=prop['end'],name=label))
+    if any(not p['names'] for p in rows):
+        raise ValueError('Missing polity names')
+    for record in history['records']:
+        if 'name' in record:
+            row = rows[record['polityIndex']]
+            name = record.pop('name')
+            if record['fromYear']!=2000 or row.setdefault('modernName',name)!=name:
+                raise ValueError('Inconsistent modern name')
+    points.update(polities=rows, codes=directory['codes'], aliases=directory['aliases'],
+                  territories=history.pop('territories'))
+    history['schemaVersion'] = 4
+
+
+def check_names(read):
+    province, membership = read(PROVINCE), read(MEMBERSHIP)
+    density, history, properties = read(DENSITY), read(HISTORY), read(PROPERTIES)
+    if 'divisions' in density or {'polities','countryCodes','countryAliases','territories'} & history.keys():
+        raise ValueError('Name table outside points')
+    if history['schemaVersion']!=4 or any('name' in row for row in history['records']+properties):
+        raise ValueError('Legacy polity name')
+    admin = province['admin1']
+    if admin['year']!=density['year'] or admin['tiles']!=sha256(encode(density['sha256'])).hexdigest():
+        raise ValueError('Stale ADM1 index')
+    for path, table in province['history'].items():
+        timeline = read('省份归属场/'+path)
+        if 'referenceNames' in timeline:
+            raise ValueError('Legacy province names')
+        for series in ('records','administrations'):
+            for r in timeline.get(series,[]):
+                entry = table[series][r['code']+'/'+r['start']]
+                if len(r['label'])!=4 or entry['until']!=r['until'] or len(entry['names'])!=2:
+                    raise ValueError('Mismatched province name')
+    if not province['labels'] or not membership['territoryNames'] or not membership['historicalNames']:
+        raise ValueError('Missing bilingual map labels')
+    rows = membership['polities']
+    if 'owners' in membership or len({p['id'] for p in rows})!=len(rows):
+        raise ValueError('Duplicate owner directory')
+    for row in rows:
+        dates = row['names']
+        if not dates or any(not n['name'] or n['start']>=n['end'] or
+                            (i and dates[i-1]['end']>n['start']) for i,n in enumerate(dates)):
+            raise ValueError('Invalid polity name interval '+row['id'])
+    if sorted(p['pointId'] for p in rows)!=list(range(1,len(rows)+1)) or len(rows)!=history['polityCount']:
+        raise ValueError('Invalid point dictionary')
+    print('Point names:',len(admin['units'])-1,'ADM1,',sum(len(t.get(s,{})) for t in province['history'].values()
+          for s in ('records','administrations')),'historical labels,',len(rows),'polities,',
+          sum(len(p['names']) for p in rows),'dated names')
+
+
+def sync_names(db, root, files, before):
+    """Normalize archive labels and repin the projection only for metadata edits."""
+    from io import BytesIO
+    from pathlib import Path
+    import tempfile
+    from storage import field_store as fs
+    from storage.field_sources import stage_root
+
+    if COMPOSITION not in files:
+        return
+    if '政权属性场/index.json' in files:
+        raise ValueError('Obsolete name table')
+    def read(path, key=None):
+        return json.loads(b''.join(fs.chunks(db,root,key or files[path],layer=fs.physical_layer(db,path))))
+    def put(path, value):
+        with fs.pack_path(root,path.split('/')[0]).open('ab') as pack:
+            files[path] = fs.intern(db,pack,BytesIO(encode(value)))
+
+    province = read(PROVINCE)
+    changed = False
+    for path in before:
+        if path.startswith('省份归属场/province-history') and path.endswith('.json'):
+            timeline = read(path)
+            take_labels(province,path,timeline)
+            put(path,timeline)
+            changed = True
+    if changed:
+        put(PROVINCE,province)
+    check_names(read)
+    plan = read(COMPOSITION)
+    dirty = False
+    for path, digest in list(plan['inputs'].items()):
+        if digest==files.get(path):
+            continue
+        if path not in (PROVINCE,MEMBERSHIP):
+            raise ValueError('Recompile point composition for '+path)
+        old, new = read(path,digest), read(path)
+        if path==PROVINCE:
+            for item in (old,new):
+                item.pop('labels',None)
+                item.pop('history',None)
+                item.pop('admin1',None)
+        else:
+            for item in (old,new):
+                item['polities'] = [(r['pointId'],r['id']) for r in item['polities']]
+                item.pop('aliases',None)
+                item.pop('territories',None)
+        if old!=new:
+            raise ValueError('Point identity changed, recompile point composition')
+        plan['inputs'][path] = files[path]
+        dirty = True
+    if dirty:
+        with tempfile.TemporaryDirectory(dir=stage_root(root)) as tmp:
+            path = Path(tmp)/'composition.json'
+            path.write_bytes(encode(plan))
+            files[COMPOSITION] = fs.ingest(db,root,path,COMPOSITION)

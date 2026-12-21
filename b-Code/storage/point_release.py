@@ -15,7 +15,7 @@ def build_lines(base):
     cache=products.point_work(base)
     cache.mkdir(exist_ok=True)
     names=json.loads((base/'政权归属场/index.json').read_bytes())['owners']
-    codes=json.loads((FieldPath(DATA)/'政权属性场/index.json').read_bytes())['codes']
+    codes=json.loads((FieldPath(DATA)/'政权归属场/index.json').read_bytes())['directory']['codes']
     iso={owner:code for code,owner in reversed(list(codes.items()))}
     dates=np.fromfile(g/'dates.bin','<i4').astype('datetime64[D]')
     specs=[('region-perimeters','region-perimeters'),('region-field','region-segments')]
@@ -73,7 +73,7 @@ def prepare(base):
         assets[key+'/points.json']=path
     for name in ['region-field.json','region-perimeters.json','region-perimeters.bin','region-segments.bin','shapes.bin']:
         assets['省份归属场/cache/'+name]=cache/name
-    codes=json.loads((FieldPath(DATA)/'政权属性场/index.json').read_bytes())['codes']
+    codes=json.loads((FieldPath(DATA)/'政权归属场/index.json').read_bytes())['directory']['codes']
     iso={owner:code for code,owner in reversed(list(codes.items()))}
     units=np.loadtxt(g/'units.txt',dtype='i8')
     with (cache/'units.idx').open('w',encoding='ascii') as f:

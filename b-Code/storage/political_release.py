@@ -72,12 +72,15 @@ def compile_tables(src):
     sources = {**src.meta['inputs'],'边界场/field.json':src.files['边界场/field.json'],
                '边界场/edges.bin':src.files['边界场/edges.bin'],
                '边界场/exterior.bin':src.files['边界场/exterior.bin']}
+    # Pre-point atlas import. Carry names with ownership until point IDs are assigned.
+    dated = [dict(owner=r['owner'],start=r['start'],end=r['end'],name=r.pop('name'))
+             for r in rows['attributes']]
+    directory = dict(polities=src.h['polities'],aliases=src.h.get('countryAliases',{}),
+                     codes=src.h.get('countryCodes',{}),dated=dated)
     values = {layer+'/records.json':encode(sorted(rows[key],key=encode)) for key,layer in LAYERS.items()}
     # Store only references and semantics. All point arrays stay in their original files.
     values['政权归属场/index.json'] = encode(dict(version=1,inputs=sources,regions=refs,
-        modern=src.h['modernSnapshot'],origins=sorted(src.origins)))
-    values['政权属性场/index.json'] = encode(dict(version=1,polities=src.h['polities'],
-        aliases=src.h.get('countryAliases',{}),codes=src.h.get('countryCodes',{})))
+        modern=src.h['modernSnapshot'],origins=sorted(src.origins),directory=directory))
     return values
 
 
@@ -115,7 +118,7 @@ def install(out):
     stamp = json.loads((out/'political-release.json').read_bytes())
     if root==out:
         raise ValueError('Invalid release path')
-    expected = {layer+'/records.json' for layer in LAYERS.values()} | {'政权归属场/index.json','政权属性场/index.json'}
+    expected = {layer+'/records.json' for layer in LAYERS.values()} | {'政权归属场/index.json'}
     if set(stamp['objects'])!=expected:
         raise ValueError('Incomplete political release')
     with closing(reader(out)) as candidate:

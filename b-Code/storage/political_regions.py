@@ -140,6 +140,9 @@ class Sources:
                 self.meta['sha256']!=self.files['边界场/edges.bin']):
             raise ValueError('Boundary sources changed, rebuild DATA-078')
         self.h = json.loads(self.read(edges.HISTORY))
+        if self.h.get('schemaVersion')==4:
+            points = json.loads(self.read('政权归属场/points.json'))
+            self.h.update(polities=points['polities'],countryCodes=points['codes'],countryAliases=points['aliases'])
         self.binary = '省份归属场/cache/'+self.h['binFile']
         if self.files[self.binary]!=self.h['binSha256']:
             raise ValueError('Mismatched historical geometry')

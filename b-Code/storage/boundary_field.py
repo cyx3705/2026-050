@@ -277,6 +277,8 @@ class Spool:
 
 def inputs(files):
     names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,TREATIES}
+    if '政权归属场/points.json' in files:
+        names.add('政权归属场/points.json')
     names.update(f for f in files if f.endswith('.json') and
                  f.startswith(('省份归属场/province-history','控制等级场/polity-subdivision')))
     return sorted(names)
@@ -330,6 +332,8 @@ def extract(data,work):
             return target
 
         docs = {p:json.loads(read(p)) for p in inputs(files)}
+        if docs[HISTORY].get('schemaVersion')==4:
+            docs[HISTORY]['polities']=docs['政权归属场/points.json']['polities']
         replaced = defaultdict(list)
         for path,m in docs.items():
             if path.startswith('省份归属场/province-history'):

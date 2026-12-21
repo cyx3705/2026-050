@@ -391,6 +391,9 @@ class Storage(unittest.TestCase):
                 info = json.loads((root/layer/'field.json').read_bytes())
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
+            from storage.point_names import check_names
+            self.assertNotIn('政权属性场/index.json',current)
+            check_names(lambda path:json.loads((root/path).read_bytes()))
             paths={'边界场/field.json','边界场/edges.bin','边界场/exterior.bin'}
             self.assertEqual({p for p in current if p.startswith('边界场/')},paths)
             meta = json.loads((root/'边界场/field.json').read_bytes())

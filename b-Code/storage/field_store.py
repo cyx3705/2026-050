@@ -593,6 +593,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
         if replacement is None: validate_river_index(workspace,files)
+        if any(k.startswith(('省份归属场/','政权归属场/','政权属性场/','人口密度场/field.json')) for k in before):
+            from storage.point_names import sync_names
+            sync_names(db,root,files,before)
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():
@@ -652,6 +655,9 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        if '省份归属场/cache/composition.json' in current:
+            from storage.point_names import check_names
+            check_names(lambda path:json.loads((root/path).read_bytes()))
         if any(name.split('/',1)[0] not in FIELDS for name in current):
             raise ValueError('Unknown field in active revision')
         if any(divide_path(name)!=name for name in current):
