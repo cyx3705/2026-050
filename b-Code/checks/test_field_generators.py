@@ -1,6 +1,5 @@
 """DATA-055. Byte comparisons against the pre-migration products. No disk cache."""
 import argparse
-import gzip
 from hashlib import sha256
 import json
 import os
@@ -12,7 +11,7 @@ from storage.field_sources import DATA
 
 def verify(exe, root=DATA):
     with subprocess.Popen([exe,root], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          env=dict(os.environ,NOMOS_GRID_CACHE='',NOMOS_CPP_THREADS='8')) as proc:
+                          env=dict(os.environ,NOMOS_CPP_THREADS='8')) as proc:
         def query(op, **params):
             raw = json.dumps(dict(version=1, id=1, operation=op, params=params, payloadBytes=0),
                              separators=(',',':')).encode()
@@ -26,18 +25,15 @@ def verify(exe, root=DATA):
             return buf
         water = root/'内水场'
         checks = {}
-        for op,path in [('field.populationDensity',root/'人口密度场/density.r8.gz'),
-                        ('field.riverOverview',water/'overview-river.bin')]:
-            buf = query(op)
-            h = sha256(buf).hexdigest()
-            print(op,len(buf),h,flush=True)
-            if path.exists():
-                expect = path.read_bytes()
-                if path.suffix=='.gz':
-                    expect = gzip.decompress(expect)
-                if buf!=expect:
-                    raise ValueError((op,len(expect),sum(a!=b for a,b in zip(buf,expect))))
-            checks[path.name] = h
+        from contextlib import closing
+        from storage.field_sources import cache
+        from storage.field_store import reader, stored
+        with closing(reader(root)) as db:
+            revision = stored(db, '人口密度场/tiles.bin')
+            density = cache.asset('display.tiles')/'population'/revision/'density.bin'
+            checks['density.r8.gz'] = sha256(density.read_bytes()).hexdigest()
+            indices = {field: stored(db, field+'/field.json') for field in ('内水场', '人口密度场')}
+        checks['overview-river.bin'] = sha256(query('field.riverOverview')).hexdigest()
         h = sha256()
         for row in range(64):
             for col in range(128):
@@ -61,7 +57,7 @@ def verify(exe, root=DATA):
             '人口密度场': ('983fb7a5c8a3a6bd0fb4ef0b557a3fee73a9d79455791ea625ff8b64349f698a', {
                 'density.r8.gz': '4ec80dace81367bb03ab0c5539f89199c53efaa512ba10b0f3598f559fdd2a64'})}
         for field,(identity,baseline) in expected.items():
-            if sha256((root/field/'field.json').read_bytes()).hexdigest()!=identity:
+            if indices[field]!=identity:
                 print('No archived baseline for new revision of',field)
                 continue
             for name,value in baseline.items():

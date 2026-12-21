@@ -10,6 +10,7 @@ from time import perf_counter
 
 import numpy as np
 
+from regions import compile_topology
 from storage.field_sources import cache
 from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
@@ -25,7 +26,12 @@ def digest(path):
         return file_digest(f, 'sha256').hexdigest()
 
 
+TOPOLOGY = {product: part for part, product in compile_topology.PRODUCTS.items()}
+
+
 def sources(db, product):
+    if product in TOPOLOGY:
+        return compile_topology.inputs(db, TOPOLOGY[product])
     if product == 'ethnicity':
         from storage.ethnicity_display import sources as ethnicity_sources
         return ethnicity_sources(db)
@@ -233,7 +239,7 @@ def validate_files(product, directory, names, revision):
             raise ValueError('Invalid display file size '+name)
 
 
-PRODUCTS = ('global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS))
+PRODUCTS = ('global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
 
 
 def display_revision(db, product):
@@ -258,6 +264,8 @@ def check_manifest(target, inputs):
 
 
 def build(db, product, check, *, root=ROOT):
+    if product in TOPOLOGY:
+        return compile_topology.build(root, TOPOLOGY[product], check)
     inputs, key, target = display_revision(db, product)
     start = perf_counter()
     if target.exists() or check:

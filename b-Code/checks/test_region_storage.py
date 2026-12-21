@@ -6,12 +6,64 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+import sqlite3
+import struct
 
 from history.historical_hre import write_atlas
 from storage.region_storage import (BLOCK, Delta, StoredAtlas, archive, compact, connect, header, open_atlas,
                             materialize, retire_view)
 
 from storage import maintain_region_storage as maintenance
+
+
+class ModernSnapshot(unittest.TestCase):
+    def test_overseas_transfer_preserves_holes(self):
+        from history.compile_region_timeline import modern_snapshot, nmcc_records
+        from storage import field_store
+
+        # Tiny synthetic coordinates in metres. Only the first component fits the rule.
+        def unit(*parts):
+            out = bytearray(struct.pack("<4dI", parts[0][0], 0, parts[-1][0]+10, 10, len(parts)))
+            rings = []
+            for x, count in parts:
+                out.extend(struct.pack("<4fII", x, 0, x+10, 10, len(rings), count))
+                for h in range(count):
+                    rings.append(struct.pack("<6f", x+h, h, x+10-h, h, x+h, 10-h))
+            out.extend(struct.pack("<II", len(rings), 3*len(rings)))
+            return out + struct.pack("<I", 3)*len(rings) + b"".join(rings)
+
+        codes = {"CHN": "a", "IND": "b", "DEU": "c"}
+        meta = dict(codes=codes, aliases={"alias": "b"}, territories={"IND": {"parent": "CHN"}},
+                    polities=[dict(id=k, modernName="地名"+k) for k in codes.values()],
+                    territoryRules=[["CHN", "IND", -1, -1, 1, 1]])
+        payload, index = bytearray(), []
+        for iso, blob in zip(codes, [unit((0, 2), (200000, 1)), unit((300000, 1)), unit((400000, 1))]):
+            index.append(f"0 {iso} {len(payload)} {len(blob)}")
+            payload.extend(blob)
+        files = {"政权归属场/points.json": json.dumps(meta).encode(),
+                 "省份归属场/cache/units.idx": "\n".join(index).encode(),
+                 "省份归属场/cache/units.bin": payload}
+
+        def chunks(db, root, path, start=0, stop=None):
+            self.assertTrue(db.in_transaction)
+            yield files[path][start:stop]
+
+        with patch.object(field_store, "reader", lambda _: sqlite3.connect(":memory:")), \
+             patch.object(field_store, "stored", lambda db, path: path), \
+             patch.object(field_store, "chunks", chunks):
+            raw, territories = modern_snapshot(None)
+            actual, aliases, records = nmcc_records(raw)
+            self.assertEqual((actual, aliases, territories), (codes, meta["aliases"], meta["territories"]))
+            self.assertEqual(records[0][2], (200000, 0, 200010, 10))
+            _, name, bounds, _, pos, end = records[1]
+            self.assertEqual((name, bounds), ("地名b", (0, 0, 300010, 10)))
+            self.assertEqual(struct.unpack_from("<I", raw, pos), (2,))
+            self.assertEqual(struct.unpack_from("<4I", raw, pos+44), (1, 2, 3, 9))
+            self.assertEqual(raw[end-48:end], payload[104:152])
+            struct.pack_into("<I", payload, 52, 1)
+            with self.assertRaisesRegex(ValueError, "Invalid component"):
+                modern_snapshot(None)
 
 
 class RegionStorage(unittest.TestCase):

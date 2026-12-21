@@ -92,6 +92,8 @@
     "refreshGlobalBoundaryHistory": "python -B -X utf8 b-Code regions.prepare_global_boundary_evidence --history-only",
     "upgradeBoundaryEvidence": "python -B -X utf8 b-Code regions.upgrade_boundary_evidence",
     "prepareStillElevation": "python -B -X utf8 b-Code terrain.prepare_still_elevation --bounds <west> <south> <east> <north> --zoom <zoom> --output <output.json>",
+    "buildRegionTopology": "python -B -X utf8 b-Code regions.compile_topology",
+    "checkRegionTopology": "python -B -X utf8 b-Code regions.compile_topology --check",
     "buildOsmHydrology": "python -B -X utf8 b-Code water.build_osm_hydrology",
     "buildOsmRiverNames": "python -B -X utf8 b-Code water.build_osm_river_names",
     "testOsmRiverNames": "python -B -X utf8 b-Code checks.test_osm_river_names",

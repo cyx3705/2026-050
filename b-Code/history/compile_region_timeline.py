@@ -1,14 +1,12 @@
-"""Compile the native modern snapshot, reference lines, and global historical county fit."""
+"""Compile the modern snapshot, reference lines, and global historical county fit."""
 
-from project_paths import CODE_ROOT
 import argparse
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import hashlib
 import json
-import os
+import math
 from pathlib import Path
 import struct
-import subprocess
 from uuid import uuid4
 from tempfile import TemporaryFile
 
@@ -16,7 +14,7 @@ from storage.region_storage import Delta, compact, header, materialize, open_atl
 from storage.field_sources import stage_root
 
 from history.historical_global_counties import SOURCE_KEY as COUNTY_FIT, build as build_county_fit
-from regions.region_index_io import ROOT, current_region_chunks, read_json, write_json
+from regions.region_index_io import ROOT, current_region_chunks, project_lonlat, read_json, write_json
 
 
 REFERENCE_FROM_YEAR = 1900
@@ -29,18 +27,104 @@ def sha256_file(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def read_native_countries(compute, data):
-    request = b'{"version":1,"id":1,"operation":"region.world","params":{"format":"bin"},"payloadBytes":0}'
-    # Thread scheduling can change the traversal order of undirected land edges.
-    env = dict(os.environ, NOMOS_CPP_THREADS="1")
-    result = subprocess.run([str(compute), str(data)], input=struct.pack("<I", len(request)) + request,
-                            stdout=subprocess.PIPE, check=True, env=env)
-    size, = struct.unpack_from("<I", result.stdout)
-    header = json.loads(result.stdout[4:4 + size])
-    payload = result.stdout[4 + size:]
-    if header["outcome"] != 0 or header["payloadBytes"] != len(payload) or payload[:8] != b"NMCC\x01\0\0\0":
-        raise ValueError(f"Native ADM0 snapshot failed: {payload[:300]!r}")
-    return payload
+def modern_snapshot(data):
+    """Assemble NMCC from one active revision. Copy complete rings, including holes."""
+    def rounded(values):
+        return tuple(math.floor(v * 100 + 0.5) / 100 for v in values)
+
+    from storage.field_store import chunks, reader, stored
+    with closing(reader(data)) as db:
+        db.execute("BEGIN")
+        def read(path):
+            return b"".join(chunks(db, data, stored(db, path)))
+
+        points = json.loads(read("政权归属场/points.json"))
+        codes, aliases = points["codes"], points["aliases"]
+        names = {row["id"]: row["modernName"] for row in points["polities"] if "modernName" in row}
+        prefix = "省份归属场/cache/"
+        index = read(prefix + "units.idx").decode("ascii")
+        obj = stored(db, prefix + "units.bin")
+        rules, bounds, groups, transfers = {}, {}, {}, []
+        for source, target, w, s, e, n, *anchor in points["territoryRules"]:
+            if not anchor and source != target:
+                rules.setdefault(source, []).append((codes[target], *project_lonlat(w, s), *project_lonlat(e, n)))
+        for line in index.splitlines():
+            tier, iso, offset, size = line.split()
+            if int(tier) != 0:
+                continue
+            key = codes[iso]
+            start, length = int(offset), int(size)
+            if key in groups or start < 0 or not 44 <= length <= 256 << 20:
+                raise ValueError("Invalid modern unit " + iso)
+            raw = b"".join(chunks(db, data, obj, start, start + length))
+            if len(raw) != length:
+                raise ValueError("Truncated modern unit " + iso)
+            groups[key] = []
+            bounds[key] = struct.unpack_from("<4d", raw)
+            parts, = struct.unpack_from("<I", raw, 32)
+            header = 44 + 24 * parts
+            if not parts or header > length:
+                raise ValueError("Invalid modern geometry " + iso)
+            nr, np = struct.unpack_from("<II", raw, header - 8)
+            if length != header + 4 * nr + 8 * np:
+                raise ValueError("Invalid modern geometry " + iso)
+            counts = memoryview(raw)[header:header + 4 * nr].cast("I")
+            vertices = memoryview(raw)[header + 4 * nr:]
+            ring = pos = 0
+            for j in range(parts):
+                x, y, xx, yy, first, count = struct.unpack_from("<4fII", raw, 36 + j * 24)
+                if first != ring or not count or ring + count > nr:
+                    raise ValueError("Invalid component " + iso)
+                sizes = counts[ring:ring + count]
+                end = pos + 8 * sum(sizes)
+                if min(sizes) < 3 or end > len(vertices):
+                    raise ValueError("Invalid rings " + iso)
+                part = (x, y, xx, yy), sizes, vertices[pos:end]
+                # DATA-020 matches the native TerritoryCatalog before rounding.
+                for target, w, s, e, n in rules.get(iso, ()):
+                    if x >= w - 1 and y >= s - 1 and xx <= e + 1 and yy <= n + 1:
+                        transfers.append((key, target, part))
+                        break
+                else:
+                    groups[key].append(part)
+                ring, pos = ring + count, end
+            if ring != nr or pos != len(vertices) or not groups[key]:
+                raise ValueError("Incomplete modern unit " + iso)
+    if set(groups) != set(codes.values()):
+        raise ValueError("Incomplete modern units")
+    for source, target, part in transfers:
+        groups[target].append(part)
+    for key in {k for a, b, _ in transfers for k in (a, b)}:
+        w, s, e, n = zip(*(box for box, _, _ in groups[key]))
+        bounds[key] = min(w), min(s), max(e), max(n)
+    west, south, east, north = zip(*(rounded(b) for b in bounds.values()))
+    out = bytearray(struct.pack("<4s5I4d", b"NMCC", 1, len(groups), 0, len(codes), len(aliases),
+                                min(west), min(south), max(east), max(north)))
+
+    def pair(a, b):
+        for value in (a, b):
+            encoded = value.encode()
+            out.extend(struct.pack("<H", len(encoded)))
+            out.extend(encoded)
+
+    for table in (codes, aliases):
+        for key, value in sorted(table.items()):
+            pair(key, value)
+    for key, parts in sorted(groups.items()):
+        pair(key, names[key])
+        out.extend(bytes(-len(out) % 4))
+        out.extend(struct.pack("<4dII", *rounded(bounds[key]), 0, len(parts)))
+        ring = vertices = 0
+        for box, sizes, coords in parts:
+            out.extend(struct.pack("<4fII", *rounded(box), ring, len(sizes)))
+            ring += len(sizes)
+            vertices += len(coords) // 8
+        out.extend(struct.pack("<II", ring, vertices))
+        for _, sizes, _ in parts:
+            out.extend(sizes.cast("B"))
+        for _, _, coords in parts:
+            out.extend(coords)
+    return bytes(out), points["territories"]
 
 
 def nmcc_records(payload):
@@ -178,57 +262,10 @@ def publish_indexes(directory, staging, indexes):
             (staging / name).replace(destination)
 
 
-def territory_catalog():
-    text = (CODE_ROOT / 'overseas.tsv').read_text(encoding='utf8')
-    catalog = {}
-    for line in text.splitlines():
-        if not line or line.startswith('#'):
-            continue
-        source, code, parent, west, south, east, north, name, *anchor = line.split()
-        if anchor and (len(anchor) != 2 or not (float(west) < float(anchor[0]) < float(east)
-                                                and float(south) < float(anchor[1]) < float(north))):
-            raise ValueError(line)
-        if not all(len(k) == 3 and k.isascii() and k.isalpha() and k.isupper() for k in (source, code, parent)):
-            raise ValueError(line)
-        if not (-180 <= float(west) < float(east) <= 180 and -90 <= float(south) < float(north) <= 90):
-            raise ValueError(line)
-        entry = dict(source=source, parent=parent, name=name)
-        previous = catalog.setdefault(code, entry)
-        if previous['name'] != name or previous['parent'] != parent:
-            raise ValueError('Inconsistent territory ' + code)
-    return text, catalog
-
-
-@contextmanager
-def installed_rules(directory):
-    # Native footprint, detail and atlas compilation must see the same rules.
-    text, catalog = territory_catalog()
-    rules = directory / 'overseas.tsv'
-    previous = rules.read_bytes() if rules.exists() else None
-    content = text.encode('utf8')
-    if previous == content:
-        yield catalog
-        return
-    with staging_directory(directory) as staging:
-        candidate = staging / rules.name
-        candidate.write_bytes(content)
-        candidate.replace(rules)
-        try:
-            yield catalog
-        except BaseException:
-            if previous is None:
-                rules.unlink()
-            else:
-                candidate.write_bytes(previous)
-                candidate.replace(rules)
-            raise
-
-
-def compile_timeline(data, compute, reference_only=False, modern_only=False):
+def compile_timeline(data, reference_only=False, modern_only=False):
     directory = stage_root(data) / "政权场"
     if not (directory / "region-field.json").is_file():
         directory /= "fields"
-    Path(directory).mkdir(exist_ok=True)
     Path(directory).mkdir(exist_ok=True)
     fields = read_json(directory / "region-field.json")
     perimeters = read_json(directory / "region-perimeters.json")
@@ -239,8 +276,7 @@ def compile_timeline(data, compute, reference_only=False, modern_only=False):
             publish_indexes(directory, staging, (("region-field.json", fields), ("region-perimeters.json", perimeters)))
         print(f"Published all administrative reference lines from {REFERENCE_FROM_YEAR}", flush=True)
         return
-    with installed_rules(directory) as catalog:
-        same_modern, history = publish_timeline(directory, data, compute, modern_only, fields, perimeters, catalog)
+    same_modern, history = publish_timeline(directory, data, modern_only, fields, perimeters)
     if modern_only:
         return
     fitted = history["source"].get(COUNTY_FIT)
@@ -257,17 +293,17 @@ def refresh_snapshot(directory, staging, history, payload, codes, aliases, count
         compact(directory, history, base, "timeline", target)
 
 
-def publish_timeline(directory, data, compute, modern_only, fields, perimeters, catalog):
+def publish_timeline(directory, data, modern_only, fields, perimeters):
     previous = (directory / "history-regions.json").read_bytes()
     history = json.loads(previous)
     history_binary = directory / history["binFile"]
-    print("Reading native ADM0 snapshot", flush=True)
-    payload = read_native_countries(compute, data)
+    print("Reading point-based ADM0 snapshot", flush=True)
+    payload, catalog = modern_snapshot(data)
     codes, aliases, countries = nmcc_records(payload)
     names = {key: name for key, name, *_ in countries}
     missing = catalog.keys() - codes.keys()
     if missing:
-        raise ValueError(f'Missing overseas components, check NomosCore and region data: {sorted(missing)}')
+        raise ValueError(f'Missing overseas components, check point data: {sorted(missing)}')
     for code, entry in catalog.items():
         parent = codes.get(entry['parent'])
         if not parent or codes[code] == parent or names[codes[code]] != entry['name']:
@@ -329,9 +365,8 @@ def publish_timeline(directory, data, compute, modern_only, fields, perimeters, 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "b-Data")
-    parser.add_argument("--compute", type=Path, default=ROOT.parent / "2026-052-NomosCore/b-code-内核/build/NomosCompute.exe")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--reference-only", action="store_true", help="Update the reference dates in the existing administrative line indexes")
     mode.add_argument("--modern-only", action="store_true", help="Refresh the 2000 snapshot and references without refitting previous years")
     args = parser.parse_args()
-    compile_timeline(args.data.resolve(), args.compute.resolve(), args.reference_only, args.modern_only)
+    compile_timeline(args.data.resolve(), args.reference_only, args.modern_only)

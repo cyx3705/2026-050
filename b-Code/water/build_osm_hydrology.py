@@ -672,10 +672,10 @@ def main():
     tmp_json = lines_json.with_suffix(".tmp")
     tmp_json.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     tmp_json.replace(lines_json)
-    compute_exe = ROOT.parent / "2026-052-NomosCore" / "b-code-内核" / "build" / "NomosCompute.exe"
-    if compute_exe.exists() and args.out_dir.name == "内水场":
+    rank_exe = ROOT.parent / "2026-052-NomosCore" / "b-code-内核" / "build" / "NomosWaterRanks.exe"
+    if args.out_dir.name == "内水场":
         import subprocess
-        subprocess.run([str(compute_exe), "--rank-hydrology", str(args.out_dir.parent)], check=True)
+        subprocess.run([str(rank_exe), str(args.out_dir.parent)], check=True)
     print(
         f"Completed Build-OSMHydrology in {time.perf_counter() - t_all:.1f}s: "
         f"water-lines.bin={lines_bin.stat().st_size / 1e6:.2f} MB ({len(tiles)} tiles), "
