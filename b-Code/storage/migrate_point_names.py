@@ -100,7 +100,7 @@ def prepare(root, stage, labels):
     print('Verified',rev,stage,flush=True)
 
 
-def activate(root,stage):
+def activate(root,stage,*,include_boundary=False):
     report = cache.finished_job(root,stage)
     if pack_gc.state(root)!=report['source'] or pack_gc.state(stage)!=report['candidate']:
         raise ValueError('Input changed since verification')
@@ -109,13 +109,16 @@ def activate(root,stage):
     for folder in (root,stage):
         if any((folder/(fs.DB+s)).exists() for s in ('-wal','-shm','-journal')):
             raise ValueError('Stop all readers before activation')
-    previous = root.parent/'b-Backup'/('point-names-'+report['parent'][:16])
+    prefix = 'near-islands-' if include_boundary else 'point-names-'
+    previous = root.parent/'b-Backup'/(prefix+report['parent'][:16])
     if previous.resolve().parent.parent!=root.parent or previous.resolve().is_relative_to(root):
         raise ValueError('Invalid backup location')
-    previous.mkdir(parents=True)
     names = [k+'.pack' for k in POINTS]
+    if include_boundary:
+        names.append('边界场.pack')
     if set(report['candidate'])!={*names,fs.DB}:
         raise ValueError('Incomplete point name packages')
+    previous.mkdir(parents=True)
     moved, written = [], []
     try:
         for name in [fs.DB,*names]:

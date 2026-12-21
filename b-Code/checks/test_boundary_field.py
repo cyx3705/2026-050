@@ -20,6 +20,71 @@ def add_exterior(folder,meta):
     return raw
 
 
+class NearIslands(unittest.TestCase):
+    @staticmethod
+    def box(x,y,w=1,h=1):
+        return np.array([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],'<f8')*1000
+
+    @staticmethod
+    def select(*rings,limit=10.):
+        from storage import near_islands as ni
+        raw = struct.pack('<I',len(rings))+b''.join(
+            struct.pack('<I',len(p))+p.tobytes() for p in rings)
+        offsets = ni.index(raw)
+        return ni.select(raw,offsets,ni.inspect(raw,offsets),limit=limit).tolist()
+
+    def test_expanded_nearshore(self):
+        from storage.coastal_territories import LIMIT
+        box = self.box
+        self.assertEqual(self.select(box(0,0,50,50),box(60,0,9,11),box(80,0,10,11),
+                                     box(155,0,5,10),limit=LIMIT),[False,True,False,False])
+
+    def test_last_land_per_owner(self):
+        from storage.coastal_territories import last_land
+        # Repeated faces, single island, continental owner and unassigned island.
+        result = list(last_land(np.array([1,1,1,2,3,3,0]),np.array([1,2,2,1,0,3,4]),
+                                np.array([5.,7.,6.,8.])))
+        self.assertEqual(result,[(1,1,2),(2,0,1)])
+
+    def test_complete_historical_shells(self):
+        from storage.coastal_territories import filter_shape
+        xy = np.vstack([self.box(0,0),self.box(3,0)]).astype('<f4')
+        raw = (struct.pack('<4dI',0,0,4000,1000,2)
+               +struct.pack('<4fII',0,0,1000,1000,0,1)
+               +struct.pack('<4fII',3000,0,4000,1000,1,1)
+               +struct.pack('<4I',2,10,5,5)+xy.tobytes())
+        keys = np.unique(xy.view('<u8'))
+        with self.assertRaisesRegex(ValueError,'final territory'):
+            filter_shape(raw,keys)
+        out,n = filter_shape(raw,np.unique(xy[:5].view('<u8')))
+        self.assertEqual(n,1)
+        self.assertEqual(struct.unpack_from('<4dI',out),(3000,0,4000,1000,1))
+        self.assertEqual(out[72:],xy[5:].tobytes())
+        self.assertEqual(filter_shape(out,keys[:1]),(out,0))
+
+    def test_distance_to_segment_and_no_island_chaining(self):
+        box = self.box
+        # The endpoints of the tall coast segment are both over 100 km away.
+        result = self.select(box(-50,-80,50,160),box(99,0),box(101,0),
+                             box(35,15,5,4),box(112,20))
+        self.assertEqual(result,[False,True,False,False,False])
+
+    def test_inland_hole_and_island(self):
+        box = self.box
+        self.assertEqual(self.select(box(0,0,50,50),box(10,10,25,25)[::-1],
+                                     box(15,15),box(65,5)),[False,False,False,True])
+
+    def test_world_seam_and_high_latitude(self):
+        from storage.near_islands import R
+        h = np.pi*R/1000
+        box = self.box
+        self.assertEqual(self.select(box(h-40,0,30,30),box(-h+10,0),
+                                     box(-h,50,2,4),box(h-2,50,2,4)),
+                         [False,True,False,False])
+        self.assertEqual(self.select(box(0,10000,80,80),box(260,10000)),
+                         [False,True])
+
+
 class Boundaries(unittest.TestCase):
     def test_modern_source_cutoff(self):
         boundary = b.day('1900-01-01')

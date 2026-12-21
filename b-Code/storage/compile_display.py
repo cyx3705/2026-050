@@ -143,7 +143,7 @@ def exterior_bands(raw):
         distance((128,256),(256,),(land,vertical,np.int32(row),band))
         yield band
 
-def compile_grid(db, product, inputs, dest, root=ROOT):
+def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
     import cupy as cp
     code = Path(__file__).with_name('display.cu').read_text('utf8')
     scale = cp.RawKernel(code, 'scale', options=('--fmad=false',))
@@ -154,7 +154,8 @@ def compile_grid(db, product, inputs, dest, root=ROOT):
             continue
         layer = name.split('/')[0]
         stride = 2 if layer == '人口密度场' else 1
-        stream = iter(chunks(db, root, obj, layer=layer))
+        source = boundary_root if name==EXTERIOR and boundary_root is not None else root
+        stream = iter(chunks(db, source, obj, layer=layer))
         if name==EXTERIOR:
             stream=exterior_bands(b''.join(stream))
         if product == 'global':
@@ -263,7 +264,7 @@ def check_manifest(target, inputs):
     return manifest
 
 
-def build(db, product, check, *, root=ROOT):
+def build(db, product, check, *, root=ROOT, boundary_root=None):
     if product in TOPOLOGY:
         return compile_topology.build(root, TOPOLOGY[product], check)
     inputs, key, target = display_revision(db, product)
@@ -282,7 +283,7 @@ def build(db, product, check, *, root=ROOT):
             elif product.endswith('-fine'):
                 compile_fine(db, product, inputs, stage, root)
             else:
-                compile_grid(db, product, inputs, stage, root)
+                compile_grid(db, product, inputs, stage, root, boundary_root=boundary_root)
             manifest = dict(inputs=inputs, files={p.name: digest(p) for p in stage.iterdir()})
             validate_files(product, stage, manifest["files"], key)
             (stage/'manifest.json').write_text(json.dumps(manifest, indent=2), 'utf8')

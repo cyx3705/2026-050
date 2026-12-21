@@ -1,0 +1,17 @@
+{
+  "6": ["多哥北中部", [[1919, 7]], "1914年德属多哥由英法分区占领。沿铁路的英方占领带以英国表示，其余暂按法方归属。各原子分界为近似判定。", "https://www.persee.fr/doc/afdi_0066-3085_1956_num_2_1_1232?pageId=T1_224", {"414662": [[1919, 29]], "415657": [[1919, 29]], "414403": [[1919, 29]]}],
+  "7": ["摩洛哥里夫地区", [[1900, 126]], "1912年非斯条约之前仍由摩洛哥苏丹统治。1904年英法西协定涉及势力范围，正式保护国体制始于1912年。", "https://www.cambridge.org/core/books/abs/history-of-modern-morocco/france-and-spain-in-morocco/B92964B9CAE8F00E06DA539EC4315706"],
+  "15": ["摩洛哥南部", [[1900, 126]], "非斯条约前属摩洛哥苏丹的名义管辖范围。南部实际控制与保护权边界存在不确定性。", "https://www.cambridge.org/core/books/abs/history-of-modern-morocco/france-and-spain-in-morocco/B92964B9CAE8F00E06DA539EC4315706"],
+  "18": ["凯尔盖朗群岛", [[1900, 7]], "法国于1893年正式重申凯尔盖朗群岛权利，使用法兰西第三共和国。", "https://institut-polaire.fr/en/subantarctic-islands/subantarctic-islands/"],
+  "19": ["多哥南部及东部", [[1919, 7]], "1914年英法占领多哥，1919年7月协议将洛美及部分铁路转交法国。洛美附近按年初英国占领处理，其余按法方近似处理。", "https://api.parliament.uk/historic-hansard/commons/1915/sep/21/togoland", {"414996": [[1919, 29]]}],
+  "31": ["索科特拉岛", [[1900, 29]], "马赫拉苏丹国自1886年受英国保护，1967年保护关系终止。图集中无独立马赫拉ID，以英国保护方表示。", "https://whc.unesco.org/document/168954#page=60"],
+  "32": ["南乔治亚岛", [[1900, 29]], "英国自1775年声索南乔治亚，1908年以英王制诰将其列为福克兰属地。1900至1907按英方声索处理。", "https://laws.gov.gs/1775-1908-arrangements/"],
+  "58": ["多哥北部", [[1919, 7]], "1914年英法占领多哥，北部大体属法方占领区。此处按法方管理近似处理。", "https://www.persee.fr/doc/afdi_0066-3085_1956_num_2_1_1232?pageId=T1_224"],
+  "62": ["比奥科岛南部", [[1900, 26], [1968, 86]], "比奥科原称费尔南多波，西班牙殖民统治至赤道几内亚1968年独立。", "https://www.refworld.org/sites/default/files/legacy-pdf/en/2001-12/3dca82d32.pdf#page=5"],
+  "63": ["冈比亚河口附近", [[1900, 95]], "英国1888年恢复单独殖民地建制，1894年设立内陆保护地。沿用图集冈比亚ID。", "https://cdn.nationalarchives.gov.uk/documents/migratedarchives-2.guidance.pdf#page=37"],
+  "75": ["科摩罗群岛大科摩罗岛", [[1900, 7]], "1886年起法国建立保护关系，1912年正式兼并。使用法国第三共和国表示保护方。", "https://visitcomoros.org/en/history/"],
+  "82": ["多哥北部边境", [[1919, 7]], "1914年德属多哥被英法分区占领，北部大体属法方。边缘原子归属按法方近似处理。", "https://www.persee.fr/doc/afdi_0066-3085_1956_num_2_1_1232?pageId=T1_224"],
+  "85": ["圣多美岛", [[1900, 19], [1975, 352]], "群岛属葡萄牙，1975年7月独立。按年粒度以1975年为转换年，独立国家使用圣多美和普林西比ID。", "https://turismo.gov.st/en/pourquoi-sao-tome-et-principe/culture-et-patrimoine/journey-through-ages"],
+  "90": ["塞拉利昂西部", [[1900, 153]], "弗里敦殖民地之外的内陆于1896年被宣布为英国保护地。沿用图集塞拉利昂ID。", "https://www.cambridge.org/core/journals/cambridge-historical-journal/article/abs/iv-the-establishment-of-the-sierra-leone-protectorate-and-the-insurrection-of-18981/3AF7D282B682C6DF80D06C0ED396E68A"],
+  "99": ["阿曼北部沿海", [[1900, 137]], "马斯喀特与阿曼苏丹国在英国影响下保有苏丹国政治身份。沿用图集阿曼ID。", "https://qdl.qa/en/historical-profile-oman"]
+}
