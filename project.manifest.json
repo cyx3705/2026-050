@@ -221,6 +221,7 @@
     "buildPopulationDetail": "python -B -X utf8 b-Code demographics.build_population_detail --from-dir <staging-directory>",
     "testPopulationDetail": "python -B -X utf8 b-Code checks.test_population_detail",
     "buildAlignedPopulation": "python -B -X utf8 b-Code demographics.build_aligned_population",
+    "testResidentPages": "python -B -X utf8 b-Code checks.test_resident_pages",
     "testAlignedPopulation": "python -B -X utf8 b-Code checks.test_aligned_population",
     "buildNamedRivers": "python -B -X utf8 b-Code water.build_named_rivers",
     "buildNamedRiverFlowCandidates": "python -B -X utf8 b-Code water.build_named_river_flow_candidates"

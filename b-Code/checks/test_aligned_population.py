@@ -3,10 +3,65 @@ import gzip
 import hashlib
 import json
 import zlib
+import sys
 
 import numpy as np
 from storage.field_sources import DATA, cache as products
 from storage.field_store import detail_bytes
+
+
+def check_mapped(revision,detail):
+    from demographics.build_aligned_population import mapped_key
+    folder = products.asset('population.aligned',mapped_key(revision))
+    meta = json.loads((folder/'index.json').read_text(encoding='utf8'))
+    assert meta['revision']==revision and meta['version']==1
+    assert meta['units']==detail['grid']['units']=='people/km^2' and meta['year']==detail['year']
+    assert meta['sides']==[256,128,64,32] and len(meta['hashes'])==64*32
+    totals = np.zeros(4)
+    size = 9*sum(s*s for s in meta['sides'])
+    with (folder/'grid.bin').open('rb') as stream:
+        for group, digest in enumerate(meta['hashes']):
+            record = stream.read(size)
+            assert len(record)==size and hashlib.sha256(record).hexdigest()==digest
+            offset = 0
+            for i, side in enumerate(meta['sides']):
+                n = side*side
+                a = np.frombuffer(record,'<f8',n,offset).reshape(side,side)
+                mask = np.frombuffer(record,'u1',n,offset+n*8).reshape(side,side)
+                assert np.isin(mask,[0,1,3]).all() and np.array_equal(np.isnan(a),mask==0)
+                assert not (a<0).any()
+                step = 360/(side*64)
+                row = group//64*side
+                edge = np.deg2rad(90-(row+np.arange(side+1))*step)
+                area = -np.diff(np.sin(edge))*6371.0088**2*np.deg2rad(step)
+                totals[i] += np.nansum(a,axis=1) @ area
+                offset += 9*n
+        assert not stream.read(1)
+    assert np.max(np.abs(totals-detail['nativeTotal']))<=1
+    assert np.max(np.abs(totals-meta['totals']))<.01
+    print('DATA-026 mapped groups:',len(meta['hashes']),'levels:',totals.tolist())
+
+
+def check_display(revision, detail, region=None):
+    prefix = 'aligned-display-v1:' if region is None else 'aligned-display-12-v1:%d:%d:'%region
+    key = hashlib.sha256((prefix+revision).encode('ascii')).hexdigest()
+    folder = products.asset('population.aligned',key)
+    meta = json.loads((folder/'index.json').read_text(encoding='utf8'))
+    assert meta['revision']==revision and meta['version']==1
+    expected = {token for name,token in detail['tiles'].items()
+                if name.split('-')[0] in ('30','60') and token!='empty'}
+    if region is not None:
+        expected = {token for name,token in detail['tiles'].items() if token!='empty'
+                    and name.startswith('12-') and tuple(int(v)//15 for v in name.split('-')[1:])==region}
+    assert set(meta['ranges'])==expected
+    with (folder/'display.bin').open('rb') as stream:
+        for token, (pos, size, digest) in meta['ranges'].items():
+            assert pos==stream.tell() and size in (600**2,1200**2)
+            raw = stream.read(size)
+            assert hashlib.sha256(raw).hexdigest()==digest
+            assert raw==gzip.decompress(detail_bytes(DATA/'人口密度场/detail',token+'.r8.gz'))
+        assert stream.tell()==meta['size'] and not stream.read(1)
+    print('DATA-026 raw display:',len(expected),'tiles checked')
 
 
 def main():
@@ -14,6 +69,12 @@ def main():
     raw = (source / 'index.json').read_bytes()
     detail = json.loads(raw)
     revision = hashlib.sha256(raw).hexdigest()
+    if sys.argv[1:2]==['--display-region']:
+        return check_display(revision,detail,tuple(map(int,sys.argv[2:])))
+    if sys.argv[1:]==['--display']:
+        return check_display(revision,detail)
+    if sys.argv[1:]==['--mapped']:
+        return check_mapped(revision, detail)
     folder = products.asset('population.aligned',revision)
     meta = json.loads((folder / 'index.json').read_text(encoding='utf8'))
     assert (meta['revision'], meta['year'], meta['width'], meta['height'], meta['tile'], meta['version']) == (
