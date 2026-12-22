@@ -3,6 +3,7 @@
 ATLAS = '事件场/north-america-history.json'
 STATES = '省份归属场/north-america-states.json'
 PARTITIONS = '政权分区场/polity-subdivision.json'
+INKS = '政权分区场/inks.json'
 FRONTIERS = '边界场/westward-frontiers.json'
 DISPUTES = '事件场/westward-disputes.json'
 TERRITORIES = '省份归属场/cache/overseas.tsv'
@@ -111,6 +112,32 @@ def attach_history(plan, history, polities):
     plan['periods'] = [dict(start=p['start'],end=p['end'],count=len(p['records'])) for p in plan['periods']]
 
 
+def check_inks(doc, points, meshes):
+    """NOMOS-MAP-BLEND-011. Every owner and every dated class has an explicit pigment."""
+    owners = doc['owners']
+    if doc['version'] != 1 or set(owners) != {row['id'] for row in points['polities']}:
+        raise ValueError('Partition owner directory mismatch')
+    if doc['aliases'] != {k:v for k,v in (points['aliases'] | points['codes']).items() if k not in owners}:
+        raise ValueError('Partition aliases mismatch')
+    if set(doc['aliases'].values()) - owners.keys():
+        raise ValueError('Unknown partition alias target')
+    def pigment(row):
+        rgb = row['rgb']
+        if len(rgb)!=3 or any(type(c) is not int or not 0<=c<=255 for c in rgb) or not 0<=row['alpha']<=1:
+            raise ValueError('Invalid partition pigment')
+    pigment(doc['unassigned'])
+    for owner, row in owners.items():
+        palette = row['palette']
+        if row['base'] not in palette or not 0<=row['alpha']<=1 or row.get('legend',{}).keys()-palette.keys():
+            raise ValueError('Invalid partition base or legend '+owner)
+        for ink in palette.values():
+            pigment(ink)
+    for mesh in meshes:
+        row = owners[mesh['owner']]
+        if {s['ink'] for s in mesh['spans']}-row['palette'].keys():
+            raise ValueError('Missing dated pigment '+mesh['owner'])
+
+
 def check_partitions(files, read):
     """The dated triangle spans are the sole source of partition semantics."""
     from base64 import b64decode
@@ -119,7 +146,8 @@ def check_partitions(files, read):
     from storage.point_names import COMPOSITION
     from re import fullmatch
 
-    names = {k for k in files if k.startswith('政权分区场/')}
+    names = {k for k in files if k.startswith('政权分区场/')} - {INKS}
+    check_inks(read(INKS), read('政权归属场/points.json'), (read(k) for k in names))
     pins = read(COMPOSITION)['inputs']
     if (PARTITIONS not in names or '政权归属场/records.json' in files or
             {k for k in pins if k.startswith('政权分区场/')} != names):

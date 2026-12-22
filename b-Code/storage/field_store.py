@@ -540,7 +540,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             pair={'城市场/history-cities.json','城市场/history-cities.bin'}
             if pair.intersection(entries) and not pair.issubset(entries):
                 raise ValueError('Expected paired historical city files')
-            if not entries or any(not (p.startswith('省份归属场/province-history-') or
+            if not entries or any(not (p=='政权分区场/inks.json' or p.startswith('省份归属场/province-history-') or
                                        p.startswith('政权分区场/polity-subdivision-') or
                                        p.startswith('事件场/treaty-history-')) or
                                   not p.endswith('.json') for p in entries if p not in pair):
@@ -594,6 +594,12 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             # historical packages and their derived boundary pages together.
             if not set(boundary_inputs(files)).issubset(deps) or any(files.get(k)!=v for k,v in deps.items()):
                 raise ValueError('Boundary inputs changed during extraction')
+        if '政权分区场/inks.json' in before or '政权分区场/inks.json' in files:
+            from storage.political_assets import INKS, check_inks
+            def read_asset(key):
+                return json.loads(b''.join(chunks(db,root,files[key],layer=physical_layer(db,key))))
+            check_inks(read_asset(INKS),read_asset('政权归属场/points.json'),
+                       (read_asset(k) for k in files if k.startswith('政权分区场/polity-subdivision')))
         if boundaries is not None and '政权归属场/index.json' in files:
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
@@ -657,7 +663,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             pass  # A concurrent reader still holds a snapshot.
         print('Active',rev,len(files),'paths',len(spatial),'spatial records',flush=True)
     # Readers can retain physical offsets. Collect only after the writer closes.
-    if '省份归属场/cache/composition.json' in files:
+    if '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
         from storage.pack_gc import automatic
         automatic(root)
     return rev
