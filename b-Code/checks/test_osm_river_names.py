@@ -55,6 +55,24 @@ def main():
             assert db.execute("SELECT * FROM runs WHERE way_id=10 ORDER BY overview,seq").fetchall() == [
                 (1,1,10,0,0),(5,1,10,1,0),(8,2,10,0,1)]
             assert builder.validate(db, meta)['river']['named'] == 2
+            from water.river_imprint import sheets, Lettering, RECORD, HEADER, baseline
+            from io import BytesIO
+            from PIL import Image
+            np.full(10, 500000, dtype='<f4').tofile(folder/'water-ranks.bin')
+            pages=sheets(meta,db,folder)
+            fine=[p for t in detail for p in pages[t['offset']]]
+            assert fine and all(p[-1] in ('Main','Río') for p in fine)
+            assert sorted(p for p in fine if p[0]>=256)==sorted(pages[overview[0]['offset']])
+            with closing(Lettering()) as text:
+                bend=baseline([complex(i*500, i*i*30) for i in range(13)], 2000)
+                page=text.page([(32,bend,'Río')], (0,0))
+                assert HEADER.unpack_from(page)==(b'RIM2',1,12)
+                records=list(RECORD.iter_unpack(page[12:12+12*RECORD.size]))
+                assert len({r[5] for r in records})>2 and abs(records[6][4])<.001
+                assert all(a[2:4]==b[:2] and int(a[5])//4096==int(b[5])%4096
+                           for a,b in zip(records,records[1:]))
+                with Image.open(BytesIO(page[12+12*RECORD.size:])) as image:
+                    assert image.getbbox() and image.mode=='RGBA'
             db.execute("DROP TABLE runs")
             bad = np.fromfile(payload, '<f4')
             bad[6] += 1

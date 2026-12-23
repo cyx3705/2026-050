@@ -237,11 +237,13 @@ def detail_slots(m, prefix):
         yield slot,path,token,(w,n-step,w+step,n)
 
 
-def layout(root, economy=None, building=None, historical=None, boundaries=None):
+def layout(root, economy=None, building=None, historical=None, boundaries=None, river_imprint=None):
     checks, rasters, detail, spatial = {}, {}, {}, []
     overrides = {'经济场': economy, '建筑场': building, '边界场': boundaries}
     def read(name):
         folder = overrides.get(name.split('/')[0])
+        if name=='内水场/water-lines.json' and river_imprint is not None:
+            folder=river_imprint
         path = folder/name.split("/",1)[1] if folder else root/name
         raw = path.read_bytes()
         checks[name] = hash_bytes(raw)
@@ -322,6 +324,16 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None):
         m = read(src)
         if m['crs']!='EPSG:3857':
             raise ValueError(src)
+        if src=='内水场/water-lines.json':
+            field=m.get('waterField',{})
+            ink=field.get('lines',{}).get('imprint')
+            if ink:
+                if (ink['encoding']!='RIM2' or ink['file']!='water-line-ink.bin' or
+                        ink['namesSha256']!=field['riverNames']['sha256'] or
+                        ink['ranksSha256']!=field['assets']['water-ranks.bin']['sha256']):
+                    raise ValueError('Stale water lettering')
+                checks['内水场/water-line-ink.bin']=ink['sha256']
+                checks['内水场/water-ranks.bin']=ink['ranksSha256']
         for kind in ('tiles','overviewTiles','lakeTiles','overviewLakeTiles','chunks'):
             if kind not in m:
                 continue
@@ -511,20 +523,23 @@ def validate_river_index(root, files):
         raise ValueError('Stale river index')
 
 
-def sync(root, *, economy=None, building=None, historical=None, boundaries=None):
+def sync(root, *, economy=None, building=None, historical=None, boundaries=None, river_imprint=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     check_pack_only(root)
     workspace = stage_root(root)
-    for candidate in (economy, building, historical, boundaries):
+    for candidate in (economy, building, historical, boundaries, river_imprint):
         if candidate is not None:
             require_staging(candidate)
     # Isolated replacements must not publish loose work from unrelated builds.
-    if sum(x is not None for x in (economy, building, historical or boundaries)) > 1:
+    if sum(x is not None for x in (economy, building, historical or boundaries, river_imprint)) > 1:
         raise ValueError('Select one replacement at a time')
-    replacement = boundaries or historical or building or economy
+    replacement = boundaries or historical or building or economy or river_imprint
     def inputs():
         staged = {}
+        if river_imprint is not None:
+            return {'内水场/'+name:(river_imprint/name).stat().st_mtime_ns
+                    for name in ('water-lines.json','water-line-ink.bin')}
         if boundaries is not None:
             # Recheck before activation too. Older offline jobs can still
             # finish after the coast-preserving build has been restored.
@@ -565,9 +580,23 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('BEGIN IMMEDIATE')
-        checks,rasters,detail,spatial=layout(source, economy, building, historical, boundaries)
+        checks,rasters,detail,spatial=layout(source, economy, building, historical, boundaries,river_imprint)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        if river_imprint is not None:
+            from water.river_imprint import check, encode
+            check(river_imprint)
+            def original(path):
+                data=json.loads(path.read_bytes())
+                field=data['waterField']
+                if field.pop('revision')!=hash_bytes(encode(field)):
+                    raise ValueError('Invalid water revision')
+                field['lines'].pop('imprint',None)
+                return data
+            if (original(river_imprint/'water-lines.json')!=original(source/'内水场/water-lines.json')
+                    or '内水场/water-line-ink.bin' not in checks):
+                raise ValueError('Water source changed during typesetting')
+            validate_river_index(source,files)
         if boundaries is not None:
             from storage.boundary_field import inputs as boundary_inputs
             deps = json.loads((boundaries/'field.json').read_bytes())['inputs']
@@ -663,7 +692,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None)
             pass  # A concurrent reader still holds a snapshot.
         print('Active',rev,len(files),'paths',len(spatial),'spatial records',flush=True)
     # Readers can retain physical offsets. Collect only after the writer closes.
-    if '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
+    if river_imprint is None and '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
         from storage.pack_gc import automatic
         automatic(root)
     return rev
@@ -835,8 +864,13 @@ if __name__=='__main__':
     parser.add_argument('--revision')
     parser.add_argument('--path')
     parser.add_argument('--output',type=Path)
+    parser.add_argument('--river-imprint',type=Path)
     args = parser.parse_args()
-    if args.mode=='restore':
+    if args.river_imprint is not None:
+        if args.mode!='sync':
+            parser.error('--river-imprint requires sync')
+        sync(DATA,river_imprint=args.river_imprint)
+    elif args.mode=='restore':
         if not args.path or not args.output:
             parser.error('Specify --path and --output')
         restore(DATA,args.revision,args.path,args.output)
