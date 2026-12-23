@@ -146,5 +146,30 @@ class TownEvidence(unittest.TestCase):
         self.assertEqual(periods(known), [(1855, 1909), (1911, 1999)])
 
 
+class CityImprint(unittest.TestCase):
+    def test_only_larger_accepted_stamps_block_neighbours(self):
+        from demographics.city_imprint import winners
+        from math import tau
+        world = tau*6378137
+        rows = [(-50,1,(6,0,16,10)),(-100,0,(0,0,10,10)),(-30,2,(12,0,22,10)),
+                (-10,3,(world-2,0,world+4,10)),(-20,4,(0,10,10,20))]
+        self.assertEqual(list(winners(rows)),[0,2,4])
+        self.assertEqual(list(winners(reversed(rows))),[0,2,4])
+
+    def test_population_changes_and_capital_dates_are_baked(self):
+        from demographics.city_imprint import history_sizes
+        from unittest.mock import MagicMock
+        folder = MagicMock()
+        (folder/'history-cities.json').read_bytes.return_value = (
+            b'{"minYear":1900,"maxYear":1902,"capitalPeriods":'
+            b'[{"city":0,"start":"1900-06-01","until":"1900-07-01"}]}')
+        meta = dict(sources={},history=[[i,.01*i,0,0,n,300,0,0,0,200] for i,n in enumerate('AB')])
+        history_sizes(folder,meta,[(1900,1902,n,[],[],(1900,1902),pops)
+                                  for n,pops in [('A',(300,100)),('B',(100,400))]])
+        self.assertEqual(meta['historyLarge'],{
+            0:[[19000101,19000601,750],[19000701,19010101,750]],
+            1:[[19000601,19000701,750],[19010101,19030101,750]]})
+
+
 if __name__ == "__main__":
     unittest.main()
