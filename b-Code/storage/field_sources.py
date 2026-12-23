@@ -3,7 +3,8 @@ from project_paths import PROJECT_ROOT
 from pathlib import Path
 import os
 import sys
-sys.path.insert(0, str(PROJECT_ROOT.parent/'2026-052-NomosCore/b-code-图引擎/scripts'))
+CORE = Path(os.environ.get('NOMOS_CORE_DIR', PROJECT_ROOT.parent / '2026-052-NomosCore'))
+sys.path.insert(0, str(CORE / 'b-code-内核' / 'python'))
 from nomos_fields import FieldPath, BuildPath, native_array, read_array, cache
 
 require_staging = cache.require_staging
