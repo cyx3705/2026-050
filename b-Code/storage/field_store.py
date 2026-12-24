@@ -523,20 +523,26 @@ def validate_river_index(root, files):
         raise ValueError('Stale river index')
 
 
-def sync(root, *, economy=None, building=None, historical=None, boundaries=None, river_imprint=None, city_imprint=None):
+def sync(root, *, economy=None, building=None, historical=None, boundaries=None, river_imprint=None, city_imprint=None, admin_imprint=None):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     check_pack_only(root)
     workspace = stage_root(root)
-    for candidate in (economy, building, historical, boundaries, river_imprint, city_imprint):
+    for candidate in (economy, building, historical, boundaries, river_imprint, city_imprint, admin_imprint):
         if candidate is not None:
             require_staging(candidate)
     # Isolated replacements must not publish loose work from unrelated builds.
-    if sum(x is not None for x in (economy, building, historical or boundaries, river_imprint, city_imprint)) > 1:
+    if sum(x is not None for x in (economy, building, historical or boundaries, river_imprint, city_imprint, admin_imprint)) > 1:
         raise ValueError('Select one replacement at a time')
-    replacement = boundaries or historical or building or economy or river_imprint or city_imprint
+    replacement = boundaries or historical or building or economy or river_imprint or city_imprint or admin_imprint
     def inputs():
         staged = {}
+        if admin_imprint is not None:
+            from storage.admin_imprint import FILES
+            entries = inventory(admin_imprint)
+            if set(entries)!=set(FILES):
+                raise ValueError('Expected isolated province and polity imprints')
+            return entries
         if city_imprint is not None:
             from demographics.city_imprint import META, BLOB
             return {'城市场/'+name:(city_imprint/name).stat().st_mtime_ns for name in (META,BLOB)}
@@ -586,6 +592,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
         checks,rasters,detail,spatial=layout(source, economy, building, historical, boundaries,river_imprint)
         parent=db.execute('SELECT rev FROM active').fetchone()
         files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        if admin_imprint is not None:
+            from storage.admin_imprint import check as check_admin
+            checks.update(check_admin(admin_imprint,source))
         if city_imprint is not None:
             from demographics.city_imprint import check as check_city
             checks.update(check_city(city_imprint,source/'城市场'))
@@ -618,7 +627,8 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
         if building is not None:
             files={n:o for n,o in files.items() if not n.startswith('建筑场/')}
         for name in sorted(before):
-            path = (historical/name if historical is not None and not name.startswith('边界场/') else
+            path = (admin_imprint/name if admin_imprint is not None else
+                    historical/name if historical is not None and not name.startswith('边界场/') else
                     Path(workspace)/name if replacement is None else replacement/name.split("/",1)[1])
             obj=ingest(db,root,path,name,checks.get(name),rasters.get(name))
             if name in detail and not obj.startswith(Path(name).name.split('.')[0]):
@@ -645,7 +655,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
                     or any(files.get('城市场/'+name)!=meta['sources'][name]
                            for name in meta['sources'])):
                 raise ValueError('Rebake city imprints after updating city sources')
-        if any(k.startswith(('省份归属场/','政权归属场/','人口密度场/field.json')) for k in before):
+        if admin_imprint is None and any(k.startswith(('省份归属场/','政权归属场/','人口密度场/field.json')) for k in before):
             from storage.point_names import COMPOSITION, sync_names
             previous = files.get(COMPOSITION)
             sync_names(db,root,files,before)
@@ -653,6 +663,13 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
                 # Metadata edits repin unchanged geometry. Keep prior revisions independently queryable.
                 checks[COMPOSITION] = files[COMPOSITION]
                 spatial = [(files[COMPOSITION],*row[1:]) if row[0]==previous else row for row in spatial]
+        if any(layer+'/name-ink.json' in files for layer in ('省份归属场','政权归属场')):
+            from storage.admin_imprint import LAYERS, META, INK
+            for layer in LAYERS:
+                meta = json.loads(b''.join(chunks(db,root,files[layer+'/'+META],layer=layer)))
+                if (meta['encoding']!='AIP1' or files.get(layer+'/'+INK)!=meta['sha256']
+                        or any(files.get(k)!=v for k,v in meta['sources'].items())):
+                    raise ValueError('Rebake administrative names after changing point sources')
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
         for name,geometry in RANKS.items():
@@ -704,7 +721,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             pass  # A concurrent reader still holds a snapshot.
         print('Active',rev,len(files),'paths',len(spatial),'spatial records',flush=True)
     # Readers can retain physical offsets. Collect only after the writer closes.
-    if river_imprint is None and city_imprint is None and '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
+    if admin_imprint is None and river_imprint is None and city_imprint is None and '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
         from storage.pack_gc import automatic
         automatic(root)
     return rev
@@ -718,6 +735,9 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        if '省份归属场/name-ink.json' in current:
+            from storage.admin_imprint import check as check_admin
+            checks.update(check_admin(root,root))
         if '城市场/city-ink.json' in current:
             from demographics.city_imprint import check as check_city
             checks.update(check_city(root/'城市场',root/'城市场'))
@@ -882,8 +902,13 @@ if __name__=='__main__':
     isolated = parser.add_mutually_exclusive_group()
     isolated.add_argument('--river-imprint',type=Path)
     isolated.add_argument('--city-imprint',type=Path)
+    isolated.add_argument('--admin-imprint',type=Path)
     args = parser.parse_args()
-    if args.city_imprint is not None:
+    if args.admin_imprint is not None:
+        if args.mode!='sync':
+            parser.error('--admin-imprint requires sync')
+        sync(DATA,admin_imprint=args.admin_imprint)
+    elif args.city_imprint is not None:
         if args.mode!='sync':
             parser.error('--city-imprint requires sync')
         sync(DATA,city_imprint=args.city_imprint)

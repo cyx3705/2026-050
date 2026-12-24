@@ -188,6 +188,20 @@ class Storage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'paired historical city'):
                 field_store.sync(Path(tmp)/'catalogue',historical=stage)
 
+    def test_administrative_imprint_requires_two_complete_layers(self):
+        from storage.admin_imprint import FILES
+        with products.temporary_directory(staging=True) as tmp:
+            stage = Path(tmp)/'stage'
+            for name in FILES[:-1]:
+                (stage/name).parent.mkdir(parents=True,exist_ok=True)
+                (stage/name).write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'isolated province and polity'):
+                field_store.sync(Path(tmp)/'catalogue',admin_imprint=stage)
+            (stage/FILES[-1]).write_bytes(b'{}')
+            (stage/'省份归属场'/'points.json').write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'isolated province and polity'):
+                field_store.sync(Path(tmp)/'catalogue',admin_imprint=stage)
+
     def test_retired_region_pack_is_not_an_input(self):
         self.assertNotIn('区域场', field_store.FIELDS)
         with self.assertRaises(ValueError):
