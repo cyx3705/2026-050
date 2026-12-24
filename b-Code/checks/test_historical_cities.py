@@ -21,6 +21,35 @@ def periods(rows):
     return [(r["fromYear"], r["toYear"]) for r in rows]
 
 
+class PolityAppointments(unittest.TestCase):
+    def test_modern_appointments_use_combined_city_indices(self):
+        from storage.polity_capitals import separate_modern
+        src = dict(cities=[dict(name='A', capital=False), dict(name='B', capital=True, provincial=True)])
+        self.assertEqual(separate_modern(src, 7), [dict(city=8, start='2000-01-01', until='2001-01-01')])
+        self.assertEqual(src['cities'], [dict(name='A'), dict(name='B', provincial=True)])
+
+    def test_history_extracts_dates_and_preserves_province_population_and_era(self):
+        import struct
+        from storage.polity_capitals import digest, separate_history
+        def header(n):
+            return (struct.pack('<4s3I', b'NMHC', 1, 1, 0) +
+                    struct.pack('<ffhhBBBBH', 2, 40, 1800, 2000, 4, 0, 1, n, 1) +
+                    b'Town' + struct.pack('<hhBB', 1800, 1820, 3, 0) + b'Old')
+        province = struct.pack('<hhB', 1810, 1900, 2)
+        pop = struct.pack('<hI', 1890, 1234)
+        raw = header(2) + struct.pack('<hhB', 1880, 2000, 1) + province + pop
+        day = dict(city=0, start='1800-01-01', until='1800-01-02')
+        meta = dict(cityCount=1, binSha256=digest(raw), capitalPeriods=[day])
+        with self.assertRaises(ValueError):
+            separate_history(meta, raw[:-1])
+        cleaned, seats = separate_history(meta, raw)
+        self.assertEqual(cleaned, header(1) + province + pop)
+        self.assertEqual(meta, dict(cityCount=1, binSha256=digest(cleaned), majorCities=[0]))
+        self.assertEqual(seats, [dict(day, owner='United States of America'),
+                                 dict(city=0, start='1880-01-01', until='2000-01-01')])
+        self.assertEqual(separate_history(meta, cleaned), (cleaned, []))
+
+
 class ColonialCalendar(unittest.TestCase):
     def test_foundation_and_stable_indices(self):
         import struct
@@ -156,7 +185,7 @@ class CityImprint(unittest.TestCase):
         self.assertEqual(list(winners(rows)),[0,2,4])
         self.assertEqual(list(winners(reversed(rows))),[0,2,4])
 
-    def test_population_changes_and_capital_dates_are_baked(self):
+    def test_population_changes_are_independent_of_capital_dates(self):
         from demographics.city_imprint import history_sizes
         from unittest.mock import MagicMock
         folder = MagicMock()
@@ -167,8 +196,8 @@ class CityImprint(unittest.TestCase):
         history_sizes(folder,meta,[(1900,1902,n,[],[],(1900,1902),pops)
                                   for n,pops in [('A',(300,100)),('B',(100,400))]])
         self.assertEqual(meta['historyLarge'],{
-            0:[[19000101,19000601,750],[19000701,19010101,750]],
-            1:[[19000601,19000701,750],[19010101,19030101,750]]})
+            0:[[19000101,19010101,750]],
+            1:[[19010101,19030101,750]]})
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 // NOMOS-MAP-LABEL-004. Fit complete source shapes once, independently of the viewport.
-import {openSync,readSync,closeSync,readFileSync} from 'node:fs';
+import {unpack} from './polity_shapes.mjs';
+import {openSync,closeSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 
@@ -43,21 +44,6 @@ if(process.argv[2]==='names'){
   process.stdout.write(JSON.stringify([...keys]));
 }else{
   const fd=openSync(input.shapes,'r');
-  function unpack({byteOffset,byteLength,bounds},id){
-    const buf=Buffer.allocUnsafeSlow(byteLength);
-    if(readSync(fd,buf,0,byteLength,byteOffset)!==byteLength)throw Error('Truncated geometry');
-    const parts=buf.readUInt32LE(32),head=36+parts*24;
-    const components=Array.from({length:parts},(_,i)=>{
-      const p=36+i*24;
-      return {bounds:[0,4,8,12].map(j=>buf.readFloatLE(p+j)),first:buf.readUInt32LE(p+16),count:buf.readUInt32LE(p+20)};
-    });
-    const n=buf.readUInt32LE(head),counts=new Uint32Array(buf.buffer,buf.byteOffset+head+8,n);
-    let total=0;
-    const starts=counts.map(count=>{const k=total;total+=count;return k;});
-    if(head+8+4*n+total*8!==byteLength)throw Error('Invalid shape '+id);
-    const pts=new Float32Array(buf.buffer,buf.byteOffset+head+8+4*n,total*2);
-    return {id,name:id,bounds,components,_binRingStarts:starts,_binRingCounts:counts,_binPts:pts};
-  }
   function table(){
     const keys=[],index=new Map(),rows=[];
     function fit(shape,names){
@@ -82,7 +68,7 @@ if(process.argv[2]==='names'){
   for(const {id,rec,names} of countries.values()){
     let entry=shapes.get(rec.byteOffset);
     if(!entry){
-      const shape=unpack(rec,id),owner=[shape],owned=[[],[]];
+      const shape=unpack(fd,rec,id),owner=[shape],owned=[[],[]];
       const [w,s,e,n]=shape.bounds;
       for(let i=0;i<local.rows.length;i++)for(let lang=0;lang<2;lang++){
         const box=local.rows[i][lang+2][1];

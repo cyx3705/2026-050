@@ -1175,6 +1175,9 @@ def main() -> None:
     manifest, with_sites = city_package(manifest, tmp_bin.read_bytes())
     from north_america.colonial_america import colonial_cities
     manifest, with_sites = colonial_cities(manifest, with_sites)
+    from storage.polity_capitals import separate_history,stage_appointments
+    with_sites,appointments=separate_history(manifest,with_sites)
+    stage_appointments('history',appointments)
     tmp_bin.write_bytes(with_sites)
     tmp_json.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 

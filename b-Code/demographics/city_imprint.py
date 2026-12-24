@@ -64,7 +64,7 @@ def records(raw, history, timeline=None):
         raise ValueError('Invalid city file size')
 
 
-def major_rows(folder, sources, capitals=None):
+def major_rows(folder, sources):
     # Keep the exact concatenation order of the published modern catalogue.
     result = []
     for name in MAJOR:
@@ -76,8 +76,6 @@ def major_rows(folder, sources, capitals=None):
             else:
                 lon = math.degrees(city['x']/6378137)
                 lat = math.degrees(math.atan(math.sinh(city['y']/6378137)))
-            if capitals is not None and city.get('capital'):
-                capitals.add(len(result))
             result.append([len(result),lon,lat,city.get('pop',city.get('population',0)),city['name']])
     return result
 
@@ -193,7 +191,8 @@ def history_sizes(folder,meta,timeline):
             for day in (a,b):
                 changes[day//10000].add(day)
         return result
-    capital,present = periods('capitalPeriods'),periods('presencePeriods')
+    present = periods('presencePeriods')
+    major = set(manifest.get('majorCities', []))
     limit = max(150,manifest.get('majorCap',650))
     first,last = manifest['minYear'],manifest['maxYear']
     starts,ends = defaultdict(list),defaultdict(list)
@@ -226,14 +225,15 @@ def history_sizes(folder,meta,timeline):
                     if not pop:
                         continue
                 kind = next((k for a,b,k in caps if a<=year<=b),0) if caps else 0
-                if i in capital and any(a<=date<b for a,b in capital[i]):
-                    kind = 1
+                if kind not in (0,2):
+                    raise ValueError('Unexpected historical city tier')
+                priority = kind or i in major
                 regular = years or i>=manifest.get('windowOnlyFrom',len(timeline))
-                if regular and kind:
+                if regular and priority:
                     seats += 1
-                if kind==1 or (regular and not kind and not pop):
+                if regular and not priority and not pop:
                     continue
-                (counted if regular and not kind else other).append((-pop,i))
+                (counted if regular and not priority else other).append((-pop,i))
             candidates = []
             for rank,i in sorted(counted)[:max(0,limit-seats)]+other:
                 _,_,base,rules,*_ = timeline[i]
@@ -334,8 +334,7 @@ def bake(folder):
                 atlas.write(rows,stream,meta['pages'])
                 meta[key] = rows
                 print(key,len(rows),len(meta['pages']),stream.tell(),flush=True)
-            capitals = set()
-            rows = major_rows(folder,meta['sources'],capitals)
+            rows = major_rows(folder,meta['sources'])
             rows.sort(key=lambda r:(math.floor(r[1]/15),math.floor(r[2]/15),r[2],r[1]))
             meta['major'] = rows
             with closing(Atlas(bold=True)) as large:
@@ -344,11 +343,11 @@ def bake(folder):
                 fit_ink(meta)
                 for r in rows:
                     r[5] = MAJOR_SCALE
-                keep = set(winners((-r[3],r[0],footprint(r,r[5])) for r in rows if r[0] not in capitals))
+                keep = set(winners((-r[3],r[0],footprint(r,r[5])) for r in rows))
                 normal,bold = [],[]
                 for r in rows:
                     del r[6:]
-                    if r[0] in capitals or r[0] in keep:
+                    if r[0] in keep:
                         bold.append(r)
                     else:
                         r[5] = 300
@@ -357,7 +356,7 @@ def bake(folder):
                 atlas.write(normal,stream,meta['pages'])
                 for r in normal:
                     r.append(1)
-                print('Major',len(keep),'capital',len(capitals),'small style',len(normal),flush=True)
+                print('Major',len(keep),'small style',len(normal),flush=True)
             history_sizes(folder,meta,timeline)
         meta['sha256'] = sha256(path.read_bytes()).hexdigest()
         manifest = Path(tmp)/META
@@ -412,8 +411,7 @@ def check(folder, source):
                 end = b
     if meta['encoding'] in ('CIM2','CIM3'):
         sources = {}
-        capitals = set()
-        expected = major_rows(source,sources,capitals)
+        expected = major_rows(source,sources)
         if (not fixed and meta['majorScale']!=450) or any(meta['sources'][k]!=v for k,v in sources.items()):
             raise ValueError('Stale major city imprint')
         if len(meta['major'])!=len(expected):
@@ -423,7 +421,7 @@ def check(folder, source):
             scale,page,x,y,w = r[5:10]
             if r[10:] and (r[10:]!=[1] or scale!=300):
                 raise ValueError("Invalid small city style")
-            if meta['encoding']=='CIM3' and not r[10:] and r[0] not in capitals:
+            if meta['encoding']=='CIM3' and not r[10:]:
                 if (fixed and scale!=MAJOR_SCALE) or (not fixed and not 540<=scale<=675):
                     raise ValueError('Invalid major stamp size')
                 kept.append((-r[3],r[0],footprint(r,scale)))

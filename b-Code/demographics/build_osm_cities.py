@@ -103,8 +103,8 @@ def parse_pop(raw: str) -> int:
     return min(v, 50_000_000)
 
 
-def load_existing_major_cities() -> list[tuple[float, float, str, int, bool]]:
-    majors: list[tuple[float, float, str, int, bool]] = []
+def load_existing_major_cities() -> list[tuple[float, float, str, int]]:
+    majors: list[tuple[float, float, str, int]] = []
     if EUROPE_JSON.is_file():
         data = json.loads(EUROPE_JSON.read_text(encoding="utf-8"))
         for c in data.get("cities", []):
@@ -112,11 +112,11 @@ def load_existing_major_cities() -> list[tuple[float, float, str, int, bool]]:
             y = float(c["y"])
             lon = math.degrees(x / RADIUS)
             lat = math.degrees(2.0 * math.atan(math.exp(y / RADIUS)) - math.pi * 0.5)
-            majors.append((lon, lat, norm_name(str(c.get("name", ""))), int(c.get("population", 0) or 0), bool(c.get("capital"))))
+            majors.append((lon, lat, norm_name(str(c.get("name", ""))), int(c.get("population", 0) or 0)))
     if GLOBAL_JSON.is_file():
         data = json.loads(GLOBAL_JSON.read_text(encoding="utf-8"))
         for c in data.get("cities", []):
-            majors.append((float(c["lon"]), float(c["lat"]), norm_name(str(c.get("name", ""))), int(c.get("pop", 0) or 0), bool(c.get("capital"))))
+            majors.append((float(c["lon"]), float(c["lat"]), norm_name(str(c.get("name", ""))), int(c.get("pop", 0) or 0)))
     return majors
 
 
@@ -156,10 +156,10 @@ def main() -> None:
     major_grid: dict[tuple[int, int], list[tuple[float, float, str, int]]] = defaultdict(list)
     big_major_grid: dict[tuple[int, int], list[tuple[float, float, str, int]]] = defaultdict(list)
     CELL_DEG = 0.25
-    for lon, lat, nn, pop, cap in majors:
+    for lon, lat, nn, pop in majors:
         key = (math.floor(lon / CELL_DEG), math.floor(lat / CELL_DEG))
         major_grid[key].append((lon, lat, nn, pop))
-        if cap or pop >= 400_000:
+        if pop >= 400_000:
             big_major_grid[key].append((lon, lat, nn, pop))
 
     candidates: list[tuple[float, float, float, int, int, str, str]] = []

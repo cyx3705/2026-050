@@ -96,6 +96,9 @@ def main():
         source=dict(url='https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places_simple.zip',
                     license='Natural Earth public domain', sha256=digest))
     world = build_global_cities(archive)
+    from storage.polity_capitals import separate_modern,stage_appointments
+    seats=separate_modern(europe,0)+separate_modern({'cities':world},len(rows))
+    stage_appointments('modern',seats)
     output = BUILD / '城市场'
     output.mkdir(exist_ok=True)
     for name, raw in (
