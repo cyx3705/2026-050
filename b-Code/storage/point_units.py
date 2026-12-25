@@ -527,10 +527,31 @@ def validate_mapping(plan, files):
         raise ValueError('Incomplete or stale point mapping')
 
 
+IMPRINTS = frozenset(layer+'/name-ink.json' for layer in LAYERS)
+
+
+def rebind_imprints(old, new, read, before, composition):
+    """Only the point directory changed. Keep the existing glyphs and placement."""
+    from storage.point_names import COMPOSITION
+    from storage.admin_imprint import encode
+    def artwork(plan):
+        return {**{k:v for k,v in plan.items() if k not in ('inputs','pointUnits')},
+                'inputs':{k:v for k,v in plan['inputs'].items() if k not in MEMBERS}}
+    if artwork(old)!=artwork(new):
+        raise ValueError('Changed artwork requires baking administrative imprints')
+    for key in sorted(IMPRINTS):
+        meta = read(key)
+        if (meta['sources'].get(COMPOSITION)!=before[COMPOSITION] or
+                any(before.get(k)!=v for k,v in meta['sources'].items())):
+            raise ValueError('Stale administrative imprint '+key)
+        yield key, encode({**meta,'sources':{**meta['sources'],COMPOSITION:composition}})
+
+
 def validate_release(before, after, plan):
     from storage.point_names import COMPOSITION
     changed = {k for k in after if before.get(k) != after[k]}
-    if (before.keys()-after.keys() or changed - MEMBERS - {COMPOSITION} or
+    if (before.keys()-after.keys() or changed - MEMBERS - IMPRINTS - {COMPOSITION} or
+            not IMPRINTS <= changed or
             COMPOSITION not in changed or any(after.get(k)!=v for k,v in plan['inputs'].items())):
         raise ValueError('Unexpected changes in point mapping release')
     validate_mapping(plan, after)

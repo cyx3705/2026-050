@@ -97,6 +97,22 @@ class TestPointUnits(unittest.TestCase):
             validate_mapping(plan,files)
             release={**files,POINT_PREFIX+'composition.json':digest(encode(plan)).hex()}
             before={k:v for k,v in files.items() if k not in MEMBERS}
+            from storage.point_units import IMPRINTS, rebind_imprints
+            from storage.point_names import COMPOSITION
+            before[COMPOSITION]='old'
+            old={**plan,'inputs':{k:v for k,v in before.items() if k!=COMPOSITION}}
+            meta={'sources':{COMPOSITION:'old'},'rows':['same']}
+            def rebind(new):
+                return dict(rebind_imprints(old,new,lambda _:meta,before,release[COMPOSITION]))
+            with self.assertRaises(ValueError):
+                validate_release(before,release,plan)
+            with self.assertRaises(ValueError):
+                rebind({**plan,'periods':[]})
+            inks=rebind(plan)
+            self.assertEqual(set(inks),IMPRINTS)
+            for key,raw in inks.items():
+                self.assertEqual(json.loads(raw),{'sources':{COMPOSITION:release[COMPOSITION]},'rows':['same']})
+                release[key]=digest(raw).hex()
             validate_release(before,release,plan)
             for bad in ({**release,'other':'new'},{**release,'省份归属场/points.bin':'changed'},
                         {k:v for k,v in release.items() if k!='边界场/field.json'}):

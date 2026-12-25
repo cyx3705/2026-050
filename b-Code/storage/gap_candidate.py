@@ -70,6 +70,18 @@ def build(work):
             with fs.pack_path(stage,layer).open('ab') as dst, source.open('rb') as src:
                 return fs.intern(db,dst,src)
 
+        if COMPOSITION in paths and paths.keys() <= MEMBERS | {COMPOSITION} and paths.keys() & MEMBERS:
+            from storage.point_units import rebind_imprints
+            raw = paths[COMPOSITION].read_bytes()
+            for key, body in rebind_imprints(read(COMPOSITION), json.loads(raw), read,
+                                             original, fs.hash_bytes(raw)):
+                target = cache.require_staging(release/key)
+                target.parent.mkdir(exist_ok=True)
+                with cache.write_space(len(body)):
+                    with target.open('xb') as handle:
+                        handle.write(body)
+                paths[key] = target
+
         for name, path in sorted(paths.items()):
             if name not in original and name not in MEMBERS:
                 raise ValueError('New logical paths require explicit indexing: '+name)

@@ -122,8 +122,8 @@ def activate(root,stage,*,include_boundary=False,projection=False,units_only=Fal
             raise ValueError('Projection migration cannot replace boundaries')
         prefix = 'point-projection-'
     if units_only:
-        if include_boundary or projection or set(report['candidate'])!={fs.DB}:
-            raise ValueError('Expected point mapping catalog only')
+        if include_boundary or projection:
+            raise ValueError('Unexpected point mapping release options')
         from storage.point_units import validate_release
         with closing(fs.reader(root)) as live, closing(fs.reader(stage)) as db:
             before, after = logical_files(live), logical_files(db)
@@ -134,12 +134,17 @@ def activate(root,stage,*,include_boundary=False,projection=False,units_only=Fal
     if previous.resolve().parent.parent!=root.parent or previous.resolve().is_relative_to(root):
         raise ValueError('Invalid backup location')
     names = ['政权归属场.pack'] if projection else [k+'.pack' for k in POINTS]
-    if units_only:
-        names = []
     if include_boundary:
         names.append('边界场.pack')
     if set(report['candidate'])!={*names,fs.DB}:
         raise ValueError('Incomplete point name packages')
+    if units_only:
+        from storage.field_sources import FieldPath
+        from storage.admin_imprint import check
+        snapshot = FieldPath(stage)
+        for key, digest in check(snapshot, snapshot).items():
+            if after[key]!=digest:
+                raise ValueError('Invalid point mapping imprint '+key)
     previous.mkdir(parents=True)
     moved, written = [], []
     try:
