@@ -155,6 +155,7 @@
     "testDensityTiles": "python -B -X utf8 b-Code checks.test_density_tiles",
     "testFieldRegistry": "node ../2026-052-NomosCore/b-code-图引擎/tests/field-registry.mjs",
     "testPythonLayout": "python -B -X utf8 b-Code checks.test_python_layout",
+    "testPointUnits": "python -B -X utf8 b-Code checks.test_point_units",
     "testFieldStore": "python -B -X utf8 b-Code checks.test_field_store",
     "testFieldGenerators": "python -B -X utf8 b-Code checks.test_field_generators ../2026-052-NomosCore/b-code-内核/build/NomosCompute.exe",
     "restoreFieldObject": "python -B -X utf8 b-Code storage.field_store restore --revision <revision> --path <logical-path> --output <new-file>",
@@ -311,6 +312,10 @@
     {
       "name": "Osmium Tool and OpenStreetMap Planet PBF",
       "purpose": "提取固定 ODbL 快照中的行政、道路及水系数据。交通场和 DATA-012-RIVER-001 河名索引使用 PyOsmium 和 Shapely 分块编译"
+    },
+    {
+      "name": "Node.js 24 + esbuild (NomosCore)",
+      "purpose": "编译内点政权场时调用 052 的海岛岸线目录算法"
     },
     {
       "name": "Python 3 + numpy + tifffile + Pillow + scipy + shapely >= 2.1 + pyshp + pyproj",

@@ -372,7 +372,12 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None, 
     if '交通场/transport-'+rev+'.bin' not in checks:
         raise ValueError('Missing selected traffic revision')
     src = '内点政权场/composition.json'
-    hist = read(src)['history']
+    plan = read(src)
+    if 'pointUnits' in plan:
+        from storage.point_units import MEMBERS, validate_mapping
+        validate_mapping(plan, plan['inputs'])
+        checks.update({key:plan['inputs'][key] for key in MEMBERS})
+    hist = plan['history']
     binary = '内点政权场/'+hist['binFile']
     checks[binary] = hist['binSha256']
     def geographic(x,y):

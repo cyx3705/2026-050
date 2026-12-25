@@ -12,6 +12,7 @@ import sqlite3
 from storage.field_sources import logical_files, DATA, cache
 from storage import field_store as fs, pack_gc
 from storage.point_cache import store_cache
+from storage.point_units import MEMBERS, validate_mapping
 from storage.point_names import COMPOSITION, check_names
 
 
@@ -70,7 +71,7 @@ def build(work):
                 return fs.intern(db,dst,src)
 
         for name, path in sorted(paths.items()):
-            if name not in original:
+            if name not in original and name not in MEMBERS:
                 raise ValueError('New logical paths require explicit indexing: '+name)
             obj = put(name,path)
             if obj != fs.filehash(path):
@@ -89,7 +90,8 @@ def build(work):
         if COMPOSITION not in paths:
             raise ValueError('Missing projected composition')
         plan = read(COMPOSITION)
-        if set(plan['inputs'])!=set(old_plan['inputs']) or any(files.get(k)!=v for k,v in plan['inputs'].items()):
+        validate_mapping(plan,files)
+        if set(plan['inputs'])!=(set(old_plan['inputs']) | MEMBERS) or any(files.get(k)!=v for k,v in plan['inputs'].items()):
             raise ValueError('Stale projected composition')
         periods = plan['periods']
         if not periods or any(p['start']>=p['end'] or (i and periods[i-1]['end']!=p['start'])

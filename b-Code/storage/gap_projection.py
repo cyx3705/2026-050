@@ -106,6 +106,7 @@ def project(work, owners, *, filter_history=None, line_operator=None):
             raise ValueError('Historical calendar does not meet modern calendar')
 
         # The line operator also creates shapes and units on the same graph.
+        unit_directory = []
         indexes = [[], []]
         specs = [('region-perimeters', 'region-perimeters.bin'),
                  ('region-field', 'region-segments.bin')]
@@ -129,7 +130,7 @@ def project(work, owners, *, filter_history=None, line_operator=None):
             codes = read('政权归属场/points.json')['codes']
             iso = {owner: code for code, owner in reversed(list(codes.items()))}
             lines = (line_operator(graph) if line_operator is not None else
-                     operators().vector('jurisdictionLines', graph))
+                     operators().vector('jurisdictionLines', graph, unit_directory=unit_directory))
             for level, owner, a, b, lod, bounds, xy in lines:
                 k = int(level > 0)
                 start, end = int(dates[a]), int(dates[b])
@@ -205,5 +206,8 @@ def project(work, owners, *, filter_history=None, line_operator=None):
         from storage.political_assets import attach_history
         plan.update(inputs=inputs, periods=periods)
         attach_history(plan, history, points['polities'])
+        from storage.point_units import compile_units, MEMBERS
+        compile_units(out, graph, plan, unit_directory, plan.get('pointUnits', {}), files)
+        assets.update({k:out/k for k in MEMBERS if (out/k).is_file()})
         save(cache + 'composition.json', plan)
     return assets

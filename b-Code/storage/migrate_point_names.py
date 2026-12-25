@@ -109,7 +109,7 @@ def verified_job(root,stage):
     return report
 
 
-def activate(root,stage,*,include_boundary=False,projection=False):
+def activate(root,stage,*,include_boundary=False,projection=False,units_only=False):
     report = verified_job(root,stage)
     if pack_gc.offline(root)!=report['parent'] or pack_gc.offline(stage)!=report['rev']:
         raise ValueError('Unexpected active revision')
@@ -121,10 +121,21 @@ def activate(root,stage,*,include_boundary=False,projection=False):
         if include_boundary:
             raise ValueError('Projection migration cannot replace boundaries')
         prefix = 'point-projection-'
+    if units_only:
+        if include_boundary or projection or set(report['candidate'])!={fs.DB}:
+            raise ValueError('Expected point mapping catalog only')
+        from storage.point_units import validate_release
+        with closing(fs.reader(root)) as live, closing(fs.reader(stage)) as db:
+            before, after = logical_files(live), logical_files(db)
+            plan = json.loads(b''.join(fs.chunks(db,stage,after[COMPOSITION],layer=cache.POINT_LAYER)))
+            validate_release(before, after, plan)
+        prefix = 'point-units-'
     previous = root.parent/'b-Backup'/(prefix+report['parent'][:16])
     if previous.resolve().parent.parent!=root.parent or previous.resolve().is_relative_to(root):
         raise ValueError('Invalid backup location')
     names = ['政权归属场.pack'] if projection else [k+'.pack' for k in POINTS]
+    if units_only:
+        names = []
     if include_boundary:
         names.append('边界场.pack')
     if set(report['candidate'])!={*names,fs.DB}:
