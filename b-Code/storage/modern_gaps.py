@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from storage.field_sources import DATA, BUILD, cache
+from storage.field_sources import logical_files, DATA, BUILD, cache
 from storage.field_store import filehash, reader
 from storage.operator_library import operators
 from storage.point_migration import POINT, node_network
@@ -419,7 +419,7 @@ def projected(work, *, promoted=False):
     errors = []
     offsets = []
     count = 0
-    with (release/'省份归属场/cache/shapes.bin').open('rb') as f:
+    with (release/'内点政权场/shapes.bin').open('rb') as f:
         for row in rows:
             for k, day in enumerate(dates[:-1]):
                 missing = [i for i in row['atoms'] if old[k,i,2]==0]
@@ -540,7 +540,7 @@ def verify(work):
     g = work/'topology'
     expected = states(g,'states.bin',dates)
     with closing(reader(stage)) as db:
-        files = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files = logical_files(db)
         for path in (work/'release').rglob('*'):
             if path.is_file() and filehash(path)!=files[path.relative_to(work/'release').as_posix()]:
                 raise ValueError('Changed projection input '+path.name)

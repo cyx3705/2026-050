@@ -3,7 +3,7 @@ from contextlib import ExitStack,closing
 from pathlib import Path
 import json
 import numpy as np
-from storage.field_sources import cache as products
+from storage.field_sources import logical_files, cache as products
 from storage.field_store import DATA,FieldPath,filehash
 from storage.operator_library import operators
 from storage.political_regions import encode
@@ -72,7 +72,7 @@ def prepare(base):
         path.write_bytes(encode(meta))
         assets[key+'/points.json']=path
     for name in ['region-field.json','region-perimeters.json','region-perimeters.bin','region-segments.bin','shapes.bin']:
-        assets['省份归属场/cache/'+name]=cache/name
+        assets['内点政权场/'+name]=cache/name
     codes=json.loads((FieldPath(DATA)/'政权归属场/index.json').read_bytes())['directory']['codes']
     iso={owner:code for code,owner in reversed(list(codes.items()))}
     units=np.loadtxt(g/'units.txt',dtype='i8')
@@ -80,13 +80,13 @@ def prepare(base):
         for level,owner,offset,size in units.tolist():
             if owners[owner] in iso:
                 print(level,iso[owners[owner]],offset,size,file=f)
-    assets['省份归属场/cache/units.idx']=cache/'units.idx'
-    assets['省份归属场/cache/units.bin']=g/'units.bin'
+    assets['内点政权场/units.idx']=cache/'units.idx'
+    assets['内点政权场/units.bin']=g/'units.bin'
     inputs={k:filehash(v) for k,v in assets.items()}
     inputs['边界场/exterior.bin']=meta['boundary']['exterior']
     (cache/'composition.json').write_bytes(encode(dict(version=1,plan='pointPolities',inputs=inputs,
         periods=[dict(start=int(a),end=int(b),records=records[int(a)]) for a,b in zip(dates,dates[1:])])))
-    assets['省份归属场/cache/composition.json']=cache/'composition.json'
+    assets['内点政权场/composition.json']=cache/'composition.json'
     return assets
 
 
@@ -105,8 +105,8 @@ def install(base,root,expected,backup=None,*,verified=None):
         db.execute('BEGIN IMMEDIATE')
         parent,=db.execute('select rev from active').fetchone()
         if parent!=expected:raise ValueError('Data revision changed, verify 1900+ inputs again')
-        files=dict(db.execute('select path,object from files join active using(rev)'))
-        manifest=json.loads(assets['省份归属场/cache/composition.json'].read_bytes())
+        files=logical_files(db)
+        manifest=json.loads(assets['内点政权场/composition.json'].read_bytes())
         if files['边界场/exterior.bin']!=manifest['inputs']['边界场/exterior.bin']:
             raise ValueError('Exterior mismatch')
         for path,source in assets.items():
@@ -170,7 +170,7 @@ def compile_candidate(trial,base):
         db.execute('BEGIN')
         if db.execute('SELECT rev FROM active').fetchone()!=(report['candidateRevision'],):
             raise ValueError('Trial revision changed')
-        files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files=logical_files(db)
         for layer,names in [('边界场',['field.json','exterior.bin','edges.bin']),
                             ('省份归属场',['points.bin','index.json']),('政权归属场',['points.bin','index.json'])]:
             (base/layer).mkdir(parents=True)

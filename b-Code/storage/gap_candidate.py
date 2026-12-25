@@ -9,8 +9,8 @@ import json
 import math
 import sqlite3
 
+from storage.field_sources import logical_files, DATA, cache
 from storage import field_store as fs, pack_gc
-from storage.field_sources import DATA, cache
 from storage.point_cache import store_cache
 from storage.point_names import COMPOSITION, check_names
 
@@ -31,7 +31,7 @@ def build(work):
         if p.is_file():
             name = p.relative_to(release).as_posix()
             parts = PurePosixPath(name).parts
-            if len(parts)<2 or parts[0] not in fs.FIELDS or '..' in parts or '\\' in name:
+            if len(parts)<2 or not fs.valid_file(name) or name.startswith(fs.LEGACY_POINT_PREFIX) or '..' in parts or '\\' in name:
                 raise ValueError('Invalid logical path '+name)
             paths[name] = p
     if not paths:
@@ -44,7 +44,7 @@ def build(work):
         rev, = db.execute('SELECT rev FROM active').fetchone()
         if rev != parent:
             raise ValueError('Parent revision changed')
-        original = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        original = logical_files(db)
         files = original.copy()
         copied = set()
         db.executescript('CREATE TEMP TABLE prior(layer,hash,pos,PRIMARY KEY(layer,hash)) WITHOUT ROWID;'
@@ -83,6 +83,7 @@ def build(work):
         if fs.hash_bytes(old_raw)!=original[COMPOSITION]:
             raise ValueError('Invalid parent composition')
         old_plan = json.loads(old_raw)
+        old_plan['inputs'] = fs.logical_keys(old_plan['inputs'])
         if any(original.get(k)!=v for k,v in old_plan['inputs'].items()):
             raise ValueError('Stale parent composition')
         if COMPOSITION not in paths:
@@ -122,7 +123,7 @@ def build(work):
                 continue
             if name == COMPOSITION:
                 meta = plan['history']
-                binary = '省份归属场/cache/'+meta['binFile']
+                binary = '内点政权场/'+meta['binFile']
                 if files[binary]!=meta['binSha256']:
                     raise ValueError('Stale history segments')
                 size, = db.execute('SELECT size FROM objects WHERE hash=?',(files[binary],)).fetchone()
@@ -134,7 +135,7 @@ def build(work):
                     db.execute('INSERT OR REPLACE INTO spatial VALUES(?,?,?,?,?,?,?,?,?,?)',
                         (obj,'history',str(i),binary,pos,n,*geographic(x0,y0),*geographic(x1,y1)))
                 continue
-            if name not in ('省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json'):
+            if name not in ('内点政权场/region-field.json','内点政权场/region-perimeters.json'):
                 raise ValueError('Changed indexed source requires explicit reindex: '+name)
             meta = read(name)
             if meta['crs']!='EPSG:3857' or '/' in meta['segments'] or '\\' in meta['segments']:
@@ -157,6 +158,7 @@ def build(work):
         db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(revision,json.dumps(fs.GRID)))
         db.executemany('INSERT INTO files VALUES(?,?,?)',((revision,k,v) for k,v in files.items()))
         db.execute('UPDATE active SET rev=?',(revision,))
+        fs.migrate_spatial(db)
         pack_gc.mark(db)
         db.execute('DELETE FROM blocks WHERE NOT EXISTS (SELECT 1 FROM used u WHERE u.layer=blocks.layer AND u.hash=blocks.hash)')
         db.execute('DELETE FROM objects WHERE hash NOT IN (SELECT object FROM files)')

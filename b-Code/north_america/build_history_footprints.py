@@ -19,7 +19,7 @@ from history.historical_hre import iter_shape_parts, polygonal
 from history.historical_modern_frontiers import date_range
 
 INDEX = BUILD / "政权场" / "history-regions.json"
-OUTPUT = BUILD / "省份归属场/cache/history-footprints.json"
+OUTPUT = BUILD / "内点政权场/history-footprints.json"
 NORTH_AMERICA = BUILD / PARTITIONS
 FIRST = date(1775, 1, 1)
 UNTIL = date(1901, 1, 1)
@@ -252,6 +252,7 @@ def main():
             raise SystemExit("history-footprints.json is missing or stale; run without --check")
         print(f"OK: {sum(map(len, generated.values()))} periods, {OUTPUT.stat().st_size:,} bytes")
     else:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         OUTPUT.write_text(raw, encoding="utf-8", newline="\n")
         print(f"Wrote {sum(map(len, generated.values()))} periods to {OUTPUT}")
 

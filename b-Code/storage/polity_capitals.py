@@ -8,7 +8,7 @@ from pathlib import Path
 import struct
 import subprocess
 
-from storage.field_sources import BUILD, CORE, DATA, cache
+from storage.field_sources import logical_files, logical_keys, BUILD, CORE, DATA, cache
 from storage.field_store import reader
 from storage.admin_imprint import COMPOSITION, SHAPES, encode
 from demographics import city_imprint as ink
@@ -155,9 +155,9 @@ def calendar(stage,source):
             y = 6378137*math.asinh(math.tan(math.radians(lat)))
             rows.append(dict(rule,city=group+':'+str(i),x=x,y=y,name=name))
     with closing(reader(source)) as db:
-        objects = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        objects = logical_files(db)
     composition = json.loads((source/COMPOSITION).read_bytes())
-    request = dict(core=str(CORE),rows=rows,composition=composition,objects={k:objects[k] for k in [COMPOSITION,*composition['inputs']]},
+    request = dict(core=str(CORE),rows=rows,composition=composition,objects={k:objects[k] for k in [COMPOSITION,*logical_keys(composition['inputs'])]},
                    polity=json.loads((source/POINTS).read_bytes()),shapes=str(cache.point_object(objects[SHAPES])))
     response = subprocess.run(['node',str(Path(__file__).with_suffix('.mjs'))],input=encode(request),
                               stdout=subprocess.PIPE,check=True)

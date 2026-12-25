@@ -8,7 +8,7 @@ from pathlib import Path
 from hashlib import sha256
 
 import numpy as np
-from storage.field_sources import cache as products
+from storage.field_sources import logical_files, logical_keys, cache as products
 from storage import boundary_field as edges
 from storage.field_store import GRID, catalog, filehash, chunks, reader, ingest, physical_layer
 from storage.point_migration import POINT
@@ -69,7 +69,7 @@ def assemble(work,root):
     boundary['historicalSplits']=boundary['count']-read('边界场/field.json')['count']
     boundary['sha256']=filehash(path)
     save('边界场/field.json',boundary)
-    cache='省份归属场/cache/'
+    cache='内点政权场/'
     plan=read(cache+'composition.json')
     original=plan['periods']
     records={int(a):{} for a in dates[:-1]}
@@ -189,7 +189,7 @@ def assemble(work,root):
             take_labels(province,key,timeline)
             save(key,timeline)
     save(PROVINCE,province)
-    inputs=plan['inputs'].copy()
+    inputs=logical_keys(plan['inputs'])
     for name in ['边界场/field.json','边界场/edges.bin',*assets]:
         if name.startswith(('事件场/', '边界场/westward-', '省份归属场/north-america-')) or name==FOOTPRINTS:
             continue
@@ -198,7 +198,7 @@ def assemble(work,root):
     attach_history(projection,manifest,membership['polities'])
     save(cache+'composition.json',projection)
     save('政权归属场/index.json',dict(version=2,geometry='point',count=len(entries),
-        regions='省份归属场/cache/composition.json'))
+        regions='内点政权场/composition.json'))
     return assets
 
 def publish(work,root,*,backup=None,verified=None):
@@ -208,7 +208,7 @@ def publish(work,root,*,backup=None,verified=None):
     parent=(work/'revision').read_text()
     output=work/'release'
     assets={p.relative_to(output).as_posix():p for p in output.rglob('*') if p.is_file()}
-    if not (output/'省份归属场/cache/composition.json').is_file():raise ValueError('Incomplete release')
+    if not (output/'内点政权场/composition.json').is_file():raise ValueError('Incomplete release')
     if backup is not None:
         backup.mkdir()
         with closing(reader(root)) as src,closing(sqlite3.connect(catalog(backup))) as dst:src.backup(dst)
@@ -218,7 +218,7 @@ def publish(work,root,*,backup=None,verified=None):
         files={k:v for k,v in files.items() if not k.startswith('政权场/')}
         for name,path in sorted(assets.items()):
             layer=name.split('/')[0]
-            if layer not in ('边界场','省份归属场','政权归属场','政权分区场','事件场'):raise ValueError(name)
+            if not name.startswith('内点政权场/') and layer not in ('边界场','省份归属场','政权归属场','政权分区场','事件场'):raise ValueError(name)
             obj=ingest(db,root,path,name)
             layer=physical_layer(db,name)
             if layer!=products.POINT_LAYER:
@@ -228,7 +228,7 @@ def publish(work,root,*,backup=None,verified=None):
             for block in chunks(db,root,obj,layer=layer):check.update(block)
             if check.hexdigest()!=obj or obj!=filehash(path):raise ValueError(name)
             files[name]=obj
-        manifest=json.loads(assets['省份归属场/cache/composition.json'].read_bytes())
+        manifest=json.loads(assets['内点政权场/composition.json'].read_bytes())
         for name,obj in manifest['inputs'].items():
             if files.get(name)!=obj:raise ValueError('Stale input '+name)
         rev=sha256(json.dumps([GRID,sorted(files.items())],separators=(',',':')).encode()).hexdigest()
@@ -249,10 +249,10 @@ def validate_layout(work,stage):
     checks,_,_,rows=layout(FieldPath(stage))
     with closing(sqlite3.connect(catalog(stage))) as db,db:
         revision,=db.execute('select rev from active').fetchone()
-        files=dict(db.execute('select path,object from files join active using(rev)'))
+        files=logical_files(db)
         if any(k.startswith('政权场/') for k in files):raise ValueError('Old atlas is still active')
-        keys=['边界场/field.json','省份归属场/cache/composition.json',
-              '省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json']
+        keys=['边界场/field.json','内点政权场/composition.json',
+              '内点政权场/region-field.json','内点政权场/region-perimeters.json']
         sources={checks[k] for k in keys}
         if any(checks[k]!=files[k] for k in keys):raise ValueError('Stale index')
         updated=[r for r in rows if r[0] in sources]
@@ -280,7 +280,7 @@ def compile_history(root,base,proof):
     with closing(reader(root)) as db:
         db.execute('begin')
         rev,=db.execute('select rev from active').fetchone()
-        files=dict(db.execute('select path,object from files join active using(rev)'))
+        files=logical_files(db)
         save('inputs.json',files);(base/'revision').write_text(rev)
         def export(name):
             obj=files[name]
@@ -291,7 +291,7 @@ def compile_history(root,base,proof):
                 for block in chunks(db,root,obj,layer=physical_layer(db,name)):f.write(block)
             assert filehash(path)==obj
         for name in files:
-            if name.startswith(('政权归属场/','省份归属场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
+            if name.startswith(('政权归属场/','省份归属场/','内点政权场/','政权场/')) and not name.endswith('.bin') or name in ['边界场/field.json','边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:export(name)
         export('政权场/'+read('政权场/history-regions.json')['binFile'])
         print('extracted',flush=True)
     m=read('边界场/field.json')

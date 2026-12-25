@@ -9,8 +9,8 @@ import shutil
 import sqlite3
 import tempfile
 
+from storage.field_sources import logical_files, DATA, BUILD, cache
 from storage import field_store as fs, pack_gc
-from storage.field_sources import DATA, BUILD, cache
 from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode, check_names
 
 POINTS = ('省份归属场','政权归属场')
@@ -38,13 +38,14 @@ def prepare(root, stage, labels):
         db.execute('PRAGMA journal_mode=DELETE')
         db.execute('PRAGMA temp_store=MEMORY')
         parent, = db.execute('SELECT rev FROM active').fetchone()
-        files = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files = logical_files(db)
         def read(path):
             raw = b''.join(fs.chunks(live, root, files[path], layer=fs.physical_layer(live,path)))
             if fs.hash_bytes(raw)!=files[path]:
                 raise ValueError(path)
             return json.loads(raw)
         plan = read(COMPOSITION)
+        plan['inputs'] = fs.logical_keys(plan['inputs'])
         if any(files.get(k)!=v for k,v in plan['inputs'].items()):
             raise ValueError('Stale composition')
         changes = {k:read(k) for k in POINTS}
@@ -64,11 +65,12 @@ def prepare(root, stage, labels):
             obj = fs.ingest(db,stage,path,COMPOSITION)
             db.execute('UPDATE spatial SET source=? WHERE source=?',(obj,files[COMPOSITION]))
             files[COMPOSITION] = obj
-        rev = fs.hash_bytes(encode([fs.GRID, sorted(files.items())]))
+        published = fs.snapshot_keys(files,fs.legacy_snapshot(db))
+        rev = fs.hash_bytes(encode([fs.GRID, sorted(published.items())]))
         db.execute('DELETE FROM files')
         db.execute('DELETE FROM revisions')
         db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(rev,json.dumps(fs.GRID)))
-        db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in files.items()))
+        db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in published.items()))
         db.execute('UPDATE active SET rev=?',(rev,))
         pack_gc.mark(db)
         db.execute('DELETE FROM blocks WHERE NOT EXISTS (SELECT 1 FROM used u WHERE u.layer=blocks.layer AND u.hash=blocks.hash)')
@@ -100,20 +102,29 @@ def prepare(root, stage, labels):
     print('Verified',rev,stage,flush=True)
 
 
-def activate(root,stage,*,include_boundary=False):
+def verified_job(root,stage):
     report = cache.finished_job(root,stage)
     if pack_gc.state(root)!=report['source'] or pack_gc.state(stage)!=report['candidate']:
         raise ValueError('Input changed since verification')
+    return report
+
+
+def activate(root,stage,*,include_boundary=False,projection=False):
+    report = verified_job(root,stage)
     if pack_gc.offline(root)!=report['parent'] or pack_gc.offline(stage)!=report['rev']:
         raise ValueError('Unexpected active revision')
     for folder in (root,stage):
         if any((folder/(fs.DB+s)).exists() for s in ('-wal','-shm','-journal')):
             raise ValueError('Stop all readers before activation')
     prefix = 'near-islands-' if include_boundary else 'point-names-'
+    if projection:
+        if include_boundary:
+            raise ValueError('Projection migration cannot replace boundaries')
+        prefix = 'point-projection-'
     previous = root.parent/'b-Backup'/(prefix+report['parent'][:16])
     if previous.resolve().parent.parent!=root.parent or previous.resolve().is_relative_to(root):
         raise ValueError('Invalid backup location')
-    names = [k+'.pack' for k in POINTS]
+    names = ['政权归属场.pack'] if projection else [k+'.pack' for k in POINTS]
     if include_boundary:
         names.append('边界场.pack')
     if set(report['candidate'])!={*names,fs.DB}:

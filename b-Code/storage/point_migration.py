@@ -8,7 +8,7 @@ import struct
 import shutil
 
 import numpy as np
-from storage.field_sources import cache as products
+from storage.field_sources import logical_files, cache as products
 
 from storage import boundary_field as edges
 from storage.field_store import physical_layer, DATA, reader, chunks, filehash, write_blocks
@@ -23,7 +23,7 @@ def inventory(out):
     out.mkdir(parents=True,exist_ok=False)
     with closing(reader(DATA)) as db:
         db.execute('BEGIN')
-        files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files=logical_files(db)
         rev,=db.execute('SELECT rev FROM active').fetchone()
         def copy(path,dest):
             obj=files[path]
@@ -35,9 +35,9 @@ def inventory(out):
         for path in ['边界场/field.json',edges.HISTORY,edges.ADMIN,edges.PERIMETER,
                      '政权归属场/index.json']:
             copy(path,Path(path).name)
-        for name,layer,prop,dest in [('history-regions.json','省份归属场/cache','binFile','atlas'),
-                ('region-field.json','省份归属场/cache','segments','admin'),
-                ('region-perimeters.json','省份归属场/cache','segments','perimeter')]:
+        for name,layer,prop,dest in [('history-regions.json','内点政权场','binFile','atlas'),
+                ('region-field.json','内点政权场','segments','admin'),
+                ('region-perimeters.json','内点政权场','segments','perimeter')]:
             copy(layer+'/'+json.loads((out/name).read_bytes())[prop],dest)
         copy(edges.COAST,'coast')
         copy('边界场/edges.bin','edges')

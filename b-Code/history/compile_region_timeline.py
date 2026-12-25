@@ -41,7 +41,7 @@ def modern_snapshot(data):
         points = json.loads(read("政权归属场/points.json"))
         codes, aliases = points["codes"], points["aliases"]
         names = {row["id"]: row["modernName"] for row in points["polities"] if "modernName" in row}
-        prefix = "省份归属场/cache/"
+        prefix = "内点政权场/"
         index = read(prefix + "units.idx").decode("ascii")
         obj = stored(db, prefix + "units.bin")
         rules, bounds, groups, transfers = {}, {}, {}, []

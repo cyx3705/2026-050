@@ -12,7 +12,7 @@ from shapely.geometry import shape
 from north_america import historical_na_polity as polity_field
 
 from storage.political_assets import PARTITIONS, join_atlas
-DESTINATION = BUILD / "省份归属场/cache/history-state-changes.json"
+DESTINATION = BUILD / "内点政权场/history-state-changes.json"
 END_OF_STATE_HISTORY = "1901-01-01"
 
 

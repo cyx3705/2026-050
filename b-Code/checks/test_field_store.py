@@ -11,6 +11,56 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_point_projection_migration(self):
+        import json
+        import os
+        from storage import migrate_point_names, point_projection as migration, pack_gc
+        from storage.point_cache import store_cache
+        from storage.field_sources import FieldPath
+        old, new = field_store.LEGACY_POINT_PREFIX, field_store.POINT_PREFIX
+        self.assertNotIn(field_store.POINT_FIELD,field_store.FIELDS)
+        with self.assertRaisesRegex(ValueError,'Ambiguous'):
+            field_store.logical_keys({old+'units.bin':'a',new+'units.bin':'b'})
+        with products.temporary_directory() as tmp, patch.dict(os.environ,NOMOS_GRID_CACHE=str(Path(tmp)/'cache')):
+            root = Path(tmp)/'live'
+            root.mkdir()
+            parent = hash_bytes(b'legacy')
+            stage = products.workspace(root)/'projection'
+            stage.parent.mkdir(parents=True,exist_ok=True)
+            src = Path(tmp)/'input'
+            with products.job_lease('test-projection'):
+                with closing(sqlite3.connect(root/'catalog.sqlite')) as db,db:
+                    db.executescript(SCHEMA)
+                    db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(parent,'{}'))
+                    db.execute('INSERT INTO active VALUES(1,?)',(parent,))
+                    src.write_bytes(b'x'*(CHUNK+32))
+                    obj = store_cache(db,src)
+                    src.write_bytes(json.dumps(dict(plan='pointPolities',history=dict(recordCount=0,records=[]),
+                        inputs={old+'units.bin':obj})).encode())
+                    plan = store_cache(db,src)
+                    src.write_bytes(json.dumps(dict(version=2,regions=old+'composition.json',count=0)).encode())
+                    index = ingest(db,root,src,migration.INDEX)
+                    db.executemany('INSERT INTO files VALUES(?,?,?)',[(parent,old+'composition.json',plan),
+                        (parent,old+'units.bin',obj),(parent,migration.INDEX,index)])
+                    db.execute("INSERT INTO spatial VALUES(?,'fixture','0',?,0,1,0,0,1,1)",(plan,old+'units.bin'))
+                before = pack_gc.state(root)
+                identity = products.point_object(obj).stat().st_ino
+                migration.prepare(root,stage,parent)
+                self.assertEqual(pack_gc.state(root),before)
+                for folder in (root,stage):
+                    self.assertEqual((FieldPath(folder)/(new+'units.bin')).read_bytes(),b'x'*(CHUNK+32))
+                migrate_point_names.activate(root,stage,projection=True)
+                self.assertEqual(products.point_object(obj).stat().st_ino,identity)
+                self.assertFalse((root/'内点政权场.pack').exists())
+                with closing(reader(root)) as db:
+                    self.assertEqual(stored(db,new+'units.bin',parent),obj)
+                    self.assertEqual(stored(db,new+'units.bin'),obj)
+                    self.assertEqual(db.execute('SELECT path FROM spatial').fetchone(),(new+'units.bin',))
+                    self.assertFalse(db.execute('SELECT 1 FROM files JOIN active USING(rev) WHERE path GLOB ?',
+                                                (old+'*',)).fetchone())
+                    self.assertEqual(json.loads((FieldPath(root)/migration.INDEX).read_bytes())['regions'],
+                                     new+'composition.json')
+
     def test_job_promotion_stays_inside_activation_rollback(self):
         import json
         import os
@@ -209,9 +259,9 @@ class Storage(unittest.TestCase):
         with closing(reader(DATA)) as db:
             names = {p for p, in db.execute('SELECT path FROM files JOIN active USING(rev)')}
             self.assertFalse(any(p.startswith(('区域场/', '政权场/')) for p in names))
-            for name in ('省份归属场/cache/composition.json', '省份归属场/province-history.json',
+            for name in ('内点政权场/composition.json', '省份归属场/province-history.json',
                          '省份归属场/province-history-CAN.json', '省份归属场/province-history-BNA.json',
-                         '省份归属场/cache/history-state-changes.json', '事件场/treaty-history-CAN.json',
+                         '内点政权场/history-state-changes.json', '事件场/treaty-history-CAN.json',
                          '事件场/westward-parcels.json'):
                 self.assertEqual(hash_bytes((DATA/name).read_bytes()), stored(db, name))
 
@@ -415,7 +465,7 @@ class Storage(unittest.TestCase):
         with products.temporary_directory() as tmp, patch.dict(os.environ,NOMOS_GRID_CACHE=tmp):
             root=Path(tmp)/'sources'
             root.mkdir()
-            name='省份归属场/cache/units.bin'
+            name='内点政权场/units.bin'
             raw=b'v'*(CHUNK+93)
             src=Path(tmp)/'compiled'
             src.write_bytes(raw)
@@ -495,8 +545,9 @@ class Storage(unittest.TestCase):
                 blob = detail_bytes(DATA/Path(name).parent,Path(name).name)
                 self.assertEqual(hash_bytes(blob),stored(db,name))
             for row in spatial[::101]:
-                self.assertEqual(db.execute('SELECT * FROM spatial WHERE source=? AND kind=? AND slot=?',
-                                            row[:3]).fetchone(),row)
+                stored_row=db.execute('SELECT * FROM spatial WHERE source=? AND kind=? AND slot=?',
+                                      row[:3]).fetchone()
+                self.assertEqual((*stored_row[:3],field_store.logical_key(stored_row[3]),*stored_row[4:]),row)
 
 
 if __name__ == '__main__':

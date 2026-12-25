@@ -1,11 +1,12 @@
 """DATA-093. Names are source metadata of the two point fields."""
 from hashlib import sha256
 import json
+from storage.field_sources import logical_keys, POINT_PREFIX
 
 PROVINCE = '省份归属场/points.json'
 MEMBERSHIP = '政权归属场/points.json'
 DENSITY = '人口密度场/field.json'
-COMPOSITION = '省份归属场/cache/composition.json'
+COMPOSITION = POINT_PREFIX+'composition.json'
 
 
 def encode(value):
@@ -74,6 +75,7 @@ def bind_owners(points, directory, dated, history):
 def check_names(read):
     province, membership = read(PROVINCE), read(MEMBERSHIP)
     density, plan = read(DENSITY), read(COMPOSITION)
+    pins = logical_keys(plan['inputs'])
     history = plan['history']
     if 'divisions' in density or {'polities','countryCodes','countryAliases','territories'} & history.keys():
         raise ValueError('Name table outside points')
@@ -82,7 +84,7 @@ def check_names(read):
     if (history['recordCount'] != len(history['records']) or
             history['recordCount'] != sum(p['count'] for p in plan['periods']) or
             any('records' in p for p in plan['periods']) or
-            history['binSha256'] != plan['inputs']['省份归属场/cache/shapes.bin']):
+            history['binSha256'] != pins[POINT_PREFIX+'shapes.bin']):
         raise ValueError('Invalid history projection')
     admin = province['admin1']
     if admin['year']!=density['year'] or admin['tiles']!=sha256(encode(density['sha256'])).hexdigest():
@@ -99,7 +101,7 @@ def check_names(read):
     if not province['labels'] or not membership['territoryNames'] or not membership['historicalNames']:
         raise ValueError('Missing bilingual map labels')
     from storage.political_assets import territory_index, TERRITORIES
-    if sha256(territory_index(membership)).hexdigest()!=plan['inputs'][TERRITORIES]:
+    if sha256(territory_index(membership)).hexdigest()!=pins[TERRITORIES]:
         raise ValueError('Stale territory index')
     rows = membership['polities']
     if 'owners' in membership or len({p['id'] for p in rows})!=len(rows):
@@ -144,6 +146,7 @@ def sync_names(db, root, files, before):
         put(PROVINCE,province)
     check_names(read)
     plan = read(COMPOSITION)
+    plan['inputs'] = logical_keys(plan['inputs'])
     dirty = False
     for path, digest in list(plan['inputs'].items()):
         if digest==files.get(path):

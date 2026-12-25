@@ -58,7 +58,7 @@
 
 地图显示瓦片、渲染结果、可重建的空间索引及其构建暂存只能落到 F 盘。显示缓存默认在 `F:/NomosCache/display-v3`，可用 `NOMOS_GRID_CACHE` 指定 F 盘上的其他绝对根目录。检查配置和解析联接后的实际位置。禁止在 Data、runtime、系统临时目录或新场包内另存缓存，禁止以发布、测试、硬链接或回退路径绕过。正式源数据、目录库、用户工程与偏好保留原位置。
 
-`省份归属场/cache/` 仅是目录库逻辑键，对应文件按 SHA-256 存入同一 F 盘缓存根的 `point-polities-v1/`。省份包只存归属点和源资料。050 负责离线构建。052 按源摘要只读，缺失或路径越界时明确报错。运行 052 的 `npm run test:architecture` 和 `node b-code-图引擎/tests/field-registry.mjs --physical`，再用 050 的 `checkDisplayTiles` 校验内容摘要。
+NOMOS-POINT-001 使用 `内点政权场/` 作为组合场派生产物的逻辑键，兼容旧目录库的 `省份归属场/cache/`，禁止为组合场建包，对应文件按 SHA-256 存入同一 F 盘缓存根的 `point-polities-v1/`。省份包只存归属点和源资料。050 负责离线构建。052 按源摘要只读，缺失或路径越界时明确报错。运行 052 的 `npm run test:architecture` 和 `node b-code-图引擎/tests/field-registry.mjs --physical`，再用 050 的 `checkDisplayTiles` 校验内容摘要。
 
 ## 缓存发现、晋升与内容复用（NOMOS-CACHE-005）
 

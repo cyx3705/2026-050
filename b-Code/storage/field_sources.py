@@ -5,7 +5,8 @@ import os
 import sys
 CORE = Path(os.environ.get('NOMOS_CORE_DIR', PROJECT_ROOT.parent / '2026-052-NomosCore'))
 sys.path.insert(0, str(CORE / 'b-code-内核' / 'python'))
-from nomos_fields import FieldPath, BuildPath, native_array, read_array, cache
+from nomos_fields import (FieldPath, BuildPath, native_array, read_array, cache,
+                          logical_keys, logical_files, POINT_PREFIX)
 
 require_staging = cache.require_staging
 DATA = FieldPath(os.environ.get('NOMOS_DATA_DIR') or PROJECT_ROOT / 'b-Data')

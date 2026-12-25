@@ -5,7 +5,7 @@ import os
 import sqlite3
 
 from storage.field_store import CHUNK, catalog, chunks, filehash, hash_bytes, pack_path, reader
-from nomos_fields import POINT_PREFIX, cache, decode_block
+from nomos_fields import LEGACY_POINT_PREFIX, POINT_PREFIX, cache, decode_block
 
 PROVINCE = '省份归属场'
 
@@ -25,8 +25,8 @@ def store_cache(db, source, expected=None):
 
 
 def check_external(db):
-    rows = list(db.execute("SELECT DISTINCT object,size FROM files JOIN objects ON object=hash WHERE path GLOB ?",
-                           (POINT_PREFIX+'*',)))
+    rows = list(db.execute("SELECT DISTINCT object,size FROM files JOIN objects ON object=hash WHERE path GLOB ? OR path GLOB ?",
+                           (POINT_PREFIX+'*', LEGACY_POINT_PREFIX+'*')))
     for obj,size in rows:
         if cache.point_object(obj).stat().st_size != size:
             raise ValueError('Incorrect point cache size '+obj)
@@ -34,7 +34,7 @@ def check_external(db):
     query = """SELECT hash FROM blocks WHERE layer=? EXCEPT
                SELECT block FROM pieces WHERE object IN
                  (SELECT object FROM files WHERE path GLOB ? AND path NOT GLOB ?)"""
-    if db.execute(query,(PROVINCE,PROVINCE+'/*',POINT_PREFIX+'*')).fetchone():
+    if db.execute(query,(PROVINCE,PROVINCE+'/*',LEGACY_POINT_PREFIX+'*')).fetchone():
         raise ValueError('Unexpected cached blocks in province source pack')
     return len(rows)
 
@@ -46,8 +46,8 @@ def split(root, output):
         db.execute('BEGIN')
         db.backup(dst)
         paths = db.execute("SELECT DISTINCT path,object FROM files WHERE path GLOB ?",(PROVINCE+'/*',)).fetchall()
-        caches = {obj for name,obj in paths if name.startswith(POINT_PREFIX)}
-        sources = {obj for name,obj in paths if not name.startswith(POINT_PREFIX)}
+        caches = {obj for name,obj in paths if name.startswith(LEGACY_POINT_PREFIX)}
+        sources = {obj for name,obj in paths if not name.startswith(LEGACY_POINT_PREFIX)}
         if not caches or not sources:
             raise ValueError('Missing point data')
         for obj in sorted(caches):
@@ -74,7 +74,7 @@ def split(root, output):
         check_external(dst)
         for name,obj in paths:
             check=sha256()
-            layer=cache.POINT_LAYER if name.startswith(POINT_PREFIX) else PROVINCE
+            layer=cache.POINT_LAYER if name.startswith(LEGACY_POINT_PREFIX) else PROVINCE
             for block in chunks(dst,output,obj,layer=layer):
                 check.update(block)
             if check.hexdigest()!=obj:

@@ -11,6 +11,7 @@ import re
 import sqlite3
 from storage.field_sources import DATA, FieldPath, stage_root, require_staging
 from nomos_fields import BLOCK as CHUNK, POINT_PREFIX, cache, decode_block
+from nomos_fields import LEGACY_POINT_PREFIX, POINT_FIELD, logical_key, logical_keys, logical_files
 
 
 def encode_block(raw):
@@ -48,7 +49,7 @@ def divide_path(name):
 
 def physical_layer(db, name):
     # Preserve the original names and hashes of revisions predating the split.
-    if name.startswith(POINT_PREFIX):
+    if logical_key(name).startswith(POINT_PREFIX):
         return cache.POINT_LAYER
     if name.startswith('高度场/') and divide_path(name)!=name and db.execute(
             "SELECT 1 FROM blocks WHERE layer='分水岭场' LIMIT 1").fetchone():
@@ -131,6 +132,16 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
 
 
 def stored(db, path, revision=None):
+    key = logical_key(path)
+    if key.startswith(POINT_PREFIX):
+        legacy = LEGACY_POINT_PREFIX+key[len(POINT_PREFIX):]
+        rows = db.execute('SELECT object FROM files WHERE path IN (?,?) AND rev=coalesce(?,(SELECT rev FROM active))',
+                          (key, legacy, revision)).fetchall()
+        if len(rows)>1:
+            raise ValueError('Ambiguous point projection key '+key)
+        if not rows:
+            raise FileNotFoundError(path)
+        return rows[0][0]
     row = db.execute('SELECT object FROM files WHERE path=? AND rev=coalesce(?,(SELECT rev FROM active))',
                      (path, revision)).fetchone()
     if not row:
@@ -190,6 +201,8 @@ def write_blocks(db,pack,stream,raster=None):
 
 def ingest(db, root, path, relative, expected=None, raster=None):
     stat=path.stat()
+    if relative.startswith(LEGACY_POINT_PREFIX) or not valid_file(relative):
+        raise ValueError('Retired point projection path '+relative)
     if relative.startswith(POINT_PREFIX):
         from storage.point_cache import store_cache
         return store_cache(db,path,expected)
@@ -321,7 +334,7 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None, 
             if path:
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
-    lines=('省份归属场/cache/region-field.json','省份归属场/cache/region-perimeters.json')
+    lines=('内点政权场/region-field.json','内点政权场/region-perimeters.json')
     for src in ['内水场/water-lines.json','分水岭场/global-divides.json',*lines, *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':
@@ -358,9 +371,9 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None, 
     rev = read('交通场/latest.json')['revision']
     if '交通场/transport-'+rev+'.bin' not in checks:
         raise ValueError('Missing selected traffic revision')
-    src = '省份归属场/cache/composition.json'
+    src = '内点政权场/composition.json'
     hist = read(src)['history']
-    binary = '省份归属场/cache/'+hist['binFile']
+    binary = '内点政权场/'+hist['binFile']
     checks[binary] = hist['binSha256']
     def geographic(x,y):
         return math.degrees(x/6378137), math.degrees(math.atan(math.sinh(y/6378137)))
@@ -458,9 +471,9 @@ def check_pack_only(root):
     folder = Path(root)
     if not folder.exists():
         return
-    if any((folder/name).exists() for name in ('政权属性场.pack','控制等级场.pack')):
+    if any((folder/name).exists() for name in ('政权属性场.pack','控制等级场.pack',POINT_FIELD+'.pack')):
         raise ValueError('Retired polity pack in live Data')
-    reserved = set(FIELDS) | {'人口场','政权场','区域场','政权属性场','控制等级场'}
+    reserved = set(FIELDS) | {POINT_FIELD,'人口场','政权场','区域场','政权属性场','控制等级场'}
     reserved.update(p.stem for p in folder.glob('*.pack'))
     extra = set()
     for item in folder.iterdir():
@@ -476,14 +489,41 @@ def check_pack_only(root):
                     raise ValueError('Loose field object forbidden in live Data: '+name)
 
 
+def legacy_snapshot(db):
+    # Source-only sync and pack collection must not silently switch namespace.
+    return db.execute('SELECT 1 FROM files JOIN active USING(rev) WHERE path GLOB ? LIMIT 1',
+                      (LEGACY_POINT_PREFIX+'*',)).fetchone() is not None
+
+
+def snapshot_keys(files, legacy):
+    if not legacy:
+        return files
+    return {LEGACY_POINT_PREFIX+k[len(POINT_PREFIX):] if k.startswith(POINT_PREFIX) else k:v
+            for k,v in files.items()}
+
+
+def migrate_spatial(db):
+    # Spatial spans are shared by source digest. Only the path spelling changes.
+    db.execute('UPDATE spatial SET path=? || substr(path,?) WHERE path GLOB ?',
+               (POINT_PREFIX,len(LEGACY_POINT_PREFIX)+1,LEGACY_POINT_PREFIX+'*'))
+
+
+def valid_file(name):
+    return name.split('/',1)[0] in FIELDS or (
+        name.startswith(POINT_PREFIX) and name[len(POINT_PREFIX):] not in ('','.','..')
+        and '/' not in name[len(POINT_PREFIX):] and '\\' not in name)
+
+
 def inventory(root):
     root = Path(root)
     paths = {}
-    for field in FIELDS:
+    for field in (*FIELDS,POINT_FIELD):
         for p in (root/field).rglob('*'):
             rel = p.relative_to(root).as_posix()
             if not p.is_file() or rel in DERIVED or p.name=='history-blocks.sqlite' or rel.endswith(('-wal','-shm')):
                 continue
+            if not valid_file(rel) or rel.startswith(LEGACY_POINT_PREFIX):
+                raise ValueError('Invalid projection path '+rel)
             if rel != divide_path(rel):
                 raise ValueError(f'Misplaced staging file {rel}, expected {divide_path(rel)}')
             if p.name=='exterior.bin' and rel!='边界场/exterior.bin':
@@ -600,7 +640,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
         db.execute('BEGIN IMMEDIATE')
         checks,rasters,detail,spatial=layout(source, economy, building, historical, boundaries,river_imprint,capitals)
         parent=db.execute('SELECT rev FROM active').fetchone()
-        files=dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files=logical_files(db)
         if capitals is not None:
             from storage.polity_capitals import check as check_capitals
             checks.update(check_capitals(capitals,source))
@@ -626,14 +666,12 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             validate_river_index(source,files)
         if boundaries is not None:
             from storage.boundary_field import inputs as boundary_inputs
-            deps = json.loads((boundaries/'field.json').read_bytes())['inputs']
+            deps = logical_keys(json.loads((boundaries/'field.json').read_bytes())['inputs'])
             if historical is not None and any(k not in deps for k in before if not k.startswith('边界场/')):
                 raise ValueError('Unrelated input in boundary revision')
         if any(divide_path(name)!=name for name in files):
             raise ValueError('Split the height and divide pack before syncing')
-        if any(name.split('/',1)[0] not in FIELDS for name in files):
-            raise ValueError('Unknown field in active revision')
-        if any(p.split('/')[0] not in FIELDS for p in files):
+        if any(not valid_file(name) for name in files):
             raise ValueError('Unknown field in active revision')
         old_count=db.execute('SELECT count(*) FROM blocks').fetchone()[0]
         if building is not None:
@@ -670,7 +708,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
                 raise ValueError('Rebake city imprints after updating city sources')
         if '政权归属场/capitals.json' in files:
             meta = json.loads(b''.join(chunks(db,root,files['政权归属场/capitals.json'],layer='政权归属场')))
-            if any(files.get(k)!=v for k,v in meta['sources'].items()):
+            if any(files.get(k)!=v for k,v in logical_keys(meta['sources']).items()):
                 raise ValueError('Rebind polity appointments after changing the city catalogue')
         if capitals is None and admin_imprint is None and any(k.startswith(('省份归属场/','政权归属场/','人口密度场/field.json')) for k in before):
             from storage.point_names import COMPOSITION, sync_names
@@ -685,7 +723,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             for layer in LAYERS:
                 meta = json.loads(b''.join(chunks(db,root,files[layer+'/'+META],layer=layer)))
                 if (meta['encoding']!='AIP1' or files.get(layer+'/'+INK)!=meta['sha256']
-                        or any(files.get(k)!=v for k,v in meta['sources'].items())):
+                        or any(files.get(k)!=v for k,v in logical_keys(meta['sources']).items())):
                     raise ValueError('Rebake administrative names after changing point sources')
         for name,token in detail.items():
             if not files[name].startswith(token): raise ValueError(name)
@@ -705,12 +743,13 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
                     for i in range(8192):
                         if hash_bytes(stream.read(stride))!=rasters[name]['sha256'][f'{i//128}-{i%128}.bin']:
                             raise ValueError(name)
-        for layer in {key.split('/')[0] for key in before}:
+        for layer in {physical_layer(db,key) for key in before} - {cache.POINT_LAYER}:
             with pack_path(root,layer).open('ab') as pack:
                 os.fsync(pack.fileno())
-        rev = hash_bytes(json.dumps([GRID,sorted(files.items())],separators=(',',':')).encode())
+        published = snapshot_keys(files, legacy_snapshot(db))
+        rev = hash_bytes(json.dumps([GRID,sorted(published.items())],separators=(',',':')).encode())
         if db.execute('INSERT OR IGNORE INTO revisions VALUES(?,?,1,?)',(rev,parent and parent[0],json.dumps(GRID))).rowcount:
-            db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,n,o) for n,o in files.items()))
+            db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,n,o) for n,o in published.items()))
         db.executemany('INSERT OR IGNORE INTO spatial VALUES(?,?,?,?,?,?,?,?,?,?)',spatial)
         print('New unique blocks',db.execute('SELECT count(*) FROM blocks').fetchone()[0]-old_count,flush=True)
         validate(db,root,rev)
@@ -729,9 +768,9 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             if check_manifest(target,inputs_used)['files']!={'topology.bin':digest(index)}:
                 raise ValueError('Missing or stale city index')
             verify(index,revision,'cities')
-        if '省份归属场/cache/composition.json' in files:
+        if '内点政权场/composition.json' in files:
             from storage.compile_display import MESH_INPUTS, POLITY, build
-            previous = dict(db.execute('SELECT path,object FROM files WHERE rev=?', parent)) if parent else {}
+            previous = logical_files(db,parent[0]) if parent else {}
             if any(previous.get(k) != files[k] for k in MESH_INPUTS):
                 build(db,POLITY,False,root=root)
         if changed:
@@ -747,7 +786,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             pass  # A concurrent reader still holds a snapshot.
         print('Active',rev,len(files),'paths',len(spatial),'spatial records',flush=True)
     # Readers can retain physical offsets. Collect only after the writer closes.
-    if capitals is None and admin_imprint is None and river_imprint is None and city_imprint is None and '省份归属场/cache/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
+    if capitals is None and admin_imprint is None and river_imprint is None and city_imprint is None and '内点政权场/composition.json' in files and set(before) != {'政权分区场/inks.json'}:
         from storage.pack_gc import automatic
         automatic(root)
     return rev
@@ -760,7 +799,7 @@ def check(root):
         rev,=db.execute('SELECT rev FROM active').fetchone()
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
-        current=dict(db.execute('SELECT path,object FROM files WHERE rev=?',(rev,)))
+        current=logical_files(db,rev)
         if '省份归属场/name-ink.json' in current:
             from storage.admin_imprint import check as check_admin
             checks.update(check_admin(root,root))
@@ -770,14 +809,14 @@ def check(root):
         elif '城市场/city-ink.json' in current:
             from demographics.city_imprint import check as check_city
             checks.update(check_city(root/'城市场',root/'城市场'))
-        if '省份归属场/cache/composition.json' in current:
+        if '内点政权场/composition.json' in current:
             from storage.point_names import check_names
             from storage.political_assets import check_partitions
             def read_json(path):
                 return json.loads((root/path).read_bytes())
             check_names(read_json)
             print('Verified partition spans',check_partitions(current,read_json))
-        if any(name.split('/',1)[0] not in FIELDS for name in current):
+        if any(not valid_file(name) for name in current):
             raise ValueError('Unknown field in active revision')
         if any(divide_path(name)!=name for name in current):
             raise ValueError('Height and divide objects are mixed')
@@ -795,7 +834,7 @@ def check(root):
             if not current[name].startswith(token): raise ValueError(name)
         for entry in spatial:
             row=db.execute('SELECT * FROM spatial WHERE source=? AND kind=? AND slot=?',entry[:3]).fetchone()
-            if row!=entry: raise ValueError(entry)
+            if row is None or (*row[:3],logical_key(row[3]),*row[4:])!=entry: raise ValueError(entry)
         print('Aligned',len(spatial),'native spatial entries and',len(detail),'detail files')
 
 
@@ -834,7 +873,8 @@ def window(db,src,kind,x,y,w,h,revision=None):
             for slot,path,*values in rows:
                 yield (slot,path.replace(*legacy, 1),*values)
         else:
-            yield from rows
+            for slot,path,*values in rows:
+                yield (slot,logical_key(path),*values)
 
 
 def restore(root, revision, name, output):

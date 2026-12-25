@@ -8,8 +8,8 @@ import struct
 
 import numpy as np
 
+from storage.field_sources import logical_files, logical_keys, cache as products
 from storage.field_store import DATA, FieldPath, chunks, filehash, physical_layer, reader
-from storage.field_sources import cache as products
 from storage.operator_library import operators
 from storage.political_regions import encode
 
@@ -28,7 +28,7 @@ def project(work, owners, *, filter_history=None, line_operator=None):
     assets = {}
     with closing(reader(root)) as db:
         db.execute('begin')
-        files = dict(db.execute('select path,object from files join active using(rev)'))
+        files = logical_files(db)
 
         def read(name):
             return json.loads(b''.join(chunks(db, root, files[name], layer=physical_layer(db, name))))
@@ -85,7 +85,7 @@ def project(work, owners, *, filter_history=None, line_operator=None):
                 return offsets[i] + start - ranges[i][0]
             return path, translate
 
-        cache = '省份归属场/cache/'
+        cache = '内点政权场/'
         plan = read(cache + 'composition.json')
         dates = np.fromfile(graph / 'dates.bin', '<i4')
         if len(dates) < 2 or (np.diff(dates) <= 0).any():
@@ -192,9 +192,9 @@ def project(work, owners, *, filter_history=None, line_operator=None):
             binSha256=filehash(shapes),
             changeYears=sorted({int(date(p['start'])[:4]) for p in periods}))
         index = read('政权归属场/index.json')
-        index.update(count=len(entries))
+        index.update(count=len(entries), regions=cache+'composition.json')
         save('政权归属场/index.json', index)
-        inputs = plan['inputs'].copy()
+        inputs = logical_keys(plan['inputs'])
         for name in list(inputs):
             path = out / name
             if path.is_file():

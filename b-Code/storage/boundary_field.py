@@ -10,13 +10,14 @@ from time import perf_counter
 
 import numpy as np
 
+from storage.field_sources import logical_files
 from storage.field_store import DATA, chunks, hash_bytes, reader, physical_layer
 
 COAST = '边界场/exterior.bin'
-ADMIN = '省份归属场/cache/region-field.json'
-PERIMETER = '省份归属场/cache/region-perimeters.json'
+ADMIN = '内点政权场/region-field.json'
+PERIMETER = '内点政权场/region-perimeters.json'
 from storage.political_assets import FRONTIERS, DISPUTES, join_frontiers
-HISTORY = '省份归属场/cache/composition.json'
+HISTORY = '内点政权场/composition.json'
 TREATIES = '事件场/treaty-history-CAN.json'
 RAW = np.dtype([('xy','<f8',4), ('start','<i4'), ('end','<i4')])
 # Proleptic Gregorian days from 1970-01-01, matching fieldDay, including year zero.
@@ -304,7 +305,7 @@ def extract(data,work):
     spool = Spool(work)
     with closing(reader(data)) as db:
         db.execute('BEGIN')
-        files = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        files = logical_files(db)
         sources = {}
 
         def read(path):
@@ -390,7 +391,7 @@ def extract(data,work):
             temp.unlink()
             print(path,dict(spool.stats),round(perf_counter()-start,1),flush=True)
         meta = docs[HISTORY]
-        temp = binary('省份归属场/cache/'+meta['binFile'],meta['binSha256'])
+        temp = binary('内点政权场/'+meta['binFile'],meta['binSha256'])
         with temp.open('rb') as f:
             if f.read(8)!=b'NMHR\x01\x00\x00\x00':
                 raise ValueError('Unknown atlas format')

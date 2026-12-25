@@ -42,8 +42,8 @@ class ModernSnapshot(unittest.TestCase):
             index.append(f"0 {iso} {len(payload)} {len(blob)}")
             payload.extend(blob)
         files = {"政权归属场/points.json": json.dumps(meta).encode(),
-                 "省份归属场/cache/units.idx": "\n".join(index).encode(),
-                 "省份归属场/cache/units.bin": payload}
+                 "内点政权场/units.idx": "\n".join(index).encode(),
+                 "内点政权场/units.bin": payload}
 
         def chunks(db, root, path, start=0, stop=None):
             self.assertTrue(db.in_transaction)

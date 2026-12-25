@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import struct
 import numpy as np
-from storage.field_sources import DATA, BUILD, cache
+from storage.field_sources import DATA, BUILD, cache, logical_keys
 from storage import boundary_field as boundary
 from storage.point_names import encode, PROVINCE, MEMBERSHIP, COMPOSITION
 from storage.modern_gaps import parent, read, R
@@ -474,8 +474,8 @@ def compare(work):
     current = json.loads((release/COMPOSITION).read_bytes())
     if old['periods']!=current['periods']:
         raise ValueError('Political calendar changed')
-    for name in (MEMBERSHIP.replace('.json','.bin'),'省份归属场/cache/shapes.bin'):
-        if filehash(release/name)!=old['inputs'][name]:
+    for name in (MEMBERSHIP.replace('.json','.bin'),'内点政权场/shapes.bin'):
+        if filehash(release/name)!=logical_keys(old['inputs'])[name]:
             raise ValueError('Political geometry or points changed: '+name)
     if old['history']['records']!=current['history']['records']:
         raise ValueError('Political record changed')

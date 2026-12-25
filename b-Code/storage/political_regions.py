@@ -13,8 +13,8 @@ from time import perf_counter
 import numpy as np
 import shapely as sh
 
+from storage.field_sources import logical_files, logical_keys, require_staging
 from storage import boundary_field as edges
-from storage.field_sources import require_staging
 from storage.field_store import physical_layer, DATA, SCHEMA, catalog, reader, chunks, write_blocks
 from storage.operator_library import operators
 
@@ -121,8 +121,8 @@ class Sources:
         self.db = db
         self.rev, = db.execute('SELECT rev FROM active').fetchone()
         self.root = root
-        self.files = (dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
-                      if pending_files is None else pending_files)
+        self.files = (logical_files(db)
+                      if pending_files is None else logical_keys(pending_files))
         self.meta = json.loads(self.read('边界场/field.json'))
         self.cache = {}
         if geometry_origins is not None:
@@ -133,7 +133,7 @@ class Sources:
                     self.meta['sha256']!=self.files['边界场/edges.bin']):
                 raise ValueError('Geometry revision mismatch')
             return
-        required = self.meta['inputs']
+        required = logical_keys(self.meta['inputs'])
         if (self.meta['exterior']['sha256']!=self.files[edges.COAST] or
                 not set(edges.inputs(self.files))<=set(required) or
                 any(self.files.get(k)!=v for k,v in required.items()) or
@@ -143,7 +143,7 @@ class Sources:
         if self.h.get('schemaVersion')==4:
             points = json.loads(self.read('政权归属场/points.json'))
             self.h.update(polities=points['polities'],countryCodes=points['codes'],countryAliases=points['aliases'])
-        self.binary = '省份归属场/cache/'+self.h['binFile']
+        self.binary = '内点政权场/'+self.h['binFile']
         if self.files[self.binary]!=self.h['binSha256']:
             raise ValueError('Mismatched historical geometry')
         self.epochs = list(selected(self.h))

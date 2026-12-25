@@ -13,7 +13,7 @@ from storage.field_store import DATA, reader, stored
 
 PRODUCTS = {"lines": "region-lines-v1", "faces": "region-faces-v1", "coast": "region-coast-v1",
             "units": "region-units-v1", "index": "region-index-v1", "cities": "city-index-v1"}
-PREFIX = "省份归属场/cache/"
+PREFIX = "内点政权场/"
 KERNEL = Path(__file__).resolve().parents[3] / "2026-052-NomosCore/b-code-内核"
 
 

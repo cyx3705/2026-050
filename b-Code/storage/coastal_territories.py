@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from storage import near_islands as islands
-from storage.field_sources import DATA, BUILD, cache
+from storage.field_sources import DATA, BUILD, cache, logical_keys
 from storage.modern_gaps import calendar, parent, read, states, START
 from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode
 from storage.point_migration import POINT
@@ -34,6 +34,8 @@ def verify_sources(work, *, refresh=False):
             raise ValueError('Source changed '+k)
     old_plan = json.loads((original/COMPOSITION).read_bytes())
     plan = read(COMPOSITION)
+    for doc in (old_plan,plan):
+        doc['inputs'] = logical_keys(doc['inputs'])
     if old_plan['periods']!=plan['periods'] or old_plan['history']!=plan['history']:
         raise ValueError('New historical projection')
     for key in ['边界场/exterior.bin','边界场/edges.bin','政权归属场/points.bin','省份归属场/points.bin']:
@@ -207,7 +209,7 @@ def compare(work):
                       for r in p['history']['records'] if not r['byteLength'])
     if empty(old)!=empty(plan):
         raise ValueError('Changed empty political footprints')
-    shapes = release/'省份归属场/cache/shapes.bin'
+    shapes = release/'内点政权场/shapes.bin'
     size = shapes.stat().st_size
     with shapes.open('rb') as src:
         for row in plan['history']['records']:

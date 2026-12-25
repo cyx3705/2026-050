@@ -13,7 +13,7 @@ from time import perf_counter
 import numpy as np
 
 from regions import compile_topology
-from storage.field_sources import cache
+from storage.field_sources import cache, logical_keys
 from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
 
@@ -21,7 +21,7 @@ ROOT = Path(DATA)
 EXTERIOR='边界场/exterior.bin'
 COAST = 'coast-index-v1'
 POLITY = 'polity-mesh-v1'
-MESH_INPUTS = ('省份归属场/cache/composition.json', '政权归属场/points.json', '省份归属场/cache/shapes.bin')
+MESH_INPUTS = ('内点政权场/composition.json', '政权归属场/points.json', '内点政权场/shapes.bin')
 GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
 LAYERS = {'population': '人口密度场', 'building': '建筑场'}
 
@@ -80,7 +80,7 @@ def compile_mesh(db, root, inputs, key, dest):
     composition, points, shapes = inputs.values()
     record = json.loads(b''.join(chunks(db, root, composition)))
     names = b''.join(chunks(db, root, points)).decode('utf8')
-    identities = {name: stored(db, name) for name in record['inputs']}
+    identities = {name: stored(db, name) for name in logical_keys(record['inputs'])}
     payload = json.dumps(dict(composition=record, points=names, inputs={**identities, **inputs}),
                          ensure_ascii=False).encode('utf8')
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
@@ -380,7 +380,7 @@ def check_manifest(target, inputs):
     if any(entry.is_symlink() or entry.resolve().parent != target for entry in target.iterdir()):
         raise ValueError('Invalid display cache link')
     manifest = json.loads((target/'manifest.json').read_bytes())
-    if manifest['inputs'] != inputs or not manifest['files']:
+    if logical_keys(manifest['inputs']) != inputs or not manifest['files']:
         raise ValueError('Incorrect display revision')
     for name in manifest['files']:
         if not name or Path(name).name != name or not (target/name).is_file():

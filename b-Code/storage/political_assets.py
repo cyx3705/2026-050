@@ -6,8 +6,8 @@ PARTITIONS = '政权分区场/polity-subdivision.json'
 INKS = '政权分区场/inks.json'
 FRONTIERS = '边界场/westward-frontiers.json'
 DISPUTES = '事件场/westward-disputes.json'
-TERRITORIES = '省份归属场/cache/overseas.tsv'
-FOOTPRINTS = '省份归属场/cache/history-footprints.json'
+TERRITORIES = '内点政权场/overseas.tsv'
+FOOTPRINTS = '内点政权场/history-footprints.json'
 
 
 def territory_index(points):
@@ -94,7 +94,7 @@ def attach_history(plan, history, polities):
     """Check the offline projection and retain just one set of shape ranges in slot order."""
     from storage.boundary_field import day
     periods = {p['start']:p for p in plan['periods']}
-    if history['recordCount'] != len(history['records']) or history['binSha256'] != plan['inputs']['省份归属场/cache/shapes.bin']:
+    if history['recordCount'] != len(history['records']) or history['binSha256'] != plan['inputs']['内点政权场/shapes.bin']:
         raise ValueError('Invalid shape index')
     seen = set()
     for record in history['records']:

@@ -9,7 +9,7 @@ from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
 
-from storage.field_sources import BUILD, CORE, DATA, cache
+from storage.field_sources import logical_files, logical_keys, BUILD, CORE, DATA, cache
 from storage.field_store import reader
 from storage.map_fonts import MapFonts
 from storage.point_names import COMPOSITION
@@ -72,7 +72,7 @@ def sources(files, province):
 
 def bake(folder):
     with closing(reader(DATA)) as db:
-        files = dict(db.execute('SELECT path,object FROM files WHERE rev=(SELECT rev FROM active)'))
+        files = logical_files(db)
     def load(key):
         raw = (DATA/key).read_bytes()
         if sha256(raw).hexdigest()!=files[key]:
@@ -84,7 +84,7 @@ def bake(folder):
                    polity=load(POLITY+'/points.json'), objects=dict(deps),
                    histories={k:load(PROVINCE+'/'+k) for k in province['history']},
                    shapes=str(cache.point_object(files[SHAPES])))
-    for key,digest in request['composition']['inputs'].items():
+    for key,digest in logical_keys(request['composition']['inputs']).items():
         request['objects'][key] = files[key]
         if files[key]!=digest:
             raise ValueError('Composition changed '+key)
@@ -114,14 +114,14 @@ def bake(folder):
 def check(folder, source):
     province = json.loads((source/(PROVINCE+'/points.json')).read_bytes())
     with closing(reader(source)) as db:
-        files = dict(db.execute('SELECT path,object FROM files WHERE rev=(SELECT rev FROM active)'))
+        files = logical_files(db)
     deps = sources(files, province)
     result = {}
     for layer in LAYERS:
         raw, ink = ((folder/layer/name).read_bytes() for name in (META,INK))
         meta = json.loads(raw)
         paths = json.loads(gzip.decompress(ink))
-        if (meta['encoding']!='AIP1' or meta['sources']!=deps or not paths
+        if (meta['encoding']!='AIP1' or logical_keys(meta['sources'])!=deps or not paths
                 or meta['sha256']!=sha256(ink).hexdigest() or len(paths)!=len(meta['runs'])
                 or not all(p.startswith('M') and 'Z' in p for p in paths)):
             raise ValueError('Stale or damaged imprint '+layer)

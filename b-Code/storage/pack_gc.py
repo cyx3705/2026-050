@@ -8,8 +8,8 @@ from pathlib import Path
 import sqlite3
 import tempfile
 
+from storage.field_sources import logical_files, stage_root, cache
 from storage import field_store as fs
-from storage.field_sources import stage_root, cache
 
 
 def encode(value):
@@ -116,8 +116,9 @@ def unify(db, root, stage, files):
         del points['historicalBoundary']
         points['boundary']['edges'] = meta['sha256']
         put(path, points)
-    path = '省份归属场/cache/composition.json'
+    path = '内点政权场/composition.json'
     plan = get(path)
+    plan['inputs'] = fs.logical_keys(plan['inputs'])
     if any(original.get(k) != v for k,v in plan['inputs'].items()):
         raise ValueError('Composition had stale inputs')
     plan['inputs'] = {k:files[k] for k in plan['inputs'] if k in files}
@@ -226,9 +227,10 @@ def prepare(root, stage, *, recode=False):
         db.execute('PRAGMA journal_mode=DELETE')
         db.execute('PRAGMA temp_store=MEMORY')
         db.execute('PRAGMA cache_size=-384000')
-        files = dict(db.execute('SELECT path,object FROM files JOIN active USING(rev)'))
+        legacy = fs.legacy_snapshot(db)
+        files = logical_files(db)
         parent, = db.execute('SELECT rev FROM active').fetchone()
-        layers = sorted({name.split('/')[0] for name in files})
+        layers = sorted({fs.physical_layer(db,name) for name in files} - {fs.cache.POINT_LAYER})
         if set(layers) != set(fs.FIELDS) or {p.stem for p in root.glob('*.pack')} != set(layers):
             raise ValueError('Unexpected field inventory')
         # The published timeline is in the active objects, independent of deployment history.
@@ -243,6 +245,7 @@ def prepare(root, stage, *, recode=False):
         unify(db, root, stage, files)
         if recode:
             retire_river_copy(db,root,files)
+        files = fs.snapshot_keys(files,legacy)
         rev = fs.hash_bytes(json.dumps([fs.GRID,sorted(files.items())],separators=(',',':')).encode())
         db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(rev,json.dumps(fs.GRID)))
         db.executemany('INSERT INTO files VALUES(?,?,?)',((rev,k,v) for k,v in files.items()))
