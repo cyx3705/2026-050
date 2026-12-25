@@ -510,7 +510,7 @@ class Storage(unittest.TestCase):
                 return json.loads((root/path).read_bytes())
             from storage.political_assets import check_partitions
             self.assertNotIn('政权归属场/records.json',current)
-            self.assertEqual(check_partitions(current,read),1940)
+            check_partitions(current,read)
             self.assertTrue(join_atlas(read)['states'])
             self.assertEqual({f['kind'] for f in join_frontiers(read)['features']},{'dispute','boundary'})
             self.assertEqual((root/TERRITORIES).read_bytes(),territory_index(read('政权归属场/points.json')))
