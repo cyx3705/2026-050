@@ -1,7 +1,7 @@
 """DATA-DISPLAY-001. Compile immutable, revision-specific display products from the active field packs."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, ExitStack
 import gzip
 from hashlib import sha256, file_digest
 import json
@@ -74,14 +74,26 @@ def compile_coast(db, root, key, dest):
             raise RuntimeError('Failed to compile full-resolution coast index')
 
 
-def compile_mesh(db, root, inputs, key, dest):
+def compile_mesh(db, root, inputs, key, dest, *, previous=None, dirty=None):
     core = os.environ.get('NOMOS_CORE_DIR') or Path(__file__).resolve().parents[3]/'2026-052-NomosCore'
     command = ['node', Path(__file__).with_name('compile_polity_mesh.mjs'), core, key, dest]
     composition, points, shapes = inputs.values()
     record = json.loads(b''.join(chunks(db, root, composition)))
-    names = b''.join(chunks(db, root, points)).decode('utf8')
+    if previous is None:
+        names = b''.join(chunks(db, root, points)).decode('utf8')
+    else:
+        from storage.field_sources import DATA
+        meta=json.loads((DATA/'政权归属场/points.json').read_bytes())
+        meta['boundary']['edges']=record['inputs']['边界场/edges.bin']
+        names=json.dumps(meta,ensure_ascii=False,separators=(',',':'))
+        if sha256(names.encode()).hexdigest()!=points:raise ValueError('Unexpected polity names')
     identities = {name: stored(db, name) for name in logical_keys(record['inputs'])}
-    payload = json.dumps(dict(composition=record, points=names, inputs={**identities, **inputs}),
+    identities['政权归属场/inks.json']=stored(db,'政权归属场/inks.json')
+    ownership=json.loads(b''.join(chunks(db,root,identities['内点政权场/membership-levels.json'])))
+    if ownership['version']!=3:raise ValueError('Missing owner face directory')
+    world={w['owner']:w for w in ownership['windows'] if w['start']<=10957<w['end']}
+    payload = json.dumps(dict(composition=record, points=names, inputs={**identities, **inputs},
+                              world=world, levels=ownership['levels'],previous=previous,dirty=dirty),
                          ensure_ascii=False).encode('utf8')
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
         with process.stdin as pipe:
@@ -89,9 +101,15 @@ def compile_mesh(db, root, inputs, key, dest):
             pipe.write(payload)
             pipe.flush()
             ranges = json.loads(process.stdout.readline())
-            for start, length in ranges:
+            for start, length,owner in ranges:
                 for block in chunks(db, root, shapes, start, start+length):
                     pipe.write(block)
+                if owner in world:
+                    row=world[owner]
+                    if row['offset']!=start or row['length']!=length:raise ValueError('Mismatched ownership geometry')
+                    pos=row['index']
+                    for block in chunks(db,root,identities['内点政权场/ownership.idx'],pos,pos+row['size']):
+                        pipe.write(block)
         if process.wait():
             raise RuntimeError('Failed to compile polity mesh')
 
@@ -296,10 +314,19 @@ def validate_files(product, directory, names, revision, *, db=None):
         index = json.loads((directory/'index.json').read_bytes())
         if index['revision'] != revision or not index['countries'] or index['steps'] != [0, 256, 1024]:
             raise ValueError('Invalid polity mesh')
-        with (directory/'pages.bin').open('rb') as f:
+        with ExitStack() as scope:
+            sources={}
+            local=0
             ranges = [[0]*3 for _ in index['countries']]
             labels = []
             for p in index['pages']:
+                source=p.get('source',revision)
+                if source not in sources:
+                    base=directory if source==revision else cache.asset('display.tiles',product,source)
+                    sources[source]=scope.enter_context((base/'pages.bin').open('rb'))
+                f=sources[source]
+                if 'source' in p:f.seek(p['offset'])
+                else:local+=p['size']
                 if not 0 <= p['owner'] < len(ranges) or p['offset'] != f.tell() or not 0 < p['size'] <= 64*1024**2:
                     raise ValueError('Invalid polity page range')
                 block = f.read(p['size'])
@@ -318,8 +345,9 @@ def validate_files(product, directory, names, revision, *, db=None):
                     ranges[p['owner']][index['steps'].index(p['step'])] += count
             if labels != list(range(len(ranges))):
                 raise ValueError('Missing original label geometry')
-            sizes = {'index.json': None, 'pages.bin': f.tell()}
-            if not f.tell() or any(r != [level['nRings'] for level in c['levels']]
+            sizes = {'index.json': None}
+            if local:sizes['pages.bin']=local
+            if not sources or any(r != [level['nRings'] for level in c['levels']]
                                    for r, c in zip(ranges, index['countries'])):
                 raise ValueError('Missing parity ranges')
     elif product == COAST:

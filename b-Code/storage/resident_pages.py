@@ -78,8 +78,15 @@ def meshes(db, pages):
     index = load('index.json')
     if index['revision'] != revision:
         raise ValueError('Stale polity mesh')
-    with (root/'pages.bin').open('rb') as src:
+    from storage.field_sources import cache
+    with ExitStack() as stack:
+        files={}
         for i, p in enumerate(index['pages']):
+            key=p.get('source',revision)
+            if key not in files:
+                folder=root if key==revision else cache.asset('display.tiles',POLITY,key)
+                files[key]=stack.enter_context((folder/'pages.bin').open('rb'))
+            src=files[key]
             src.seek(p['offset'])
             data = src.read(p['size'])
             if sha256(data).hexdigest() != p['hash']:

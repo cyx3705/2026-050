@@ -103,5 +103,76 @@ def run(stage=False):
         print(json.dumps({k:v for k,v in report.items() if k!='edits'}),flush=True)
 
 
+def installed():
+    """Compare current geometry with the retained pre-edit revision, including the index."""
+    from contextlib import closing
+    from pathlib import Path
+    from storage import admin_imprint, boundary_projection as bp, field_store as fs
+    from storage.field_sources import DATA,logical_files
+    from nomos_fields import Source
+    import io
+    plan=ed.mg.read(bp.PLAN)
+    prior=plan['boundaryUpdate']['priorEdges']
+    with closing(fs.reader(DATA)) as db:
+        files=logical_files(db)
+        rev,=db.execute("SELECT rev FROM files WHERE path='边界场/edges.bin' AND object=? LIMIT 1",(prior,)).fetchone()
+        parent=logical_files(db,rev)
+        def entry(k):
+            obj=parent['边界场/'+k]
+            return obj,db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()[0]
+        info={k:entry(k) for k in ['field.json','edges.bin']}
+    class Archived:
+        def __truediv__(self,key):
+            class Item:
+                def open(self,mode):
+                    return io.BufferedReader(Source(DATA/'边界场'/key,fs.catalog(Path(DATA)),info[key],rev))
+                def read_bytes(self):
+                    with self.open('rb') as f:return f.read()
+            return Item()
+    before=ed.Draft(Archived(),rev)
+    current=ed.active()
+    # Loading the witness prefix must preserve the query's northern bound.
+    day=bf.day('1846-01-01')
+    layers={}
+    cold,guard=ed.context(day,day+1,LAKES,layers)
+    warm,again=ed.context(day,day+1,LAKES,layers)
+    for first,second in zip([*cold,guard],[*warm,again],strict=True):
+        assert len(first)
+        np.testing.assert_array_equal(first,second)
+    assert all(files[k]==parent[k] for k in ['边界场/exterior.bin','政权归属场/points.bin','省份归属场/points.bin',
+        bp.P+'region-perimeters.bin',bp.P+'world-units.idx',bp.P+'world-units.bin',bp.INDEX])
+    rows=list(bp.pu.ROW.iter_unpack((DATA/bp.ROWS).read_bytes()))
+    buf=(DATA/bp.UNITS).read_bytes()
+    jobs=[]
+    for box,start,end,operation,dates in [
+            (LAKES,'1841-02-10','1858-05-11',lake_edits,['1846-01-01','1846-01-13','1846-01-14']),
+            (CREE,'1721-01-01','1775-01-01',cree_edits,['1750-01-01'])]:
+        a,b=bf.day(start),bf.day(end)
+        cut,add=operation(active(before,dates[0],box))
+        jobs.append((a,b,cut,add))
+        for date in [ed.stamp(a-1),end]:
+            assert signature(before,date,box)==signature(current,date,box)
+        for date in [start,*dates,ed.stamp(b-1)]:
+            xy=active(current,date,box)
+            assert not np.isin(ed.keys(cut),ed.keys(xy)).any()
+            assert np.isin(ed.keys(bf.canonical(add)),ed.keys(xy)).all()
+            if box==LAKES:
+                day=bf.day(date)
+                x,y=SITES[0]
+                winners=[]
+                for row in rows:
+                    if not (row[2]==2 and row[0]<=day<row[1] and row[8]<=x<=row[10] and row[9]<=y<=row[11]):continue
+                    off,size=row[-2:]
+                    shape=bp.geometry(buf[off:off+size])
+                    if sh.contains_xy(shape,x,y):winners.append(shape)
+                assert len(winners)==1 and all(sh.contains_xy(winners[0],*p) for p in SITES)
+    bp.verify_source(before,current,jobs)
+    bp.pu.validate_mapping(plan,files)
+    admin_imprint.check(DATA,DATA)
+    print('Passed: exact delta, dates, shared selection, protected objects and bilingual labels')
+
+
 if __name__ == '__main__':
-    run('--stage' in sys.argv)
+    if '--stage' in sys.argv:run(True)
+    elif '--preview' in sys.argv:run()
+    else:installed()

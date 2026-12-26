@@ -36,6 +36,12 @@ def inputs(db, part):
 
 def verify(path, revision, part):
     size = path.stat().st_size
+    refs=path.with_name('ranges.txt')
+    if refs.exists():
+        for row in refs.read_text('ascii').splitlines():
+            length,key=row.split()
+            if int(length)<=0 or len(key)!=64:raise ValueError('Invalid topology origin')
+            size+=int(length)
     with path.open("rb") as stream:
         stream.seek(-88, 2)
         key, length, offset, count = struct.unpack("<64s3Q", stream.read(88))
@@ -62,7 +68,9 @@ def build(data, part, check, reproduce=False):
     if check or reproduce or target.exists():
         manifest = check_manifest(target, sources)
         verify(target / filename, revision, part)
-        if manifest["files"] != {filename: digest(target / filename)}:
+        names=[filename]
+        if (target/'ranges.txt').exists():names.append('ranges.txt')
+        if manifest["files"] != {k:digest(target/k) for k in names}:
             raise ValueError("Topology digest mismatch")
         if reproduce:
             # Stream the independent rebuild into a hash. Never overwrite a published member.

@@ -46,7 +46,7 @@ export function compilePointEdit(page:PointPage,prior:readonly PointDelta[],edit
  const affected=new Set(old.flatMap(g=>g.members.map(String)));
  // A pre-existing, later edit to this family takes priority. An unrelated
  // edit elsewhere on the map must not truncate this one.
- let limit=page.end;
+ let limit=Math.min(...old.map(group=>page.until(group)));
  for(const d of prior){
   if(d.end<=day||!d.remove.some(p=>affected.has(String(p)))&&
      !d.groups.some(g=>g.members.some(p=>affected.has(String(p)))))continue;

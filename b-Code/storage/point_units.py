@@ -15,7 +15,7 @@ import numpy as np
 
 from storage.field_sources import CORE, DATA, POINT_PREFIX, BuildPath, cache
 from storage.operator_library import operators
-from storage.field_store import filehash
+from storage.field_store import filehash, read_bound
 
 ROW = struct.Struct('<iiII4d4fII')
 MEMBERS = frozenset(POINT_PREFIX + name for name in (
@@ -117,17 +117,19 @@ class PointUnits:
         self.dates=calendar(self.plan['periods'])
         inputs=self.plan['inputs']
         self.points=[]
+        from storage.point_migration import point_records
         for name in LAYERS:
             header=(self.data/name/'points.json').read_bytes()
             meta=json.loads(header)
-            raw=(self.data/name/'points.bin').read_bytes()
+            raw=read_bound(self.data/name/'points.bin',meta['sha256'])
             if (meta['coverage']!=[self.dates[0],self.dates[-1]] or
-                meta['encoding']!='f64x2-u32-i32x2-le' or meta['interval']!='[start,end)' or
-                meta['crs']!='EPSG:3857' or meta['count']*28!=len(raw) or
+                meta['interval']!='[start,end)' or
+                meta['crs']!='EPSG:3857' or
                 digest(header).hex()!=inputs[name+'/points.json'] or
-                not digest(raw).hex()==meta['sha256']==inputs[name+'/points.bin']):
+                meta['sha256']!=inputs[name+'/points.bin']):
                 raise ValueError('inconsistent points '+name)
-            self.points.append(np.frombuffer(raw,[('x','<f8'),('y','<f8'),('id','<u4'),('a','<i4'),('b','<i4')]))
+            selected=point_records(meta,raw,ownership=True)
+            self.points.append(np.frombuffer(selected,[('x','<f8'),('y','<f8'),('id','<u4'),('a','<i4'),('b','<i4')]))
         self.owners=[p['pointId'] for p in meta['polities']]
         self.names={p['pointId']:p['id'] for p in meta['polities']}
         self.codes={name:code for code,name in reversed(list(meta['codes'].items()))}
@@ -171,6 +173,13 @@ class PointUnits:
                     raise ValueError('Overlapping point intervals')
         if not out.tell():
             raise ValueError('Empty point directory '+era)
+        from storage import boundary_arcs as ba
+        rows=list(ROW.iter_unpack(out.getbuffer()))
+        if era=='early':
+            raw=self.body.getbuffer()
+            self.early_arcs=ba.encode(ba.emitted_faces(rows,lambda r:raw[r[-2]:r[-2]+r[-1]]))
+        else:
+            ba.calendars(rows)
         self.write(era+'-units.idx',out.getbuffer())
         self.write(era+'-units.bin',self.body.getbuffer())
         self.rows.clear()
@@ -204,18 +213,12 @@ class PointUnits:
             if k in parents:parents[k].append(xy)
         return groups
 
-    def modern(self, g, directory):
+    def modern(self, g, directory, incidence):
         dates = np.fromfile(g/'dates.bin','<i4').tolist()
         if dates != self.dates[self.dates.index(WORLD):]:
             raise ValueError('Graph calendar differs from composition')
-        # A custom line producer may expose only the original four-column ABI.
-        if not directory:
-            keys = operators().vector('jurisdictionLines',g,unit_keys=True)
-            rows = np.loadtxt(g/'units.txt',dtype='i8',ndmin=2).tolist()
-            for (l,o,k),(tier,owner,offset,size) in zip(keys,rows,strict=True):
-                if (l,o)!=(tier,owner):
-                    raise ValueError('Mismatched graph unit')
-                directory.append((l,o,k,offset,size))
+        if not directory or not incidence.final:
+            raise ValueError('The ring writer must retain the original boundary incidence')
         final = {}
         cursor = 0
         expected = iter((self.base/'units.idx').read_bytes().decode('ascii').splitlines())
@@ -241,7 +244,7 @@ class PointUnits:
         formal=set()
 
         with (self.base/'units.bin').open('rb') as stream:
-            for i,level,catalog,new in operators().vector('jurisdictionLines',g,unit_history=True):
+            for i,level,catalog,new in operators().vector('jurisdictionLines',g,unit_history=True,incidence=incidence):
                 start,end=dates[i:i+2]
                 if level==1:
                     groups=self.groups(start)
@@ -262,6 +265,8 @@ class PointUnits:
                             if who!=owner:raise ValueError(('wrong point owner',start,xy,owner,who))
                             label=group if level==1 and group else face+len(nodes)
                             seq=catalog.get((owner<<32)|label)
+                            if level==2 and seq in references:
+                                incidence.bind(seq,references[seq][0],seq in formal,i)
                             yield (level+(8 if seq in formal else 0),owner,*xy,*parent),references.get(seq)
                 self.period(start,end,rows())
                 if level==2:print('world',i,len(self.rows),self.body.tell(),flush=True)
@@ -564,8 +569,9 @@ def early_source(atlas):
     return digest(json.dumps(early,sort_keys=True).encode()).hex()
 
 
-def compile_units(release,graph,plan,directory,previous,files):
+def compile_units(release,graph,plan,directory,previous,files,incidence):
     """Reuse a parent's immutable early/coast objects only for identical inputs."""
+    from storage import boundary_arcs as ba
     atlas=PointUnits(release,plan)
     coast=plan['inputs']['边界场/exterior.bin']
     early=early_source(atlas)
@@ -591,7 +597,7 @@ def compile_units(release,graph,plan,directory,previous,files):
         raise RuntimeError('内点政权场地块编译的空闲显存不足')
     try:
         pool.set_limit(size=budget)
-        atlas.modern(graph,directory)
+        atlas.modern(graph,directory,incidence)
     finally:
         pool.free_all_blocks()
         pool.set_limit(size=original)
@@ -599,6 +605,10 @@ def compile_units(release,graph,plan,directory,previous,files):
     if not reusable('earlySource',early,['early-units.idx','early-units.bin']):
         atlas.prior_periods()
         atlas.save('early')
+    else:
+        _,atlas.early_arcs=ba.sections((DATA/ba.KEY).read_bytes(),files)
+    world=ba.encode(incidence.arcs())
+    ba.write(release,plan['inputs'],world,atlas.early_arcs)
     if not reusable('coastSource',coast,['islands.idx']):
         atlas.islands()
     plan['pointUnits']=dict(version=1,worldStart=WORLD,earlySource=early,coastSource=coast)

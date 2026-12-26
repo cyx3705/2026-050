@@ -43,8 +43,9 @@ UNTIL_DATE = '2000-01-02'
 POLITICAL_END = day(UNTIL_DATE)
 
 
-def interval(row, bounds=(MIN_DAY,MAX_DAY)):
+def interval(row, bounds=(MIN_DAY,POLITICAL_END)):
     start,end = bounds
+    end = min(end,POLITICAL_END)
     if 'fromYear' in row:
         start = max(start,day(f"{row['fromYear']:04d}-01-01"))
         end = min(end,day(f"{row['toYear']+1:04d}-01-01"))
@@ -686,14 +687,17 @@ def verify(folder):
     from hashlib import sha256
     meta = json.loads((folder/'field.json').read_bytes())
     check_encoding(meta)
+    from nomos_fields import Source
     h = sha256()
     n = k = 0
     with (folder/'edges.bin').open('rb') as stream:
+        source=getattr(stream,'raw',None)
+        ranged=isinstance(source,Source) and source.parts
         for item in meta['pages']:
             if item['offset']!=stream.tell():
                 raise ValueError('Non-contiguous pages')
             blob = stream.read(item['size'])
-            h.update(blob)
+            if not ranged:h.update(blob)
             if item.get('version',1)!=meta['version']:raise ValueError('Boundary page version')
             xy,_,times = verify_page(blob,item,roles=True)[:3]
             n += len(xy)
@@ -716,7 +720,7 @@ def verify(folder):
         if pos!=len(raw) or segments!=face['segments']:
             raise ValueError('Invalid boundary exterior count')
         if (stream.read(1) or not n or meta['count']!=n or meta['periods']!=k or
-                meta['sha256']!=h.hexdigest()):
+                meta['sha256']!=(source.obj if ranged else h.hexdigest())):
             raise ValueError('Boundary file checksum or counts')
     print('Verified boundary segments',n,'periods',k,'pages',len(meta['pages']),flush=True)
     return meta

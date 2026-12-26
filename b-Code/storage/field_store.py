@@ -29,7 +29,7 @@ GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, nor
 RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
            '内水场': ['river-coverage'], '人口密度场': ['populationDensity', 'admin1']}
 FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
-          '政权归属场', '政权分区场', '省份归属场')
+          '政权归属场', '省份归属场')
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'省份归属场/history-state-changes.json', '内水场/hydro-rivers.csv.gz',
@@ -77,6 +77,16 @@ def hash_bytes(b):
     return sha256(b).hexdigest()
 
 
+def read_bound(path,expected):
+    """The catalog verifies the extent directory and every physical block on read."""
+    from nomos_fields import Source
+    with path.open('rb',buffering=0) as stream:
+        data=stream.read()
+        identity=stream.obj if isinstance(stream,Source) else hash_bytes(data)
+        if identity!=expected:raise ValueError('Stale source '+str(path))
+        return data
+
+
 def filehash(path):
     import hashlib
     with path.open('rb') as f:
@@ -93,11 +103,11 @@ def reader(root):
 
 def pack_path(root, layer):
     # DATA-089. Read archived revisions for migration without registering an active atlas.
-    if layer not in FIELDS and layer not in ('政权场','人口场'): raise ValueError('Invalid layer '+layer)
+    if layer not in FIELDS and layer not in ('政权场','人口场','政权分区场'): raise ValueError('Invalid layer '+layer)
     return Path(root)/(layer+'.pack')
 
 
-def chunks(db, root, obj, start=0, end=None, *, layer=None):
+def chunks(db, root, obj, start=0, end=None, *, layer=None, revision=None, physical=False):
     if layer is None:
         row=db.execute('SELECT path FROM files WHERE object=? '
                        'ORDER BY rev=(SELECT rev FROM active) DESC LIMIT 1',(obj,)).fetchone()
@@ -106,6 +116,15 @@ def chunks(db, root, obj, start=0, end=None, *, layer=None):
     size, = db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()
     if end is None: end=size
     if not 0<=start<=end<=size: raise ValueError('Invalid byte range')
+    if not physical:
+        from nomos_fields import physical_ranges
+        parts=physical_ranges(db,POINT_PREFIX[:-1] if layer==cache.POINT_LAYER else layer,obj,size,revision)
+        if parts:
+            for pos,key,offset,n in parts:
+                lo,hi=max(pos,start),min(pos+n,end)
+                if lo<hi:
+                    yield from chunks(db,root,key,offset+lo-pos,offset+hi-pos,layer=layer,physical=True)
+            return
     cursor=start
     sql="""SELECT p.pos,b.pos,b.hash,b.size FROM pieces p JOIN blocks b ON b.hash=p.block AND b.layer=?
            WHERE p.object=? AND p.pos>=? AND p.pos<? ORDER BY p.pos"""
@@ -386,15 +405,17 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None, 
         source = '边界场/field.json'
         edges = '边界场/edges.bin'
         index = read(source)
-        if (index['version']!=1 or index['crs']!='EPSG:3857' or index['interval']!='[start,end)'
-                or index['encoding']!='f64-u32-i32le-shuffle-zlib' or index['unit']!='day'
+        from storage.boundary_field import check_encoding
+        check_encoding(index)
+        if (index['crs']!='EPSG:3857' or index['interval']!='[start,end)'
+                or index['unit']!='day'
                 or index['epoch']!='1970-01-01' or not index['pages']):
             raise ValueError('Invalid boundary field')
         checks[edges] = index['sha256']
         pos = 0
         for i,page in enumerate(index['pages']):
             x0,y0,x1,y1 = page['bounds']
-            if page['offset']!=pos or page['start']>=page['end'] or page['size']<=0:
+            if page.get('version',1)!=index['version'] or page['offset']!=pos or page['start']>=page['end'] or page['size']<=0:
                 raise ValueError('Invalid boundary page')
             add(source,'boundary',i,edges,pos,page['size'],(*geographic(x0,y0),*geographic(x1,y1)))
             pos += page['size']
@@ -545,11 +566,20 @@ def inventory(root):
 def validate(db, root, rev):
     if db.execute('PRAGMA quick_check').fetchone()[0]!='ok':
         raise ValueError('Database integrity check failed')
+    from nomos_fields import physical_ranges
     count = 0
-    for path,obj in db.execute("SELECT path,object FROM files WHERE rev=?",(rev,)):
+    seen=set()
+    for path,obj,size in db.execute("SELECT path,object,size FROM files JOIN objects ON object=hash WHERE rev=?",(rev,)):
         layer=physical_layer(db,path)
+        if physical_ranges(db,path.split('/')[0],obj,size,rev):
+            # The descriptor hash binds every byte range. Each backing object
+            # has its own file entry and is verified once below.
+            count+=1
+            continue
+        if (layer,obj) in seen:continue
+        seen.add((layer,obj))
         h = sha256()
-        for data in chunks(db,root,obj,layer=layer):
+        for data in chunks(db,root,obj,layer=layer,physical=True):
             h.update(data)
         if h.hexdigest()!=obj:
             raise ValueError('Object checksum '+obj)
@@ -606,11 +636,18 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
         if boundaries is not None:
             # Recheck before activation too. Older offline jobs can still
             # finish after the coast-preserving build has been restored.
-            if 'cycleCleanup' in json.loads((boundaries/'field.json').read_bytes()):
+            incoming=json.loads((boundaries/'field.json').read_bytes())
+            if catalog(root).is_file() and incoming.get('version') != 2:
+                current=FieldPath(root)/'边界场/field.json'
+                if current.exists() and json.loads(current.read_bytes()).get('version')==2:
+                    raise ValueError('Cannot downgrade dated boundary roles')
+            if 'cycleCleanup' in incoming:
                 raise ValueError('Global cycle pruning loses coastal borders. '
                                  'Use the pre-pruning output or rebuild with buildBoundaryField.')
             staged = {'边界场/'+name:(boundaries/name).stat().st_mtime_ns
                     for name in ('field.json','edges.bin','exterior.bin')}
+            if (boundaries/'arcs.bin').is_file():
+                staged['边界场/arcs.bin']=(boundaries/'arcs.bin').stat().st_mtime_ns
             if historical is None:
                 return staged
         if historical is not None:
@@ -618,8 +655,7 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             pair={'城市场/history-cities.json','城市场/history-cities.bin'}
             if pair.intersection(entries) and not pair.issubset(entries):
                 raise ValueError('Expected paired historical city files')
-            if not entries or any(not (p=='政权分区场/inks.json' or p.startswith('省份归属场/province-history-') or
-                                       p.startswith('政权分区场/polity-subdivision-') or
+            if not entries or any(not (p=='政权归属场/inks.json' or p.startswith('省份归属场/province-history-') or
                                        p.startswith('事件场/treaty-history-')) or
                                   not p.endswith('.json') for p in entries if p not in pair):
                 raise ValueError('Expected isolated historical fields')
@@ -695,12 +731,15 @@ def sync(root, *, economy=None, building=None, historical=None, boundaries=None,
             # historical packages and their derived boundary pages together.
             if not set(boundary_inputs(files)).issubset(deps) or any(files.get(k)!=v for k,v in deps.items()):
                 raise ValueError('Boundary inputs changed during extraction')
-        if '政权分区场/inks.json' in before or '政权分区场/inks.json' in files:
+            from storage import boundary_arcs as ba
+            if ba.KEY in files:
+                ba.sections(b''.join(chunks(db,root,files[ba.KEY],layer='边界场')),files)
+        if '政权归属场/inks.json' in before or '政权归属场/inks.json' in files:
             from storage.political_assets import INKS, check_inks
             def read_asset(key):
                 return json.loads(b''.join(chunks(db,root,files[key],layer=physical_layer(db,key))))
             check_inks(read_asset(INKS),read_asset('政权归属场/points.json'),
-                       (read_asset(k) for k in files if k.startswith('政权分区场/polity-subdivision')))
+                       b''.join(chunks(db,root,files['政权归属场/points.bin'],layer='政权归属场')))
         if boundaries is not None and '政权归属场/index.json' in files:
             from storage.political_release import refresh_boundary_dependencies
             refresh_boundary_dependencies(db,root,files)
@@ -805,6 +844,9 @@ def check(root):
         validate(db,root,rev)
         checks,rasters,detail,spatial=layout(root)
         current=logical_files(db,rev)
+        from storage import boundary_arcs as ba
+        if ba.KEY in current:
+            ba.sections(b''.join(chunks(db,root,current[ba.KEY],layer='边界场')),current)
         if '省份归属场/name-ink.json' in current:
             from storage.admin_imprint import check as check_admin
             checks.update(check_admin(root,root))
@@ -815,12 +857,13 @@ def check(root):
             from demographics.city_imprint import check as check_city
             checks.update(check_city(root/'城市场',root/'城市场'))
         if '内点政权场/composition.json' in current:
-            from storage.point_names import check_names
-            from storage.political_assets import check_partitions
+            from storage.point_names import check_names, check_calendar
+            from storage.political_assets import check_levels
             def read_json(path):
                 return json.loads((root/path).read_bytes())
             check_names(read_json)
-            print('Verified partition spans',check_partitions(current,read_json))
+            check_calendar(root)
+            print('Verified membership witnesses',check_levels(current,read_json,root/'政权归属场/points.bin'))
         if any(not valid_file(name) for name in current):
             raise ValueError('Unknown field in active revision')
         if any(divide_path(name)!=name for name in current):

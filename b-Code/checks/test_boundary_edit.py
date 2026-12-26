@@ -26,9 +26,34 @@ class Boundary(TestCase):
             (blob,item), = ed.encode_pages(raw)
             pages.append(dict(item,offset=len(wire)))
             wire.extend(blob)
-        (self.root/'field.json').write_text(json.dumps(dict(version=2,encoding=bf.ROLE_ENCODING,pages=pages)))
+        (self.root/'field.json').write_text(json.dumps(dict(version=2,encoding=bf.ROLE_ENCODING,pages=pages,sha256=ed.sha256(wire).hexdigest())))
         (self.root/'edges.bin').write_bytes(wire)
         self.draft = ed.Draft(self.root,'test')
+
+    def test_internal_seam_preserves_political_record(self):
+        import shapely as sh
+        from storage.boundary_projection import history_change
+        def cells(x,other):
+            return [(sh.box(0,0,x,2),1,[]),(sh.box(x,0,2,2),other,[])]
+        self.assertEqual(list(history_change(cells(1,1),cells(1.25,1))),[])
+        changes={owner:(gain.area,loss.area)
+                 for owner,gain,loss in history_change(cells(1,2),cells(1.25,2))}
+        self.assertEqual(changes,{1:(.5,0),2:(0,.5)})
+
+    def test_grade_gain_uses_stored_endpoints(self):
+        import shapely as sh
+        from storage.boundary_grades import grade_gain
+        a=(-9363854.434947563,5826254.384491391)
+        b=(-9362923.767638259,5822682.925471687)
+        c=(-9363386.101292912,5824473.654981539)
+        other=(-9365000.,5823000.)
+        old=sh.Polygon([a,b,other])
+        new=sh.Polygon([a,c,b,other])
+        gain=grade_gain(old,new)
+        expected=sh.Polygon(np.array([a,b,c],dtype='<f4'))
+        self.assertTrue(gain.equals(expected))
+        self.assertTrue(grade_gain(new,old).is_empty)
+        self.assertTrue(grade_gain(sh.Polygon(),old).is_valid)
 
     def test_dirty_only(self):
         d = self.draft
@@ -44,8 +69,9 @@ class Boundary(TestCase):
             dest = self.root/'candidate'
             m = d.seal(dest)
             self.assertEqual(pack.call_count,1)
+            self.assertLess((dest/'edges.bin').stat().st_size,sum(p['size'] for p in m['pages']))
             self.assertEqual(m['pages'][2]['sha256'],d.pages[2]['sha256'])
-        check = ed.Draft(dest,'next')
+        check = ed.Draft.staged(dest,d)
         for t,expected in [(-1,3),(0,2),(9,2),(10,3)]:
             rows = check.query(t,t+1,BOX)
             row, = rows[np.all(rows['xy']==CUT,axis=1)]

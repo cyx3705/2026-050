@@ -83,11 +83,60 @@ def bind_owners(points, directory, dated, history):
     history['schemaVersion'] = 4
 
 
+def check_calendar(root):
+    """NOMOS-HISTORY-2000-001. Check stored dates independently of advertised coverage."""
+    import numpy as np
+    from storage.boundary_field import POLITICAL_END, UNTIL_DATE
+    from storage.point_migration import point_records
+
+    def read(path):
+        return json.loads((root/path).read_bytes())
+
+    boundary = read('边界场/field.json')
+    if max(p['end'] for p in boundary['pages']) != POLITICAL_END:
+        raise ValueError('Boundary coverage differs from the political calendar')
+    for source in (PROVINCE, MEMBERSHIP):
+        meta = read(source)
+        binary = source.removesuffix('.json')+'.bin'
+        from storage.field_store import read_bound
+        raw = read_bound(root/binary,meta['sha256'])
+        points = point_records(meta,raw)
+        if (len(points) != meta['count']
+                or meta['boundary'] != dict(edges=boundary['sha256'],exterior=boundary['exterior']['sha256'])
+                or int(points['end'].max()) != POLITICAL_END or np.any(points['start'] >= points['end'])):
+            raise ValueError('Invalid point calendar or boundary reference '+source)
+    for key in read(PROVINCE)['history']:
+        timeline = read('省份归属场/'+key)
+        if timeline.get('until', '') > UNTIL_DATE or any(
+                not r['start'] < r['until'] <= UNTIL_DATE
+                for series in ('records','administrations') for r in timeline.get(series, [])):
+            raise ValueError('Invalid province timeline '+key)
+    for key in ('region-field.json','region-perimeters.json'):
+        if any(r['toYear'] > 2000 or r.get('untilDate','') > UNTIL_DATE
+               or (r['toYear']==2000 and not r.get('untilDate'))
+               for r in read(POINT_PREFIX+key)['chunks']):
+            raise ValueError('Invalid administrative calendar '+key)
+    plan = polity_projection(read(COMPOSITION))
+    if 'pointUnits' in plan:
+        from storage.point_units import ROW, WORLD
+        for era, lower, upper in [('world', WORLD, POLITICAL_END), ('early', plan['periods'][0]['start'], WORLD)]:
+            raw = (root/(POINT_PREFIX+era+'-units.idx')).read_bytes()
+            if not raw or any(not lower <= a < b <= upper for a,b,*_ in ROW.iter_unpack(raw)):
+                raise ValueError('Out-of-range point unit '+era)
+    if any(not r['fromDate'] < r['untilDate'] <= UNTIL_DATE for r in plan['history']['records']):
+        raise ValueError('Invalid projected date')
+
+
 def check_names(read):
     province, membership = read(PROVINCE), read(MEMBERSHIP)
     density, plan = read(DENSITY), polity_projection(read(COMPOSITION))
     pins = logical_keys(plan['inputs'])
     history = plan['history']
+    from storage.boundary_field import POLITICAL_END
+    if (history['maxYear'] != 2000 or plan['periods'][-1]['end'] != POLITICAL_END
+            or any(m['coverage'][1] != POLITICAL_END for m in (membership, province))
+            or any(n['end'] > POLITICAL_END for row in membership['polities'] for n in row['names'])):
+        raise ValueError('Political calendar must end after 2000-01-01')
     if 'divisions' in density or {'polities','countryCodes','countryAliases','territories'} & history.keys():
         raise ValueError('Name table outside points')
     if history['schemaVersion']!=4 or any('name' in row for row in history['records']):

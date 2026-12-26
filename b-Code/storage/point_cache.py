@@ -25,9 +25,13 @@ def store_cache(db, source, expected=None):
 
 
 def check_external(db):
-    rows = list(db.execute("SELECT DISTINCT object,size FROM files JOIN objects ON object=hash WHERE path GLOB ? OR path GLOB ?",
-                           (POINT_PREFIX+'*', LEGACY_POINT_PREFIX+'*')))
-    for obj,size in rows:
+    from nomos_fields import physical_ranges
+    rows=list(db.execute("SELECT rev,path,object,size FROM files JOIN objects ON object=hash WHERE path GLOB ? OR path GLOB ?",
+                         (POINT_PREFIX+'*', LEGACY_POINT_PREFIX+'*')))
+    seen=set()
+    for rev,path,obj,size in rows:
+        if physical_ranges(db,path.split('/')[0],obj,size,rev) or obj in seen:continue
+        seen.add(obj)
         if cache.point_object(obj).stat().st_size != size:
             raise ValueError('Incorrect point cache size '+obj)
     # Allow only source blocks in the province pack, including historical sources.
@@ -36,7 +40,7 @@ def check_external(db):
                  (SELECT object FROM files WHERE path GLOB ? AND path NOT GLOB ?)"""
     if db.execute(query,(PROVINCE,PROVINCE+'/*',LEGACY_POINT_PREFIX+'*')).fetchone():
         raise ValueError('Unexpected cached blocks in province source pack')
-    return len(rows)
+    return len(seen)
 
 
 def split(root, output):

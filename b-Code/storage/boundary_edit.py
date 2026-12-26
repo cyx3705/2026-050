@@ -147,20 +147,19 @@ class Draft:
         self.decoded, self.changed, self.undo_stack = {}, {}, []
         self.point_layers = {}
         self.sealed = None
+        self.baseline = None
 
     def select(self, a, b, bounds, role=3):
         w, s, e, n = bounds
         if not (w < e and s < n and bf.MIN_DAY <= a < b <= bf.POLITICAL_END and role in (1,2,3)):
             raise ValueError('Invalid window, time interval or role')
-        with (self.folder/'edges.bin').open('rb') as stream:
-            for i, p in enumerate(self.pages):
+        for i, p in enumerate(self.pages):
                 x,y,u,v = p['bounds']
                 if (p['start'] >= b or p['end'] <= a or not p['roles'] & role
                         or x > e or u < w or y > n or v < s):
                     continue
                 if i not in self.decoded:
-                    stream.seek(p['offset'])
-                    page = bf.verify_page(stream.read(p['size']), p, roles=True)
+                    page = bf.verify_page(self.blob(i), p, roles=True)
                     self.decoded[i] = bf.expand_periods(page)
                 yield i, self.changed.get(i, self.decoded[i])
         for i in sorted(self.changed):
@@ -174,7 +173,7 @@ class Draft:
             parts.append(active[window(active['xy'], bounds)])
         return np.concatenate(parts)
 
-    def replace(self, a, b, role, remove, add, bounds, witnesses=(), protected=()):
+    def replace(self, a, b, role, remove, add, bounds, witnesses=(), protected=(), partition=None):
         old, new = coordinates(remove), coordinates(add)
         if not len(old)+len(new) or a < bf.HISTORICAL_END < b:
             raise ValueError('Empty operation or interval crosses the historical cutover')
@@ -209,7 +208,7 @@ class Draft:
         previous, self.changed = self.changed, changed
         try:
             after = self.query(a,b,bounds)
-            report = validate(before,after,old,new,role,a,b,bounds,witnesses,protected)
+            report = validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition)
         except Exception:
             self.changed = previous
             raise
@@ -221,30 +220,75 @@ class Draft:
         self.changed,_ = self.undo_stack.pop()
         self.sealed = None
 
+    def blob(self,i):
+        p=self.pages[i]
+        pos=p['offset']
+        if self.baseline is not None:
+            inherited,pos,n=self.refs[i]
+            if inherited:return self.baseline.blob(pos)
+        with (self.folder/'edges.bin').open('rb') as stream:
+            stream.seek(pos)
+            return stream.read(p['size'])
+
+    @classmethod
+    def staged(cls,folder,base):
+        from storage.boundary_ranges import splice,layout_id
+        draft=cls(folder,base.parent)
+        draft.baseline=base
+        draft.refs=json.loads((folder/'pages.json').read_bytes())
+        delta=sha256()
+        at=0
+        with (folder/'edges.bin').open('rb') as f:
+            for p,(inherited,pos,n) in zip(draft.pages,draft.refs,strict=True):
+                if n!=p['size']:raise ValueError('Incorrect source page size')
+                if inherited:
+                    if pos<0 or dict(base.pages[pos],offset=p['offset'])!=p:raise ValueError('Changed inherited page')
+                else:
+                    if pos!=at:raise ValueError('Bad delta offset')
+                    raw=f.read(n)
+                    if sha256(raw).hexdigest()!=p['sha256']:raise ValueError('Bad delta page')
+                    delta.update(raw)
+                    at+=n
+            if f.read(1):raise ValueError('Unexpected delta tail')
+        draft.delta=delta.hexdigest()
+        draft.parts=splice(base.extents(),base.offsets(draft.refs),draft.delta)
+        if layout_id(draft.parts)!=draft.meta['sha256']:raise ValueError('Incorrect source layout')
+        return draft
+
+    def extents(self):
+        from storage.boundary_ranges import original
+        n=sum(p['size'] for p in self.pages)
+        if self.folder==DATA/'边界场':
+            return original('边界场/edges.bin',self.meta['sha256'],n)
+        return [(0,self.meta['sha256'],0,n)]
+
+    def offsets(self,refs):
+        return [(prior,self.pages[pos]['offset'] if prior else pos,n) for prior,pos,n in refs]
+
     def seal(self, target):
-        """Assemble a single contiguous v2 source only on explicit confirmation."""
-        if not self.undo_stack:
-            raise ValueError('No edit to seal')
+        from storage.boundary_ranges import splice,layout_id
+        if not self.undo_stack:raise ValueError('No edit to seal')
         target.mkdir(parents=True,exist_ok=False)
-        digest, pages = sha256(), []
-        with (self.folder/'edges.bin').open('rb') as src,(target/'edges.bin').open('xb') as dst:
-            def put(blob,item):
-                pages.append(dict(item,offset=dst.tell()))
-                digest.update(blob)
-                dst.write(blob)
+        digest,pages,refs=sha256(),[],[]
+        size=0
+        with (target/'edges.bin').open('xb') as dst:
             for i in sorted(set(range(len(self.pages))) | self.changed.keys()):
                 if i in self.changed:
                     for blob,item in encode_pages(self.changed[i]):
-                        put(blob,item)
+                        refs.append((False,dst.tell(),len(blob)))
+                        pages.append(dict(item,offset=size))
+                        size+=len(blob)
+                        digest.update(blob)
+                        dst.write(blob)
                 else:
-                    p = self.pages[i]
-                    src.seek(p['offset'])
-                    blob = src.read(p['size'])
-                    if sha256(blob).hexdigest() != p['sha256']:
-                        raise ValueError('Source changed during assembly')
-                    put(blob,p)
+                    p=self.pages[i]
+                    refs.append((True,i,p['size']))
+                    pages.append(dict(p,offset=size))
+                    size+=p['size']
+        (target/'pages.json').write_text(json.dumps(refs),encoding='utf8')
+        parts=splice(self.extents(),self.offsets(refs),digest.hexdigest())
         historic = [p for p in pages if p['end'] <= bf.HISTORICAL_END]
-        meta = dict(self.meta,pages=pages,sha256=digest.hexdigest(),
+        meta = dict(self.meta,pages=pages,sha256=layout_id(parts),
                     count=sum(p['count'] for p in pages),periods=sum(p['periods'] for p in pages),
                     historicalCount=sum(p['count'] for p in historic))
         (target/'field.json').write_text(json.dumps(meta,ensure_ascii=False,separators=(',',':')),encoding='utf8')
@@ -286,7 +330,23 @@ def groups(polygons,points):
     return {key:tuple(sorted(v)) for key,v in result.items()}
 
 
-def validate(before,after,old,new,role,a,b,bounds,witnesses,protected):
+def replacement(old,new):
+    def chain(xy):
+        paths=chains(xy)
+        if len(paths)!=1 or paths[0].is_ring:raise ValueError('Expected one open shared chain')
+        return sh.get_coordinates(paths[0])
+    x,y=chain(old),chain(new)
+    if np.array_equal(x[0],y[-1]):y=y[::-1]
+    if not np.array_equal(x[[0,-1]],y[[0,-1]]):raise ValueError('Changed shared endpoints')
+    return x,y
+
+
+def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None):
+    if partition:
+        action=partition['action']
+        if (a<bf.HISTORICAL_END or not a<b<=bf.POLITICAL_END or role!=1 or partition['level'] not in (1,2)
+                or (action,bool(len(old)),bool(len(new))) not in (('split',False,True),('merge',True,False))):
+            raise ValueError('Expected a modern administrative split or merge')
     dates = {a,b}
     for r in (before,after,*witnesses):
         dates.update(int(t) for t in np.unique(np.r_[r['start'],r['end']]) if a < t < b)
@@ -306,15 +366,19 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected):
             if mask == 1:
                 formal,edited = prior,current
         if not role & 1:
-            continue
+            formal,edited=prior,current
         f0,f1 = faces(formal),faces(edited)
         if len(new):
             # A bridge can have two shared ends and still fail to bound any cell.
             rings = sh.get_rings(f1)
             i,j = sh.STRtree(rings).query(lines(new),predicate='covered_by')
-            if len(set(i)) != len(new):
-                raise ValueError('New edge outside a closed face. Expand the window or reconnect')
-        if len(old):
+            if len(set(i)) != len(new) and not partition:
+                if a>=bf.HISTORICAL_END and role&1 and len(old):
+                    # The original unit rings close at the coast outside the source
+                    # window. Publication checks both sides against their actual rings.
+                    replacement(old,new)
+                else:raise ValueError('New edge outside a closed face. Expand the window or reconnect')
+        if len(old) and not partition:
             # A previously closed face can merge with its neighbour but must not leak out.
             inside = sh.point_on_surface(f0)
             found,_ = sh.STRtree(f1).query(inside,predicate='intersects')
@@ -322,36 +386,46 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected):
                 raise ValueError('Lost closed face. Expand the window or reconnect the boundary')
         stats = dict(start=stamp(t),until=stamp(u),before=len(f0),after=len(f1),points=[])
         stats['closedAreaDelta3857'] = float(sh.area(f1).sum()-sh.area(f0).sum())
-        for layer,r in enumerate(witnesses):
+        for layer,r in enumerate(witnesses if role&1 else ()):
             points = r[(r['start']<=t)&(t<r['end'])]
             g0,g1 = groups(f0,points),groups(f1,points)
             if len(new) and len(points) and len(sh.STRtree(lines(new)).query(
                     sh.points(points['xy']),predicate='intersects')[0]):
                 raise ValueError('Witness on new edge')
-            if set().union(*g0.values()) - set().union(*g1.values()):
+            if not partition and set().union(*g0.values()) - set().union(*g1.values()):
                 raise ValueError('Witness on an edited edge')
             prior_groups = set(g0.values())
             for indices in g1.values():
-                if indices not in prior_groups and (len(set(points['id'][list(indices)]))>1 or
+                if not partition and indices not in prior_groups and (len(set(points['id'][list(indices)]))>1 or
                                                    (layer == 1 and len(indices)>1)):
                     raise ValueError(f'Conflicting ownership or administrative points on {stamp(t)}')
             stats['points'].append(len(points))
         periods.append(stats)
     return dict(remove=len(old),add=len(new),role=role,start=stamp(a),until=stamp(b),
-                bounds=list(bounds),periods=periods)
+                bounds=list(bounds),periods=periods,partition=partition)
 
 
 def context(a,b,bounds,layers):
-    from storage.point_migration import point_records
+    from storage.point_migration import POINT_V2,point_records
     w,s,e,n = bounds
     points = []
     for name in ('政权归属场','省份归属场'):
         if name not in layers:
             meta = mg.read(name+'/points.json')
-            raw = (DATA/name/'points.bin').read_bytes()
-            if sha256(raw).hexdigest() != meta['sha256']:
-                raise ValueError('Point source changed')
-            rows = point_records(meta,raw,ownership=True)
+            from nomos_fields import catalog,files
+            path=DATA/name/'points.bin'
+            db,key=catalog(path)
+            if files(db)[key][0]!=meta['sha256']:raise ValueError('Point source changed')
+            # The base witnesses are a contiguous prefix. Grade groups have
+            # their own directory and are read only for affected owners.
+            if name=='政权归属场':
+                with path.open('rb') as f:
+                    count=meta['baseCount']
+                    rows=np.frombuffer(f.read(count*POINT_V2.itemsize),POINT_V2,count=count)
+                    if (rows['level'].any() or not (rows['flags']&1).all()):
+                        raise ValueError('Invalid base witness prefix')
+            else:rows=point_records(meta,path.read_bytes())
+            layers[name,'base']=rows
             for era,mask in [(False,rows['start'] < bf.HISTORICAL_END),
                              (True,rows['end'] > bf.HISTORICAL_END)]:
                 layers[name,era] = rows[mask]
@@ -378,8 +452,6 @@ def context(a,b,bounds,layers):
 
 
 def active():
-    if (DATA/'内点政权场/point-edits.json').is_file():
-        raise ValueError('Resolve published point deltas before changing source topology')
     return Draft(DATA/'边界场',mg.parent())
 
 
@@ -389,18 +461,10 @@ def stage(draft):
     if draft.sealed is not None:
         return draft.sealed
     root = cache.require_staging(cache.workspace(Path(DATA).resolve())/('boundary-edit-'+uuid4().hex))
-    with cache.job_lease('boundary-edit'), cache.write_space(sum(p['size'] for p in draft.pages)+(32<<20)):
+    with cache.job_lease('boundary-edit'), cache.write_space(sum(r.nbytes for r in draft.changed.values())+(32<<20)):
         folder = root/'边界场'
         meta = draft.seal(folder)
-        check = Draft(folder,draft.parent)
-        if sum(p['size'] for p in meta['pages']) != (folder/'edges.bin').stat().st_size:
-            raise ValueError('Truncated boundary source')
-        with (folder/'edges.bin').open('rb') as f:
-            verified = sha256()
-            while chunk := f.read(4<<20):
-                verified.update(chunk)
-        if verified.hexdigest() != check.meta['sha256']:
-            raise ValueError('Staged source checksum failed')
+        check = Draft.staged(folder,draft)
         for _,r in draft.undo_stack:
             a,b = bf.day(r['start']),bf.day(r['until'])
             before = draft.query(a,b,r['bounds'])
@@ -427,6 +491,9 @@ def stage(draft):
                       pagesRead=sorted(draft.decoded),pagesWritten=sorted(draft.changed),
                       reused=len(draft.pages)-len(set(draft.changed).intersection(range(len(draft.pages)))),
                       edits=[r for _,r in draft.undo_stack])
+        if any(r.get('partition') for r in report['edits']):
+            from storage.boundary_partition import stage_points
+            stage_points(root,check,report,draft.point_layers)
         (root/'verified-source.json').write_text(json.dumps(report,ensure_ascii=False),encoding='utf8')
     draft.sealed = dict(folder=str(root),**report)
     return draft.sealed
@@ -443,13 +510,17 @@ def command(draft,op):
         return stage(draft)
     a,b = bf.day(op['start']),bf.day(op['until'])
     bounds = op['bounds']
-    if kind == 'replace':
+    if kind in ('replace','split','merge'):
         if op['source'] != draft.meta['sha256'] or op['parent'] != draft.parent:
             raise ValueError('Stale source')
         inputs = context(a,b,bounds,draft.point_layers)
         if any(draft.point_layers[name]['boundary']['edges'] != draft.meta['sha256']
                for name in ('政权归属场','省份归属场')):
             raise ValueError('Point source and boundary disagree')
+        if kind!='replace':
+            intent=dict(action=kind,level=op['level'],point=op['point'],other=op['other'])
+            remove,add=([],op['add']) if kind=='split' else (op['remove'],[])
+            return draft.replace(a,b,1,remove,add,bounds,*inputs,partition=intent)
         return draft.replace(a,b,op['role'],op['remove'],op['add'],bounds,*inputs)
     if kind not in ('pick','query','arc'):
         raise ValueError('Unknown boundary action')
@@ -467,7 +538,7 @@ def command(draft,op):
 
 def main():
     if sys.argv[1:] in (['-h'],['--help']):
-        print('Boundary v2 JSON lines on stdin: query, pick, arc, replace, undo, stage. EPSG:3857.')
+        print('Boundary v2 JSON lines on stdin: query, pick, arc, replace, split, merge, undo, stage. EPSG:3857.')
         return
     draft = active()
     for line in sys.stdin:

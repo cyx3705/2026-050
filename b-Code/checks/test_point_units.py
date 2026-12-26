@@ -38,8 +38,10 @@ def fixture(work, *, merged_final=False):
     merged = [[0,0,0],[1,1,1],[1,1,1]]
     split = [[0,0,0],[1,1,1],[2,1,1]]
     array('states',split+merged if merged_final else merged+split)
+    from storage import boundary_arcs as ba
+    incidence=ba.Incidence()
     directory = []
-    list(operators().vector('jurisdictionLines',graph,unit_directory=directory))
+    list(operators().vector('jurisdictionLines',graph,unit_directory=directory,incidence=incidence))
     put(POINT_PREFIX+'units.idx',''.join(f'{l} AAA {pos} {size}\n' for l,_,_,pos,size in directory).encode())
     put(POINT_PREFIX+'units.bin',(graph/'units.bin').read_bytes())
     begin = WORLD-1
@@ -56,6 +58,7 @@ def fixture(work, *, merged_final=False):
 
     coast = np.array([*pts,pts[0]],'<f8')
     raw = struct.pack('<II',1,len(coast))+coast.tobytes()
+    put('边界场/edges.bin',b'boundary')
     put('边界场/exterior.bin',raw)
     put('边界场/field.json',encode(dict(exterior=dict(offset=0,size=len(raw),sha256=digest(raw).hex()))))
     a,b = '1899-12-31','1900-01-01'
@@ -70,12 +73,41 @@ def fixture(work, *, merged_final=False):
     record = dict(fromYear=1899,fromDate=a,untilDate=b,byteLength=len(shape),byteOffset=0,polityIndex=0)
     plan = dict(inputs=inputs,periods=[dict(start=x,end=y) for x,y in [(begin,WORLD),(WORLD,0),(0,1)]],
                 history=dict(binFile='shapes.bin',binSha256=digest(shape).hex(),records=[record]))
-    compile_units(release,graph,plan,directory,{},inputs.copy())
+    compile_units(release,graph,plan,directory,{},inputs.copy(),incidence)
+    world,early=ba.sections((release/ba.KEY).read_bytes(),plan['inputs'])
+    shared=list(ba.unpack(world))
+    assert len(shared)==1 and shared[0][-1]==1 and not early
+    assert bool(shared[0][0]&1) != merged_final
     (release/POINT_PREFIX/'composition.json').write_bytes(encode(plan))
     return release,plan
 
 
 class TestPointUnits(unittest.TestCase):
+
+    def test_half_edges_require_a_shared_graph_period(self):
+        from storage.boundary_arcs import Incidence,encode,unpack
+        graph=Incidence()
+        graph.shapes={0:[(2,4,7)],1:[(3,5,7)],2:[(8,4,7)],3:[(9,0,7)]}
+        graph.bind(0,120,False,0)
+        graph.bind(1,240,False,1)
+        graph.bind(2,120,False,1)
+        graph.bind(3,360,True,1)
+        self.assertEqual(list(unpack(encode(graph.arcs()))),[(120,361,4,7)])
+        graph.bind(1,240,False,0)
+        self.assertEqual(list(unpack(encode(graph.arcs()))),[(120,240,4,7),(120,361,4,7)])
+
+    def test_cut_only_emits_contacts_incident_on_new_faces(self):
+        from storage.boundary_arcs import emitted_faces
+        raw={}
+        rows=[]
+        for j in range(3):
+            xy=np.array([[j,0],[j+1,0],[j+1,1],[j,1]],'<f4')
+            raw[104*j]=struct.pack('<4dI4fIIIII',j,0,j+1,1,1,j,0,j+1,1,0,1,1,4,4)+xy.tobytes()
+            rows.append((0,1,10 if j==0 else 2,1,0,0,0,0,j,0,j+1,1,104*j,104))
+        read=lambda row:raw[row[-2]]
+        self.assertEqual(list(emitted_faces(rows,read)),[(1,104,1,1),(104,208,1,1)])
+        self.assertEqual(list(emitted_faces(rows,read,{208})),[(104,208,1,1)])
+        self.assertEqual(list(emitted_faces(rows,read,set())),[])
 
     def test_single_county_key_per_dated_face(self):
         from storage.point_units import face_witnesses
@@ -118,6 +150,27 @@ class TestPointUnits(unittest.TestCase):
         self.assertEqual(result.intersection(neighbor).area,0)
         xy=sh.get_coordinates(result)
         np.testing.assert_array_equal(xy,xy.astype('<f4'))
+
+    def test_boundary_rebases_published_edits_by_dated_witness(self):
+        from storage.boundary_projection import rebase_edits, ROWS
+        from types import SimpleNamespace
+        from copy import deepcopy
+        t=WORLD-10
+        row=(t,WORLD,2,1,10.,11.,10.,11.)
+        old=SimpleNamespace(rows=[row])
+        edit=dict(start=t+1,end=t+9,groups=[dict(members=[[10,11]])],paint=[dict(offset=0,owner='B')])
+        release=dict(version=1,base='old',periods=[dict(start=t,edits=[edit])])
+        def apply(rows):
+            return rebase_edits(deepcopy(release),'old','new',{ROWS:(old,rows,[])})
+        first=(t,t+5,*row[2:])
+        second=(t+5,WORLD,10,*row[3:])
+        moved=apply([(t,WORLD,1,*row[3:]),second,first])
+        self.assertEqual(moved['base'],'new')
+        self.assertEqual(moved['periods'][0]['edits'][0]['paint'],
+                         [dict(offset=i*ROW.size,owner='B') for i in (2,1)])
+        for conflict in ([first],[second,second,first],[first,(*second[:3],3,*row[4:])]):
+            with self.assertRaises(ValueError):apply(conflict)
+        with self.assertRaises(ValueError):rebase_edits(release,'stale','new',{})
 
     def test_sparse_publication(self):
         """NOMOS-POINT-004. Fail promotion once, then retry against the same live reader."""

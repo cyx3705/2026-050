@@ -1,0 +1,229 @@
+"""NOMOS-BOUNDARY-HOT-001. Stage and atomically append an incremental boundary revision."""
+from contextlib import closing
+from pathlib import Path
+from uuid import uuid4
+from hashlib import sha256
+import argparse,io,json,os,sqlite3
+
+from storage import boundary_projection as bp, field_store as fs,pack_gc
+from storage.field_sources import DATA,cache,logical_files
+from storage.publish_point_delta import head
+from storage.point_names import encode
+
+LIVE=Path(DATA).resolve()
+
+
+class Tail(io.BytesIO):
+    def __init__(self,layer):
+        super().__init__()
+        self.name=fs.pack_path(LIVE,layer)
+        self.start=self.name.stat().st_size
+
+    def tell(self):
+        return self.start+super().tell()
+
+
+class Inserts:
+    """Record the block writer's ordered inserts once, outside the live write lock."""
+    def __init__(self,db,base):
+        self.db,self.base=db,base
+        self.steps=[]
+        self.tails={}
+
+    def execute(self,sql,args):
+        if sql.startswith('INSERT'):self.steps.append((sql,args))
+        if sql.startswith('SELECT') and self.base.execute(sql,args).fetchone():
+            return self.base.execute(sql,args)
+        return self.db.execute(sql,args)
+
+    def executemany(self,sql,args):
+        args=list(args)
+        self.steps.append((sql,args))
+        return self.db.executemany(sql,args)
+
+    def collect(self,root,changes):
+        from nomos_fields import extent_key,layout_id
+        layouts={}
+        for path,h in changes.items():
+            layer,leaf=path.split('/',1)
+            if leaf.startswith('extent-'):
+                _,digest,pos,start,n=leaf.split('-')
+                layouts.setdefault(digest,[]).append((int(pos),h,int(start),int(n)))
+        for key,obj in sorted(changes.items()):
+            if self.db.execute('SELECT 1 FROM objects WHERE hash=?',(obj,)).fetchone():continue
+            if self.base.execute('SELECT 1 FROM objects WHERE hash=?',(obj,)).fetchone():
+                self.db.execute('INSERT INTO objects SELECT ?,?',(obj,self.base.execute(
+                    'SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()[0]))
+                self.db.executemany('INSERT INTO pieces VALUES(?,?,?)',self.base.execute(
+                    'SELECT * FROM pieces WHERE object=?',(obj,)))
+                continue
+            if obj in layouts:
+                parts=sorted(layouts[obj])
+                if layout_id(parts)!=obj:raise ValueError('Range identity mismatch')
+                self.execute('INSERT OR IGNORE INTO objects VALUES(?,?)',(obj,sum(p[3] for p in parts)))
+                continue
+            if key.startswith(bp.P):
+                source=cache.point_object(obj)
+                total=sha256()
+                pieces=[]
+                with source.open('rb') as f:
+                    while block:=f.read(fs.CHUNK):
+                        total.update(block)
+                        pieces.append((obj,f.tell()-len(block),fs.hash_bytes(block)))
+                if total.hexdigest()!=obj:raise ValueError('Bad point product '+key)
+                if self.execute('INSERT OR IGNORE INTO objects VALUES(?,?)',(obj,source.stat().st_size)).rowcount:
+                    self.executemany('INSERT INTO pieces VALUES(?,?,?)',pieces)
+            else:
+                layer=key.split('/')[0]
+                tail=self.tails.setdefault(layer,Tail(layer))
+                path=key
+                if '/extent-' in key:
+                    identity=key.split('/extent-',1)[1].split('-',1)[0]
+                    path,=[name for name,h in changes.items() if h==identity and name.startswith(layer+'/')]
+                with (root/path).open('rb') as f:
+                    if fs.intern(self,tail,f)!=obj:raise ValueError('Bad source '+key)
+
+    def spatial(self,root,changes,files):
+        """The spatial table is keyed by directory object, including moved offsets."""
+        import math
+        def geo(x,y):
+            return math.degrees(x/6378137),math.degrees(math.atan(math.sinh(y/6378137)))
+        def entries():
+            src='边界场/field.json'
+            if src in changes:
+                meta=json.loads((root/src).read_bytes())
+                for i,p in enumerate(meta['pages']):
+                    x,y,u,v=p['bounds']
+                    yield (files[src],'boundary',str(i),'边界场/edges.bin',p['offset'],p['size'],*geo(x,y),*geo(u,v))
+                yield (files[src],'exterior','0','边界场/exterior.bin',0,meta['exterior']['size'],-180,-90,180,90)
+            if bp.ADMIN in changes:
+                info=json.loads(cache.point_object(files[bp.ADMIN]).read_bytes())
+                for i,p in enumerate(info['chunks']):
+                    yield (files[bp.ADMIN],'chunks',str(i),bp.SEG,p['offset'],p['count']*32,*p['bounds'])
+            if bp.PLAN in changes:
+                plan=json.loads(cache.point_object(files[bp.PLAN]).read_bytes())
+                for i,p in enumerate(plan['history']['records']):
+                    x,y,u,v=p['bounds']
+                    yield (files[bp.PLAN],'history',str(i),bp.SHAPES,p['byteOffset'],p['byteLength'],*geo(x,y),*geo(u,v))
+        self.executemany('INSERT OR IGNORE INTO spatial VALUES(?,?,?,?,?,?,?,?,?,?)',entries())
+
+    def install(self,db):
+        for tail in self.tails.values():
+            with tail.name.open('ab') as f:
+                if f.tell()!=tail.start:raise ValueError('Package moved')
+                f.write(tail.getbuffer())
+                f.flush()
+                os.fsync(f.fileno())
+            with tail.name.open('rb') as f:
+                f.seek(tail.start)
+                if f.read()!=tail.getbuffer():raise ValueError('Package verification failed')
+        for sql,args in self.steps:
+            (db.executemany if isinstance(args,list) else db.execute)(sql,args)
+
+
+def revision(files):
+    return fs.hash_bytes(json.dumps([fs.GRID,sorted(files.items())],separators=(',',':')).encode())
+
+
+def switch(db,parent,files):
+    rev=revision(files)
+    db.execute('INSERT INTO revisions VALUES(?,?,1,?)',(rev,parent,json.dumps(fs.GRID)))
+    db.executemany('INSERT INTO files VALUES(?,?,?)',[(rev,k,v) for k,v in sorted(files.items())])
+    if db.execute('UPDATE active SET rev=? WHERE id=1 AND rev=?',(rev,parent)).rowcount!=1:
+        raise ValueError('Stale boundary revision')
+    if logical_files(db)!=files:raise ValueError('Unexpected catalog entries')
+    return rev
+
+
+def candidate(root,projection,stage):
+    parent=projection['parent']
+    source=pack_gc.state(LIVE)
+    with closing(fs.reader(LIVE)) as db:
+        db.execute('BEGIN')
+        if head(db)!=parent or db.execute('PRAGMA journal_mode').fetchone()!=('delete',):
+            raise ValueError('Stale source or unexpected journal mode')
+        files=logical_files(db)
+        for key in projection['removed']:del files[key]
+        files.update(projection['changes'])
+        with cache.write_space(160<<20):
+            stage.mkdir()
+            with closing(sqlite3.connect(fs.catalog(stage))) as out:
+                out.executescript(fs.SCHEMA)
+                edits=Inserts(out,db)
+                with out:
+                    # A candidate carries only pinned metadata and newly written pieces.
+                    out.execute('INSERT INTO active VALUES(1,?)',(parent,))
+                    out.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(parent,json.dumps(fs.GRID)))
+                    out.executemany('INSERT INTO objects VALUES(?,?)',db.execute(
+                        'SELECT hash,size FROM objects WHERE hash IN (SELECT object FROM files WHERE rev=?)',(parent,)))
+                    # Resolve ordinary and ranged backing objects identically on
+                    # every generation, including a second edit of a split file.
+                    out.executemany('INSERT OR IGNORE INTO pieces VALUES(?,?,?)',db.execute(
+                        'SELECT p.* FROM pieces p JOIN files f ON f.object=p.object '
+                        'WHERE f.rev=? AND f.path GLOB ?',(parent,bp.P+'*')))
+                    edits.collect(root,projection['changes'])
+                    edits.spatial(root,projection['changes'],files)
+                    rev=switch(out,parent,files)
+                if out.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('Invalid catalog')
+    print('Candidate',stage,rev,{k:len(v.getbuffer()) for k,v in edits.tails.items()},flush=True)
+    return source,files,edits
+
+
+def activate(stage,files,edits):
+    report=cache.finished_job(LIVE,stage)
+    parent,rev=report['parent'],report['rev']
+    with closing(sqlite3.connect(fs.catalog(LIVE).as_uri()+'?mode=rw',uri=True,timeout=30)) as db:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            if pack_gc.state(LIVE)!=report['source'] or pack_gc.state(stage)!=report['candidate'] or head(db)!=parent:
+                raise ValueError('Candidate expired')
+            edits.install(db)
+            if switch(db,parent,files)!=rev:raise ValueError('Incorrect head')
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            cache.promote_bindings(LIVE,stage,report)
+        except BaseException:
+            with db:
+                if db.execute('UPDATE active SET rev=? WHERE id=1 AND rev=?',(parent,rev)).rowcount:
+                    db.execute('DELETE FROM files WHERE rev=?',(rev,))
+                    db.execute('DELETE FROM revisions WHERE id=?',(rev,))
+            raise
+        finally:
+            db.rollback()
+
+
+def seal(stage,parent,source,files):
+    from storage.boundary_products import products
+    rev=revision(files)
+    with closing(fs.reader(stage)) as db:
+        if head(db)!=rev or logical_files(db)!=files or db.execute('PRAGMA quick_check').fetchone()!=('ok',):
+            raise ValueError('Catalog verification failed')
+    products(stage)
+    if pack_gc.state(LIVE)!=source:raise ValueError('Source moved during verification')
+    cache.finish_job(LIVE,stage,source=source,candidate=pack_gc.state(stage),parent=parent,rev=rev)
+
+
+def publish(root,install=False):
+    root=cache.require_staging(root.resolve(strict=True))
+    if root.parent!=cache.workspace(LIVE):raise ValueError('Foreign source job')
+    stage=cache.require_staging(cache.workspace(LIVE)/('boundary-publish-'+uuid4().hex))
+    with cache.job_lease('boundary-local'):
+        with closing(fs.reader(LIVE)) as db:
+            db.execute('BEGIN')
+            parent=head(db)
+            base=logical_files(db)
+        files=base.copy()
+        stats=bp.compile_local(root,files)
+        changes={k:v for k,v in files.items() if base.get(k)!=v}
+        source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=base.keys()-files.keys()),stage)
+        seal(stage,parent,source,files)
+        if install:activate(stage,files,edits)
+        return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('source',type=Path)
+    p.add_argument('--activate',action='store_true')
+    args=p.parse_args()
+    print(json.dumps(publish(args.source,args.activate)))

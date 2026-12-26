@@ -183,8 +183,8 @@ class Storage(unittest.TestCase):
         def page(a,b,offset=0):
             return dict(start=a,end=b,offset=offset,size=1)
         old=page(-30000,-25567)
-        replaced=page(-25567,11323,1)
-        modern=page(-25567,11323)
+        replaced=page(-25567,10958,1)
+        modern=page(-25567,10958)
         self.assertEqual(select_pages(dict(pages=[old,replaced]),dict(pages=[modern])),
                          [(0,old),(1,modern)])
         with self.assertRaisesRegex(ValueError,'Mixed'):
@@ -515,19 +515,20 @@ class Storage(unittest.TestCase):
                 info = json.loads((root/layer/'field.json').read_bytes())
                 self.assertEqual(info['channels'],[channel])
                 self.assertEqual((root/layer/'tiles.bin').stat().st_size,8192*CHUNK)
-            from storage.point_names import check_names
+            from storage.point_names import check_names, check_calendar
+            check_calendar(root)
             self.assertFalse(any(k.startswith(('政权属性场/','控制等级场/')) for k in current))
             from storage.political_assets import join_atlas, join_frontiers, territory_index, TERRITORIES
             def read(path):
                 return json.loads((root/path).read_bytes())
-            from storage.political_assets import check_partitions
+            from storage.political_assets import check_levels
             self.assertNotIn('政权归属场/records.json',current)
-            check_partitions(current,read)
+            check_levels(current,read,root/'政权归属场/points.bin')
             self.assertTrue(join_atlas(read)['states'])
             self.assertEqual({f['kind'] for f in join_frontiers(read)['features']},{'dispute','boundary'})
             self.assertEqual((root/TERRITORIES).read_bytes(),territory_index(read('政权归属场/points.json')))
             check_names(lambda path:json.loads((root/path).read_bytes()))
-            paths={'边界场/field.json','边界场/edges.bin','边界场/exterior.bin','边界场/westward-frontiers.json'}
+            paths={'边界场/field.json','边界场/arcs.bin','边界场/edges.bin','边界场/exterior.bin','边界场/westward-frontiers.json'}
             self.assertEqual({p for p in current if p.startswith('边界场/')},paths)
             meta = json.loads((root/'边界场/field.json').read_bytes())
             self.assertEqual(meta['sha256'],current['边界场/edges.bin'])

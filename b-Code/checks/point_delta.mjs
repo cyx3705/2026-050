@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {compilePaint} from '../storage/publish-points.ts';
 import {compilePointEdit} from '../storage/point-delta.ts';
 
 const [core,release]=process.argv.slice(2);
@@ -30,3 +31,17 @@ assert.equal(view.province(other),1);
 assert.equal(before.polity(anchor),1);
 const whole=compilePointEdit(page,[],{...edit,level:1});
 assert.deepEqual(page.view(0,[whole]).resolve(other,1).offsets,before.resolve(anchor,1).offsets);
+
+// Local boundary edits can split the county inside an unchanged political period.
+const split={...page,directory:Object.create(page.directory)};
+const start=delta.start,mid=start+1,end=start+3;
+const transfer={...delta,end};
+const offset=page.row(anchor);
+Object.defineProperty(split.directory,'length',{value:2});
+split.directory.offset=i=>i?offset:offset+72;
+split.directory.point=()=>anchor;
+split.directory.level=()=>2;
+split.directory.span=i=>i===offset?{start,end:mid}:{start:mid,end};
+assert.deepEqual(compilePaint(split,[],transfer),[{offset,owner:'B'},{offset:offset+72,owner:'B'}]);
+split.directory.span=i=>i===offset?{start,end:mid}:{start:mid+1,end};
+assert.throws(()=>compilePaint(split,[],transfer),/分期|缺少/);

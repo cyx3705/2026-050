@@ -3,7 +3,7 @@
 ATLAS = '事件场/north-america-history.json'
 STATES = '省份归属场/north-america-states.json'
 PARTITIONS = '政权分区场/polity-subdivision.json'
-INKS = '政权分区场/inks.json'
+INKS = '政权归属场/inks.json'
 FRONTIERS = '边界场/westward-frontiers.json'
 DISPUTES = '事件场/westward-disputes.json'
 TERRITORIES = '内点政权场/overseas.tsv'
@@ -112,7 +112,50 @@ def attach_history(plan, history, polities):
     plan['periods'] = [dict(start=p['start'],end=p['end'],count=len(p['records'])) for p in plan['periods']]
 
 
-def check_inks(doc, points, meshes):
+def shared_inks(doc):
+    """DATA-069A. Expand each palette from one owner, retaining the v1 reader layout."""
+    from datetime import date
+    from math import isfinite
+    owners = doc['owners']
+    updates = {}
+    cutoffs = {}
+    for source, group in doc.get('sharedPalettes', {}).items():
+        members = group['members']
+        if source not in members or group.get('remap', {}).keys() - members.keys():
+            raise ValueError('Invalid palette group '+source)
+        master = owners[source]
+        legend = master['legend']
+        colors = {ink: master['palette'][ink] for ink in legend}
+        if len({tuple(v['rgb']) for v in colors.values()}) != len(colors):
+            raise ValueError('Indistinguishable palette levels '+source)
+        for owner, base in members.items():
+            if owner not in owners or owner in updates or base not in colors:
+                raise ValueError('Invalid shared palette member '+owner)
+            aliases = group.get('remap', {}).get(owner, {})
+            if colors.keys() & aliases.keys() or set(aliases.values()) - colors.keys():
+                raise ValueError('Invalid partition level mapping '+owner)
+            palette = colors | {k:colors[v] for k,v in aliases.items()}
+            updates[owner] = dict(base=base, alpha=colors[base]['alpha'], palette=palette, legend=legend)
+        for period in group.get('periods', []):
+            owner = period['owner']
+            start, until = date.fromisoformat(period['start']), date.fromisoformat(period['until'])
+            if (owner not in owners or period['ink'] not in colors or start >= until or
+                    start < cutoffs.get(owner, date.min)):
+                raise ValueError('Invalid or overlapping palette interval '+owner)
+            cutoffs[owner] = until
+            if 'windows' in period:
+                if not period['windows']:
+                    raise ValueError('Missing palette window '+owner)
+                for box in period['windows']:
+                    if (len(box) != 4 or not all(map(isfinite, box)) or
+                            not (box[0] < box[2] and box[1] < box[3])):
+                        raise ValueError('Invalid palette window '+owner)
+    if updates.keys() & cutoffs.keys():
+        raise ValueError('Both permanent and dated palette bindings')
+    return updates
+
+
+def check_inks(doc, points, raw):
     """NOMOS-MAP-BLEND-011. Every owner and every dated class has an explicit pigment."""
     owners = doc['owners']
     if doc['version'] != 1 or set(owners) != {row['id'] for row in points['polities']}:
@@ -126,48 +169,35 @@ def check_inks(doc, points, meshes):
         if len(rgb)!=3 or any(type(c) is not int or not 0<=c<=255 for c in rgb) or not 0<=row['alpha']<=1:
             raise ValueError('Invalid partition pigment')
     pigment(doc['unassigned'])
+    for owner, expected in shared_inks(doc).items():
+        if owners[owner] != expected:
+            raise ValueError('Divergent shared palette '+owner)
     for owner, row in owners.items():
         palette = row['palette']
         if row['base'] not in palette or not 0<=row['alpha']<=1 or row.get('legend',{}).keys()-palette.keys():
             raise ValueError('Invalid partition base or legend '+owner)
         for ink in palette.values():
             pigment(ink)
-    for mesh in meshes:
-        row = owners[mesh['owner']]
-        if {s['ink'] for s in mesh['spans']}-row['palette'].keys():
-            raise ValueError('Missing dated pigment '+mesh['owner'])
+    import numpy as np
+    from storage.point_migration import point_records
+    rows=point_records(points,raw)
+    directory={r['pointId']:r['id'] for r in points['polities']}
+    for key in np.unique(rows['id'].astype('uint64')*65536+rows['level']):
+        pid,index=divmod(int(key),65536)
+        owner=directory[pid]
+        if index and points['levels'][index] not in owners[owner]['palette']:
+            raise ValueError('Missing dated pigment '+owner)
 
 
-def check_partitions(files, read):
-    """The dated triangle spans are the sole source of partition semantics."""
-    from base64 import b64decode
-    from hashlib import sha256
-    from storage.boundary_field import day
+def check_levels(files, read, path):
+    """Validate the membership points and their single shared face index."""
+    from storage.field_store import read_bound
     from storage.point_names import COMPOSITION
-    from re import fullmatch
-
-    names = {k for k in files if k.startswith('政权分区场/')} - {INKS}
-    check_inks(read(INKS), read('政权归属场/points.json'), (read(k) for k in names))
-    pins = read(COMPOSITION)['inputs']
-    if (PARTITIONS not in names or '政权归属场/records.json' in files or
-            {k for k in pins if k.startswith('政权分区场/')} != names):
-        raise ValueError('Invalid partition directory')
-    count = 0
-    for key in sorted(names):
-        if not fullmatch(r'政权分区场/polity-subdivision(?:-[A-Z0-9_]+)*\.json',key) or files[key]!=pins[key]:
-            raise ValueError('Stale partition '+key)
-        mesh = read(key)
-        if not mesh['owner'] or not mesh['spans'] or {'palette','legend','baseInk','contactLand','contact','underlay'} & mesh.keys():
-            raise ValueError('Invalid partition source '+key)
-        raw = b64decode(mesh['vertices'],validate=True)
-        offset = 0
-        for r in mesh['spans']:
-            if (r['first']!=offset or r['count']<=0 or r['count']%3 or not r['ink'] or
-                    type(r['priority']) is not int or day(r['start'])>=day(r['until']) or
-                    mesh.get('first',r['start'])>r['start'] or r['until']>mesh.get('until',r['until'])):
-                raise ValueError('Invalid partition interval or range '+key)
-            offset += r['count']
-        if offset*8!=len(raw) or sha256(raw).hexdigest()!=mesh['sha256']:
-            raise ValueError('Corrupt partition vertices '+key)
-        count += len(mesh['spans'])
-    return count
+    from storage.ownership_faces import HEADER, validate_header
+    meta=read('政权归属场/points.json')
+    raw=read_bound(path,meta['sha256'])
+    if meta['version']!=2 or files['政权归属场/points.bin']!=meta['sha256']:
+        raise ValueError('Stale membership')
+    check_inks(read(INKS),meta,raw)
+    validate_header(read(HEADER),files,read(COMPOSITION),meta)
+    return meta['count']-meta['baseCount']
