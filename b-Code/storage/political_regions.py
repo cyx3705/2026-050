@@ -207,14 +207,15 @@ class Sources:
         rings = self.cache[cache_key]
         groups = list(self.boundaries(t,extent))
         xy = np.vstack(groups) if groups else np.empty((0,4))
-        key = sha256(encode([surface,extent,operators().vector_graph()['landRegions']]))
+        # DATA-076 v1 candidate reports hash this exact descriptor, including its retired ID.
+        descriptor = dict(id='landRegions',version=1,operator='partitionLand',inputs=['boundaries'],result='faces')
+        key = sha256(encode([surface,extent,descriptor]))
         key.update(xy.tobytes())
         digest = key.hexdigest()
         if getattr(self,'last',None)==digest:
             self.epoch = self.pending
             return self.faces,digest,True
-        self.faces = operators().evaluate_vector('landRegions',{'boundaries':dict(exterior=rings,edges=xy)},
-                                                  day=t,extent=extent)
+        self.faces = operators().vector('partitionLand',dict(exterior=rings,edges=xy),extent=extent)
         self.last = digest
         self.epoch = self.pending
         return self.faces,digest,False

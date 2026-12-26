@@ -4,17 +4,18 @@ from pathlib import Path
 from storage.field_sources import cache as products
 import unittest
 
+import numpy as np
 import shapely as sh
 
 from storage.operator_library import operators
-from storage.political_regions import LAYERS, check_semantics, pack, unpack, selected
+from storage.political_regions import LAYERS, Sources, edges, check_semantics, pack, unpack, selected
 from storage.boundary_field import day
 
 
 def partition(lines=(),extent=None):
-    return operators().evaluate_vector('landRegions',dict(boundaries=dict(
+    return operators().vector('partitionLand',dict(
         exterior=[sh.box(0,0,12,10),sh.box(15,0,20,5),sh.box(16,1,19,4),sh.box(17,2,18,3)],
-        edges=lines)),day=0,extent=extent)
+        edges=lines),extent=extent)
 
 
 def record(face,owner,relation='atlas',start=0,end=10):
@@ -32,6 +33,21 @@ class Politics(unittest.TestCase):
 
     def evaluate(self,t):
         return operators().evaluate_vector('polities',self.inputs,day=t,partition=self.faces)
+
+    def test_partition_replays_v1_geometry_digest(self):
+        src = Sources.__new__(Sources)
+        extent = (-2,-2,14,12)
+        src.files = {edges.COAST:'coast'}
+        src.cache = {(extent,'coast'):[sh.box(0,0,12,10)]}
+        src.pending = (0,10,extent)
+        src.boundaries = lambda t,b:[np.array(self.lines,dtype='f8')]
+        faces,digest,reused = src.partition(0,extent)
+        self.assertFalse(reused)
+        self.assertEqual(digest,'d964b888b11c6e5524b5b6df16be02317b602d6873a08f3ee0a7fc5f23b91f61')
+        self.assertEqual(sorted(faces.ids),sorted([self.a,self.b]))
+        self.assertEqual(src.partition(1,extent),(faces,digest,True))
+        with self.assertRaises(KeyError):
+            operators().evaluate_vector('landRegions',{},day=0)
 
     def test_time_and_no_inland_water(self):
         before = partition()
