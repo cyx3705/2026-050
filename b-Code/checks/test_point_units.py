@@ -2,12 +2,13 @@
 import json
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
 
 import numpy as np
 
-from storage.field_sources import BUILD, cache, POINT_PREFIX
+from storage.field_sources import BUILD, CORE, cache, POINT_PREFIX
 from storage.operator_library import operators
 from storage.point_names import encode
 from storage.point_units import compile_units, digest, MEMBERS, ROW, WORLD, validate_mapping, validate_release
@@ -48,9 +49,9 @@ def fixture(work, *, merged_final=False):
             interval = (WORLD,0) if merged_final else (0,1)
             raw += struct.pack('<ddIii',150,50,1,*interval)
         put(name+'/points.bin',raw)
-        meta = dict(encoding='f64x2-u32-i32x2-le',interval='[start,end)',coverage=[begin,1],
+        meta = dict(version=1,encoding='f64x2-u32-i32x2-le',interval='[start,end)',coverage=[begin,1],
                     crs='EPSG:3857',count=len(raw)//28,sha256=digest(raw).hex(),
-                    polities=[dict(pointId=1,id='A',names=[])],codes={'AAA':'A'},boundary={})
+                    polities=[dict(pointId=1,id='A',names=[]),dict(pointId=2,id='B',names=[])],codes={'AAA':'A'},boundary={})
         put(name+'/points.json',encode(meta))
 
     coast = np.array([*pts,pts[0]],'<f8')
@@ -75,6 +76,51 @@ def fixture(work, *, merged_final=False):
 
 
 class TestPointUnits(unittest.TestCase):
+
+    def test_sparse_publication(self):
+        """NOMOS-POINT-004. Fail promotion once, then retry against the same live reader."""
+        from contextlib import closing
+        from unittest.mock import patch
+        import os
+        import sqlite3
+        from storage import field_store as fs, publish_point_delta as release
+        with cache.temporary_directory() as tmp, patch.dict(os.environ,
+                NOMOS_GRID_CACHE=str(Path(tmp)/'cache'), NOMOS_RENDER_CACHE_READ_ONLY='0'):
+            root = Path(tmp)/'installed'
+            root.mkdir()
+            parent = digest(b'initial').hex()
+            src = Path(tmp)/'fixture'
+            with cache.job_lease('test-point-publication'):
+                with closing(sqlite3.connect(fs.catalog(root))) as db, db:
+                    db.executescript(fs.SCHEMA)
+                    db.execute('INSERT INTO active VALUES(1,?)', (parent,))
+                    db.execute("INSERT INTO revisions VALUES(?,NULL,1,'{}')", (parent,))
+                    src.write_bytes(encode(dict(pointUnits={'version':1}, inputs={},
+                                                periods=[dict(start=0, end=10)])))
+                    base = fs.ingest(db,root,src,release.COMPOSITION)
+                    db.execute('INSERT INTO files VALUES(?,?,?)',(parent,release.COMPOSITION,base))
+                p = [1,2]
+                delta = dict(start=2,end=5,remove=[p],province=[],
+                             polity=[dict(point=p,before=1,after=2)],
+                             groups=[dict(parent=p,group=None,owner=2,members=[p])],
+                             paint=[dict(offset=0,owner='B')])
+                request = dict(start=0,base=base,previous=None,revision='a'*36,edits=[delta])
+                with closing(fs.reader(root)) as live:
+                    with patch.object(cache,'promote_job',side_effect=ValueError('promotion failure')):
+                        with self.assertRaisesRegex(ValueError,'promotion failure'):
+                            release.publish(root,request,True)
+                    self.assertEqual(release.head(live),parent)
+                    with self.assertRaises(FileNotFoundError):
+                        fs.stored(live,release.KEY)
+                    first = release.publish(root,request,True)
+                    self.assertEqual(release.head(live),first['revision'])
+                    self.assertEqual(fs.stored(live,release.COMPOSITION),base)
+                    self.assertEqual(fs.stored(live,release.KEY),first['object'])
+                    with self.assertRaisesRegex(ValueError,'版本'):
+                        release.publish(root,request,True)
+                    self.assertEqual(release.head(live),first['revision'])
+                    self.assertFalse(list(root.glob('*.pack')))
+
     def test_changed_counties(self):
         with cache.job_lease('test-point-delta'), tempfile.TemporaryDirectory(dir=BUILD) as tmp:
             root,_=fixture(Path(tmp),merged_final=True)
@@ -93,6 +139,9 @@ class TestPointUnits(unittest.TestCase):
     def test_projection(self):
         with cache.job_lease('test-point-units'), tempfile.TemporaryDirectory(dir=BUILD) as tmp:
             root,plan=fixture(Path(tmp))
+            # NOMOS-POINT-003. Feed the actual 050 compiler output to the
+            # sparse editor, including a province which loses its witness.
+            subprocess.run(['node', Path(__file__).with_name('point_delta.mjs'), CORE, root], check=True)
             files={k:digest((root/k).read_bytes()).hex() for k in plan['inputs']}
             validate_mapping(plan,files)
             release={**files,POINT_PREFIX+'composition.json':digest(encode(plan)).hex()}

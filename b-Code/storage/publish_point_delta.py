@@ -1,0 +1,143 @@
+"""NOMOS-POINT-004. Publish one verified sparse ownership edit session.
+
+Only immutable external point objects and additive SQLite entries are involved.
+Existing readers keep their original package offsets throughout activation.
+"""
+from contextlib import closing
+import json
+import re
+from pathlib import Path
+import shutil
+import sqlite3
+import sys
+from uuid import uuid4
+
+from storage import field_store as fs, pack_gc
+from storage.field_sources import DATA, POINT_PREFIX, cache
+from storage.point_names import COMPOSITION, encode
+
+KEY = POINT_PREFIX + 'point-edits.json'
+
+
+def head(db):
+    return db.execute('SELECT rev FROM active WHERE id=1').fetchone()[0]
+
+
+def object_bytes(db, root, obj):
+    raw = b''.join(fs.chunks(db, root, obj, layer=cache.POINT_LAYER))
+    if fs.hash_bytes(raw) != obj:
+        raise ValueError('Invalid point object digest')
+    return raw
+
+
+def prepare(db, root, request):
+    parent = head(db)
+    files = dict(db.execute('SELECT path,object FROM files WHERE rev=?', (parent,)))
+    if (not files.get(COMPOSITION) or files[COMPOSITION] != request['base']
+            or files.get(KEY) != request['previous']):
+        raise ValueError('正式点场版本已改变，请重新打开编辑器')
+    plan = json.loads(object_bytes(db, root, files[COMPOSITION]))
+    if not plan.get('pointUnits') or any(files.get(k) != v for k, v in plan['inputs'].items()):
+        raise ValueError('点场与边界版本已改变')
+    prior = (json.loads(object_bytes(db, root, files[KEY])) if KEY in files else
+             dict(version=1, base=request['base'], periods=[]))
+    if prior['version'] != 1 or prior['base'] != request['base']:
+        raise ValueError('过期的归属增量')
+    start = request['start']
+    period = next(p for p in plan['periods'] if p['start'] == start)
+    entries = prior['periods']
+    entry = next((p for p in entries if p['start'] == start), None)
+    if entry is None:
+        entry = dict(start=start, edits=[])
+        entries.append(entry)
+    if (not request['edits'] or not re.fullmatch(r'[a-f0-9-]{36}', request['revision'])
+            or entry.get('revision') == request['revision']):
+        raise ValueError('没有可发布的修改')
+    for edit in request['edits']:
+        if (type(edit['start']) != int or type(edit['end']) != int
+                or not start <= edit['start'] < edit['end'] <= period['end']
+                or not edit['groups'] or not edit['remove']
+                or not isinstance(edit['paint'], list)
+                or any(type(row['offset']) != int or row['offset'] < 0 or row['offset'] % 72
+                       or not row['owner'] for row in edit['paint'])
+                or not (edit['province'] or edit['polity'])):
+            raise ValueError('无效的点场增量')
+    entry['edits'].extend(request['edits'])
+    entry['revision'] = request['revision']
+    raw = encode(prior)
+    obj = files[KEY] = fs.hash_bytes(raw)
+    revision = fs.hash_bytes(json.dumps([fs.GRID, sorted(files.items())], separators=(',', ':')).encode())
+    return parent, revision, obj, raw
+
+
+def append(db, parent, rev, obj, raw):
+    if head(db) != parent:
+        raise ValueError('目录库已切换')
+    if db.execute('INSERT OR IGNORE INTO objects VALUES(?,?)', (obj, len(raw))).rowcount:
+        db.executemany('INSERT INTO pieces VALUES(?,?,?)', (
+            (obj, pos, fs.hash_bytes(raw[pos:pos+fs.CHUNK])) for pos in range(0, len(raw), fs.CHUNK)))
+    db.execute('INSERT INTO revisions VALUES(?,?,1,?)', (rev, parent, json.dumps(fs.GRID)))
+    db.execute('INSERT INTO files SELECT ?,path,object FROM files WHERE rev=? AND path<>? ORDER BY path',
+               (rev, parent, KEY))
+    db.execute('INSERT INTO files VALUES(?,?,?)', (rev, KEY, obj))
+    db.execute('UPDATE active SET rev=? WHERE id=1', (rev,))
+
+
+def publish(root, request, activate=False):
+    root = Path(root).resolve(strict=True)
+    fs.check_pack_only(root)
+    source = pack_gc.state(root)
+    stage = cache.workspace(root) / ('point-edits-' + uuid4().hex)
+    with closing(fs.reader(root)) as live:
+        if live.execute('PRAGMA journal_mode').fetchone()[0] != 'delete':
+            raise ValueError('增量发布需要 DELETE 日志模式的目录库')
+        live.execute('BEGIN')
+        args = prepare(live, root, request)
+        parent, rev, obj, raw = args
+        cache.publish_point([raw], obj)
+        # A byte-identical catalog copy and the same ordered inserts let
+        # promotion verify the live checksum without replacing any open file.
+        with cache.write_space(fs.catalog(root).stat().st_size + len(raw) + (32 << 20)):
+            stage.mkdir(parents=True)
+            shutil.copyfile(fs.catalog(root), fs.catalog(stage))
+            with closing(sqlite3.connect(fs.catalog(stage))) as candidate:
+                with candidate:
+                    append(candidate, *args)
+                if (candidate.execute('PRAGMA quick_check').fetchone() != ('ok',)
+                        or fs.stored(candidate, KEY) != obj or object_bytes(candidate, stage, obj) != raw):
+                    raise ValueError('增量候选校验失败')
+                before = dict(live.execute('SELECT path,object FROM files WHERE rev=?', (parent,)))
+                after = dict(candidate.execute('SELECT path,object FROM files WHERE rev=?', (rev,)))
+                if after != {**before, KEY: obj}:
+                    raise ValueError('候选混入无关对象')
+    if pack_gc.state(root) != source:
+        raise ValueError('编译期间目录库发生变化')
+    cache.finish_job(root, stage, parent=parent, rev=rev, source=source, candidate=pack_gc.state(stage))
+    if activate:
+        report = cache.finished_job(root, stage)
+        with closing(sqlite3.connect(fs.catalog(root).as_uri()+'?mode=rw', uri=True)) as live:
+            with live:
+                live.execute('BEGIN IMMEDIATE')
+                if pack_gc.state(root) != report['source'] or pack_gc.state(stage) != report['candidate']:
+                    raise ValueError('增量候选已过期')
+                append(live, *args)
+            try:
+                live.execute('BEGIN IMMEDIATE')
+                cache.promote_job(root, stage, report)
+            except BaseException:
+                # Only revert our own head. All pre-existing package bytes,
+                # object references and revisions have remained intact.
+                with live:
+                    if live.execute('UPDATE active SET rev=? WHERE id=1 AND rev=?', (parent, rev)).rowcount:
+                        live.execute('DELETE FROM files WHERE rev=?', (rev,))
+                        live.execute('DELETE FROM revisions WHERE id=?', (rev,))
+                raise
+            finally:
+                live.rollback()
+    return dict(revision=rev, object=obj, activated=activate)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] not in ([], ['--activate']):
+        raise SystemExit('Expected a verified point delta on stdin and optional --activate')
+    print(json.dumps(publish(DATA, json.load(sys.stdin), bool(sys.argv[1:]))))
