@@ -20,6 +20,47 @@ def add_exterior(folder,meta):
     return raw
 
 
+class RolePages(unittest.TestCase):
+    def test_conflicting_calendars(self):
+        r=np.array([([0,0,2,0],2,6,1),([2,0,0,0],3,9,2),
+                    ([0,0,2,0],5,10,2),([2,0,0,0],8,11,1),
+                    ([2,0,0,0],11,12,1),([0,1,2,1],2,10,2)],b.ROLE_RAW)
+        page,skip=b.compact(r)
+        self.assertEqual(skip,0)
+        blob,item=b.packed_page(*page)
+        self.assertEqual(item['roles'],3)
+        all_roles=b.verify_page(blob,item,roles=True)
+        graph=b.verify_page(blob,item)
+        for date in (2,3,5,9,11,12,10,8,7,6,3):
+            for mask in (1,2,3):
+                active=r[(r['start']<=date)&(date<r['end'])&((r['flags']&mask)!=0)]
+                expected=set(map(tuple,b.canonical(active['xy'])))
+                self.assertEqual(set(map(tuple,b.active_edges(all_roles,date,mask))),expected)
+                if mask==1:self.assertEqual(set(map(tuple,b.active_edges(graph,date))),expected)
+        self.assertEqual(graph[2].tolist(),[[2,6],[8,12]])
+        with self.assertRaises(ValueError):b.decode(blob,item['count'],item['periods'],3)
+        with self.assertRaises(ValueError):b.verify_page(blob,dict(item,roles=1))
+        with self.assertRaises(ValueError):b.encode((*page[:3],np.full(len(page[2]),4)))
+
+    def test_point_roles(self):
+        from storage import point_migration as pm
+        self.assertEqual(pm.POINT_V2.itemsize,36)
+        p=np.zeros(2,pm.POINT_V2)
+        p['id']=1
+        p['end']=1
+        p['flags']=[1,10]
+        p['level']=[0,1]
+        p['priority']=[0,-1]
+        header=dict(encoding=pm.ENCODING_V2,version=2,count=2,levels=['base','claimed'],polities=[dict(pointId=1)])
+        self.assertEqual(len(pm.point_records(header,p.tobytes(),ownership=True)),1)
+        self.assertEqual(pm.point_records(header,p.tobytes())[1]['priority'],-1)
+        for name,value in [('reserved',3),('flags',3),('flags',32),('id',2),('level',2),('end',10959)]:
+            bad=p.copy()
+            bad[name][1]=value
+            with self.assertRaises(ValueError):pm.point_records(header,bad.tobytes())
+        with self.assertRaises(ValueError):pm.point_records(dict(header,version=3),p.tobytes())
+
+
 class NearIslands(unittest.TestCase):
     @staticmethod
     def box(x,y,w=1,h=1):

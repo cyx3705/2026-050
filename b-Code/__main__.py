@@ -47,7 +47,7 @@ def main(args):
                 defaults.pop()
             break
         defaults.append(token)
-    build = (package not in ('checks', 'media') and module != 'storage.field_store'
+    build = (package not in ('checks', 'media') and module not in ('storage.field_store', 'storage.boundary_edit')
              and not {'--help', '-h'}.intersection(extra))
     lease = nullcontext()
     if build:

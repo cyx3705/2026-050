@@ -266,6 +266,43 @@ def point_sources(root,graph):
 POINT=np.dtype([('xy','<f8',2),('id','<u4'),('start','<i4'),('end','<i4')])
 
 
+POINT_V2=np.dtype([('xy','<f8',2),('id','<u4'),('level','<u2'),('priority','<i2'),
+                   ('flags','u1'),('reserved','u1',3),('start','<i4'),('end','<i4')])
+ENCODING_V2='f64x2-u32-u16-i16-u8x4-i32x2-le'
+OWNERSHIP, PAINT_ONLY, UNDERLAY, REQUIRES_OWNER, CONTACT=1,2,4,8,16
+
+
+def point_records(meta,raw,*,ownership=False):
+    """Validate the wire contract before selecting the sovereign graph."""
+    version=meta.get('version')
+    if version==1 and meta['encoding']=='f64x2-u32-i32x2-le':
+        dtype=POINT
+    elif version==2 and meta['encoding']==ENCODING_V2:
+        dtype=POINT_V2
+    else:raise ValueError('Unsupported point wire format')
+    rows=np.frombuffer(raw,dtype)
+    if (len(rows)!=meta['count'] or np.any(rows['start']>=rows['end']) or
+            not np.isfinite(rows['xy']).all() or np.any(rows['end']>edges.POLITICAL_END)):
+        raise ValueError('Invalid point records')
+    if version==1:return rows
+    levels=meta['levels']
+    flags=rows['flags']
+    ids=[p['pointId'] for p in meta['polities']]
+    if (not levels or levels[0]!='base' or len(set(levels))!=len(levels)
+            or not np.isin(rows['id'],ids).all() or np.any(rows['level']>=len(levels))
+            or rows['reserved'].any() or np.any(flags>31) or not np.isin(flags&3,[1,2]).all()
+            or np.any(((flags&CONTACT)!=0)&((flags&UNDERLAY)==0))
+            or np.any(((flags&PAINT_ONLY)!=0)&(rows['level']==0))):
+        raise ValueError('Invalid point role, level or reserved bytes')
+    if not ownership:return rows
+    # Subdivision witnesses annotate an existing sovereign parent.
+    formal=rows[((flags&OWNERSHIP)!=0)&(rows['level']==0)]
+    if len(formal)!=meta.get('baseCount',len(formal)):raise ValueError('Invalid sovereign witness count')
+    result=np.empty(len(formal),POINT)
+    for name in POINT.names:result[name]=formal[name]
+    return result
+
+
 def emit_points(root,graph,out):
     xy=np.fromfile(graph/'seeds.bin','<f8').reshape(-1,2)
     dates=np.fromfile(graph/'dates.bin','<i4')

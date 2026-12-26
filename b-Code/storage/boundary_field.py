@@ -37,6 +37,12 @@ def day(text):
 HISTORICAL_END = day('1900-01-01')
 
 
+# NOMOS-HISTORY-2000-001. Civil dates are inclusive, stored intervals are not.
+LAST_DATE = '2000-01-01'
+UNTIL_DATE = '2000-01-02'
+POLITICAL_END = day(UNTIL_DATE)
+
+
 def interval(row, bounds=(MIN_DAY,MAX_DAY)):
     start,end = bounds
     if 'fromYear' in row:
@@ -409,8 +415,68 @@ def extract(data,work):
         print('Extracted',dict(spool.stats),round(perf_counter()-start,1),flush=True)
 
 
+# DATA-ROUTE-A. The legacy temporary record is retained for source builders.
+ROLE_SOVEREIGN_OR_ADMIN, ROLE_PAINT_ONLY = 1, 2
+ROLE_RAW = np.dtype(RAW.descr+[('flags','u1')])
+ROLE_ENCODING = 'f64-u32-i32x2-u8-shuffle-zlib'
+
+
+def check_encoding(meta):
+    if {1:'f64-u32-i32le-shuffle-zlib',2:ROLE_ENCODING}.get(meta['version']) != meta['encoding'] or meta['version'] not in (1,2):
+        raise ValueError('Unknown boundary version or encoding')
+
+
+def role_compact(raw):
+    # Sweep independently for each role. A coincident change at a date is
+    # atomic, even when one interval closes and another starts on that date.
+    if not np.isin(raw['flags'],[1,2,3]).all() or np.any(raw['end']<=raw['start']):
+        raise ValueError('Invalid role interval')
+    rows=raw.copy()
+    x=rows['xy']
+    if not np.isfinite(x).all():raise ValueError('Invalid coordinates')
+    x[x==0]=0
+    flip=(x[:,0]>x[:,2])|((x[:,0]==x[:,2])&(x[:,1]>x[:,3]))
+    x[flip]=x[flip][:,[2,3,0,1]]
+    keep=np.any(x[:,:2]!=x[:,2:],axis=1)
+    if not keep.any():return None,len(x)
+    rows=rows[keep]
+    x=rows['xy']
+    vertices,group=np.unique(x.view('V32').ravel(),return_inverse=True)
+    dates=np.r_[rows['start'],rows['end']]
+    order=np.lexsort((dates,np.tile(group,2)))
+    g=np.tile(group,2)[order]
+    dates=dates[order]
+    index=np.flatnonzero(np.r_[True,(g[1:]!=g[:-1])|(dates[1:]!=dates[:-1])])
+    flags=np.zeros(len(index),'u1')
+    for mask in (1,2):
+        v=((rows['flags']&mask)!=0).astype('i4')
+        n=np.add.reduceat(np.r_[v,-v][order],index).cumsum()
+        flags[n>0]|=mask
+    g,dates=g[index],dates[index]
+    cut=np.r_[True,(g[1:]!=g[:-1])|(flags[1:]!=flags[:-1])]
+    g,dates,flags=g[cut],dates[cut],flags[cut]
+    first=np.flatnonzero(flags)
+    ends=np.bincount(g[first]).cumsum(dtype='<u4')
+    return (vertices.view('<f8').reshape(-1,4),ends,np.column_stack((dates[first],dates[first+1])),flags[first]),int((~keep).sum())
+
+
+def select_roles(page,mask=1):
+    if len(page)==3:return page
+    xy,ends,times,flags=page
+    use=flags&mask!=0
+    if use.all() and not np.any(times[:-1,1]==times[1:,0]):return page[:3]
+    if not use.any():return xy[:0],ends[:0],times[:0]
+    groups=np.repeat(np.arange(len(xy)),np.diff(np.r_[0,ends]))[use]
+    t=times[use]
+    begin=np.r_[True,(groups[1:]!=groups[:-1])|(t[1:,0]!=t[:-1,1])]
+    ranges=np.column_stack((t[begin,0],t[np.r_[begin[1:],True],1]))
+    owners,n=np.unique(groups[begin],return_counts=True)
+    return xy[owners],n.cumsum(dtype='<u4'),ranges
+
+
 def compact(raw):
     """One canonical segment, one sorted list of disjoint half-open periods."""
+    if raw.dtype==ROLE_RAW:return role_compact(raw)
     data = raw.copy()
     xy = data['xy']
     if not np.isfinite(xy).all():
@@ -464,8 +530,9 @@ def batches(raw,limit=400000):
 
 
 def expand_periods(page):
-    xy,ends,times = page
-    rows = np.empty(len(times),RAW)
+    xy,ends,times = page[:3]
+    rows = np.empty(len(times),ROLE_RAW if len(page)==4 else RAW)
+    if len(page)==4:rows["flags"]=page[3]
     rows['xy'] = np.repeat(xy,np.diff(np.r_[0,ends]),axis=0)
     rows['start'],rows['end'] = times.T
     return rows
@@ -475,27 +542,37 @@ def encode(page):
     # Byte planes make repeated high bytes and float32-origin vertices cheap
     # without introducing a new grid, tolerance or quantization.
     import zlib
-    edges,ends,times = page
+    edges,ends,times = page[:3]
+    extra=b""
+    if len(page)==4:
+        flags=np.asarray(page[3])
+        if flags.shape!=(len(times),) or not np.isin(flags,[1,2,3]).all():raise ValueError("Invalid boundary roles")
+        extra=flags.astype("u1").tobytes()
     def packed(a):
         return np.ascontiguousarray(a).view('u1').reshape(len(a),-1).T.tobytes()
-    return zlib.compress(packed(edges)+packed(ends)+packed(times),1)
+    return zlib.compress(packed(edges)+packed(ends)+packed(times)+extra,1)
 
 
-def decode(buf,n,k):
+def decode(buf,n,k,version=1):
     import zlib
     raw = zlib.decompress(buf)
-    if len(raw)!=36*n+8*k:
+    if version not in (1,2) or len(raw)!=36*n+(7+version)*k:
         raise ValueError('Invalid boundary page size')
     def read(pos,count,width,dt):
         plane = np.frombuffer(raw,'u1',count*width,pos).reshape(width,count)
         return np.ascontiguousarray(plane.T).view(dt)
-    return (read(0,n,32,'<f8'),read(n*32,n,4,'<u4').ravel(),read(n*36,k,8,'<i4'))
+    primary = (read(0,n,32,'<f8'),read(n*32,n,4,'<u4').ravel(),read(n*36,k,8,'<i4'))
+    if version==1:return primary
+    flags=np.frombuffer(raw,'u1',k,36*n+8*k)
+    if not np.isin(flags,[1,2,3]).all():raise ValueError('Unknown edge role')
+    return (*primary,flags)
 
 
-def packed_page(xy,ends,times):
-    blob = encode((xy,ends,times))
+def packed_page(xy,ends,times,*roles):
+    blob = encode((xy,ends,times,*roles))
+    extra=dict(version=2,roles=int(np.bitwise_or.reduce(roles[0]))) if roles else {}
     points = xy.reshape(-1,2)
-    return blob,dict(count=len(xy),periods=len(times),size=len(blob),
+    return blob,dict(**extra,count=len(xy),periods=len(times),size=len(blob),
                      bounds=[*points.min(axis=0),*points.max(axis=0)],
                      start=int(times[:,0].min()),end=int(times[:,1].max()),sha256=hash_bytes(blob))
 
@@ -561,22 +638,29 @@ def compile_pages(work,folder,workers=4):
           round(perf_counter()-start,1),flush=True)
 
 
-def active_edges(page,t):
+def active_edges(page,t,mask=1):
     """Random access by absolute day, including gaps and repeat visits."""
-    xy,ends,times = page
+    xy,ends,times = page[:3]
+    if not len(ends):return xy
     match = (times[:,0]<=t) & (t<times[:,1])
+    if len(page)==4:match &= (page[3]&mask)!=0
     return xy[np.logical_or.reduceat(match,np.r_[0,ends[:-1]].astype(np.intp))]
 
 
-def verify_page(blob,item):
+def verify_page(blob,item,*,roles=False):
     if len(blob)!=item['size'] or hash_bytes(blob)!=item['sha256']:
         raise ValueError('Corrupt boundary page')
-    xy,ends,times = decode(blob,item['count'],item['periods'])
+    page=decode(blob,item['count'],item['periods'],item.get('version',1))
+    xy,ends,times=page[:3]
+    if len(page)==4 and int(np.bitwise_or.reduce(page[3]))!=item['roles']:
+        raise ValueError('Mismatched role index')
     if (not len(ends) or not np.isfinite(xy).all() or not ends[0] or
             ends[-1]!=len(times) or np.any(ends[1:]<=ends[:-1]) or
             not np.all((xy[:,0]<xy[:,2]) | ((xy[:,0]==xy[:,2]) & (xy[:,1]<xy[:,3])))):
         raise ValueError('Invalid boundary endpoints')
     separated = times[:-1,1]<times[1:,0]
+    if len(page)==4:
+        separated|=(times[:-1,1]==times[1:,0])&(page[3][:-1]!=page[3][1:])
     separated[ends[:-1]-1] = True
     points = xy.reshape(-1,2)
     if (not separated.all() or np.any(times[:,0]>=times[:,1]) or
@@ -584,7 +668,7 @@ def verify_page(blob,item):
             not MIN_DAY<=item['start']==times[:,0].min() or
             not times[:,1].max()==item['end']<=MAX_DAY):
         raise ValueError('Invalid boundary period or index')
-    return xy,ends,times
+    return page if roles else select_roles(page)
 
 
 def read_exterior(folder,meta):
@@ -601,6 +685,7 @@ def read_exterior(folder,meta):
 def verify(folder):
     from hashlib import sha256
     meta = json.loads((folder/'field.json').read_bytes())
+    check_encoding(meta)
     h = sha256()
     n = k = 0
     with (folder/'edges.bin').open('rb') as stream:
@@ -609,7 +694,8 @@ def verify(folder):
                 raise ValueError('Non-contiguous pages')
             blob = stream.read(item['size'])
             h.update(blob)
-            xy,_,times = verify_page(blob,item)
+            if item.get('version',1)!=meta['version']:raise ValueError('Boundary page version')
+            xy,_,times = verify_page(blob,item,roles=True)[:3]
             n += len(xy)
             k += len(times)
         face = meta['exterior']
@@ -643,6 +729,7 @@ def query(folder,date,bounds):
     if not west<east or not south<north:
         raise ValueError('Invalid boundary window')
     meta = json.loads((folder/'field.json').read_bytes())
+    check_encoding(meta)
     with (folder/'edges.bin').open('rb') as stream:
         for item in meta['pages']:
             x0,y0,x1,y1 = item['bounds']
