@@ -169,7 +169,7 @@ def assemble(work,root):
             if p['start']>=10957 and oldRecords.get(owner,{}).get('name'):
                 rec['name']=oldRecords[owner]['name']
             entries.append(rec)
-    manifest=dict(schemaVersion=3,composition='pointPolities',minYear=0,maxYear=2000,
+    manifest=dict(schemaVersion=3,composition='polities',minYear=0,maxYear=2000,
         binFile='shapes.bin',binSha256=filehash(assets[cache+'shapes.bin']),
         polityCount=len(idx),recordCount=len(entries),polities=directory['polities'],
         records=entries,changeYears=sorted({int(date(p['start'])[:4]) for p in periods}),
@@ -194,7 +194,7 @@ def assemble(work,root):
         if name.startswith(('事件场/', '边界场/westward-', '省份归属场/north-america-')) or name==FOOTPRINTS:
             continue
         inputs[name]=filehash(assets[name]) if name in assets else files[name]
-    projection=dict(version=1,plan='pointPolities',inputs=inputs,periods=periods,historicalRegion='north-america')
+    projection=dict(version=1,plan='polities',inputs=inputs,periods=periods,historicalRegion='north-america')
     attach_history(projection,manifest,membership['polities'])
     save(cache+'composition.json',projection)
     save('政权归属场/index.json',dict(version=2,geometry='point',count=len(entries),
@@ -434,7 +434,7 @@ def compile_history(root,base,proof):
     bound=ops.vector('pointBindings',q,a)
     with (q/'states.bin').open('wb') as stream:
         for i,row in enumerate(report['periods']):
-            state=ops.evaluate_vector('pointPolities',dict(boundaries=bound,provincePoints=a,membership=bp),day=row['day'])
+            state=ops.evaluate_vector('polities',dict(boundaries=bound,provincePoints=a,membership=bp),output='pointOwners',day=row['day'])
             if np.any(state[foreign,2]) or (state[values[i]!=0,2]!=values[i,values[i]!=0]).any():raise ValueError(row)
             if np.count_nonzero((state[:,0]==np.arange(len(state)))&(state[:,2]!=0))!=row['assigned']:raise ValueError(row)
             state.tofile(stream)

@@ -9,6 +9,17 @@ DENSITY = '人口密度场/field.json'
 COMPOSITION = POINT_PREFIX+'composition.json'
 
 
+def polity_projection(plan):
+    """Validate immutable v1 input and use the single field ID for new writes."""
+    if plan.get('version') != 1 or plan.get('plan') not in ('polities','pointPolities'):
+        raise ValueError('Unknown polity projection')
+    current = dict(plan, plan='polities')
+    history = plan.get('history', {})
+    if history.get('composition') == 'pointPolities':
+        current['history'] = dict(history, composition='polities')
+    return current
+
+
 def encode(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()
 
@@ -74,7 +85,7 @@ def bind_owners(points, directory, dated, history):
 
 def check_names(read):
     province, membership = read(PROVINCE), read(MEMBERSHIP)
-    density, plan = read(DENSITY), read(COMPOSITION)
+    density, plan = read(DENSITY), polity_projection(read(COMPOSITION))
     pins = logical_keys(plan['inputs'])
     history = plan['history']
     if 'divisions' in density or {'polities','countryCodes','countryAliases','territories'} & history.keys():
@@ -145,7 +156,7 @@ def sync_names(db, root, files, before):
     if changed:
         put(PROVINCE,province)
     check_names(read)
-    plan = read(COMPOSITION)
+    plan = polity_projection(read(COMPOSITION))
     plan['inputs'] = logical_keys(plan['inputs'])
     dirty = False
     for path, digest in list(plan['inputs'].items()):

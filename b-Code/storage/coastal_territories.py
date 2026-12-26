@@ -8,7 +8,7 @@ import numpy as np
 from storage import near_islands as islands
 from storage.field_sources import DATA, BUILD, cache, logical_keys
 from storage.modern_gaps import calendar, parent, read, states, START
-from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode
+from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode, polity_projection
 from storage.point_migration import POINT
 
 LIMIT = 100.
@@ -32,8 +32,8 @@ def verify_sources(work, *, refresh=False):
     for k in ['边界场/field.json',PROVINCE,MEMBERSHIP]:
         if json.loads((original/k).read_bytes())!=read(k):
             raise ValueError('Source changed '+k)
-    old_plan = json.loads((original/COMPOSITION).read_bytes())
-    plan = read(COMPOSITION)
+    old_plan = polity_projection(json.loads((original/COMPOSITION).read_bytes()))
+    plan = polity_projection(read(COMPOSITION))
     for doc in (old_plan,plan):
         doc['inputs'] = logical_keys(doc['inputs'])
     if old_plan['periods']!=plan['periods'] or old_plan['history']!=plan['history']:
@@ -55,7 +55,7 @@ def verify_sources(work, *, refresh=False):
                             for k,v in plan['inputs'].items()}
         if parent()!=revision:
             raise ValueError('Concurrent promotion')
-        (release/COMPOSITION).write_bytes(encode(result))
+        (release/COMPOSITION).write_bytes(encode(polity_projection(result)))
         (work/'parent').write_text(revision,encoding='ascii')
     if parent()!=revision or revision!=(work/'parent').read_text('ascii'):
         raise ValueError('Parent changed during preparation')

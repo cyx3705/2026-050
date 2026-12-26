@@ -11,7 +11,7 @@ import tempfile
 
 from storage.field_sources import logical_files, DATA, BUILD, cache
 from storage import field_store as fs, pack_gc
-from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode, check_names
+from storage.point_names import PROVINCE, MEMBERSHIP, COMPOSITION, encode, check_names, polity_projection
 
 POINTS = ('省份归属场','政权归属场')
 
@@ -44,7 +44,7 @@ def prepare(root, stage, labels):
             if fs.hash_bytes(raw)!=files[path]:
                 raise ValueError(path)
             return json.loads(raw)
-        plan = read(COMPOSITION)
+        plan = polity_projection(read(COMPOSITION))
         plan['inputs'] = fs.logical_keys(plan['inputs'])
         if any(files.get(k)!=v for k,v in plan['inputs'].items()):
             raise ValueError('Stale composition')

@@ -84,7 +84,7 @@ def prepare(base):
     assets['内点政权场/units.bin']=g/'units.bin'
     inputs={k:filehash(v) for k,v in assets.items()}
     inputs['边界场/exterior.bin']=meta['boundary']['exterior']
-    (cache/'composition.json').write_bytes(encode(dict(version=1,plan='pointPolities',inputs=inputs,
+    (cache/'composition.json').write_bytes(encode(dict(version=1,plan='polities',inputs=inputs,
         periods=[dict(start=int(a),end=int(b),records=records[int(a)]) for a,b in zip(dates,dates[1:])])))
     assets['内点政权场/composition.json']=cache/'composition.json'
     return assets
@@ -151,7 +151,7 @@ def compile_states(base,periods):
     dates.tofile(graph/'dates.bin')
     with (graph/'states.bin').open('wb') as stream:
         for row in periods:
-            state=ops.evaluate_vector('pointPolities',inputs,day=row['day'])
+            state=ops.evaluate_vector('polities',inputs,output='pointOwners',day=row['day'])
             if np.count_nonzero((state[:,0]==np.arange(len(state)))&(state[:,2]!=0))!=row['assigned']:
                 raise ValueError('Ownership mismatch '+row['date'])
             state.tofile(stream)

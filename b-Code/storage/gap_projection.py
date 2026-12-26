@@ -86,7 +86,8 @@ def project(work, owners, *, filter_history=None, line_operator=None):
             return path, translate
 
         cache = '内点政权场/'
-        plan = read(cache + 'composition.json')
+        from storage.point_names import polity_projection
+        plan = polity_projection(read(cache + 'composition.json'))
         dates = np.fromfile(graph / 'dates.bin', '<i4')
         if len(dates) < 2 or (np.diff(dates) <= 0).any():
             raise ValueError('Invalid modern calendar')

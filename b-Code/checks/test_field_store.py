@@ -11,6 +11,18 @@ from storage.field_store import (CHUNK, SCHEMA, chunks, hash_bytes, ingest, read
 
 
 class Storage(unittest.TestCase):
+    def test_polity_projection_identity(self):
+        from storage.point_names import polity_projection
+        legacy = dict(version=1,plan='pointPolities',inputs={'key':'digest'})
+        legacy['history'] = dict(composition='pointPolities',records=[])
+        current = dict(legacy,plan='polities',history=dict(composition='polities',records=[]))
+        self.assertEqual(polity_projection(legacy),current)
+        self.assertEqual(legacy['plan'],'pointPolities')
+        self.assertEqual(polity_projection(current),current)
+        for invalid in (dict(legacy,version=2),dict(legacy,plan='provinces')):
+            with self.assertRaises(ValueError):
+                polity_projection(invalid)
+
     def test_point_projection_migration(self):
         import json
         import os
@@ -35,7 +47,7 @@ class Storage(unittest.TestCase):
                     db.execute('INSERT INTO active VALUES(1,?)',(parent,))
                     src.write_bytes(b'x'*(CHUNK+32))
                     obj = store_cache(db,src)
-                    src.write_bytes(json.dumps(dict(plan='pointPolities',history=dict(recordCount=0,records=[]),
+                    src.write_bytes(json.dumps(dict(version=1,plan='pointPolities',history=dict(recordCount=0,records=[]),
                         inputs={old+'units.bin':obj})).encode())
                     plan = store_cache(db,src)
                     src.write_bytes(json.dumps(dict(version=2,regions=old+'composition.json',count=0)).encode())

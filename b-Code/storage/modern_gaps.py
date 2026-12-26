@@ -105,7 +105,7 @@ def replay(g, dates, points, target):
                   provincePoints=points[0], membership=points[1])
     with target.open('wb') as stream:
         for day in dates[:-1]:
-            state = ops.evaluate_vector('pointPolities', inputs, day=int(day))
+            state = ops.evaluate_vector('polities', inputs,output='pointOwners', day=int(day))
             state.tofile(stream)
 
 
@@ -563,7 +563,7 @@ def verify(work):
     inputs = dict(boundaries=ops.vector('pointBindings',g,points[0]),
                   provincePoints=points[0],membership=points[1])
     for k,day in reversed(list(enumerate(dates[:-1]))):
-        if not np.array_equal(expected[k],ops.evaluate_vector('pointPolities',inputs,day=int(day))):
+        if not np.array_equal(expected[k],ops.evaluate_vector('polities',inputs,output='pointOwners',day=int(day))):
             raise ValueError('Reverse replay mismatch '+str(day))
     rows, changes = review(work, promoted=promoted)
     if filehash(work/'rank.json')==LARGE_RANK:

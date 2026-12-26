@@ -10,7 +10,7 @@ import sqlite3
 
 from storage import field_store as fs, pack_gc
 from storage.field_sources import BUILD, DATA, cache
-from storage.point_names import COMPOSITION, encode
+from storage.point_names import COMPOSITION, encode, polity_projection
 from storage.point_cache import check_external
 
 INDEX = '政权归属场/index.json'
@@ -35,9 +35,9 @@ def verify(db, folder, expected):
         if digest.hexdigest()!=obj:
             raise ValueError('Corrupt projection member '+name)
     root = fs.FieldPath(folder)
-    plan = json.loads((root/COMPOSITION).read_bytes())
+    plan = polity_projection(json.loads((root/COMPOSITION).read_bytes()))
     index = json.loads((root/INDEX).read_bytes())
-    if (index['regions']!=COMPOSITION or plan['plan']!='pointPolities' or
+    if (index['regions']!=COMPOSITION or
             index['count']!=plan['history']['recordCount'] or
             index['count']!=len(plan['history']['records']) or
             any(files.get(k)!=v for k,v in fs.logical_keys(plan['inputs']).items())):
