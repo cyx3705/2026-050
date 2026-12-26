@@ -38,6 +38,76 @@ def calendar(periods):
     return dates
 
 
+def face_witnesses(faces, points, pts, units, administrative):
+    """NOMOS-POINT-006. One county key per closed face, independent of point order."""
+    incidence = np.bincount(points)
+    counts = np.bincount(faces)
+    chosen = (incidence[points] == 1) & (counts[faces] == 1)
+    covered = set(points[chosen].tolist())
+    # A sovereign witness can outlive the boundary it used to identify.
+    # Only a unique administrative witness can name the merged unit.
+    for face in np.flatnonzero(counts > 1):
+        positions = np.flatnonzero(faces == face)
+        hits = points[positions]
+        if np.any(incidence[hits] != 1):
+            continue
+        owners = {units[pts[i]][0] for i in hits}
+        keys = [j for j in positions if pts[points[j]] in administrative]
+        if len(owners) == 1 and len(keys) == 1:
+            chosen[keys[0]] = True
+            covered.update(hits.tolist())
+    return chosen, covered
+
+
+def merged_unit_polygon(poly):
+    """Close a multi-witness face on the actual float32 selection grid."""
+    import shapely as sh
+    def rounded(g):
+        return sh.transform(g,lambda xy:xy.astype('<f4').astype('<f8'))
+    result=rounded(poly)
+    if not result.is_valid:
+        result=sh.remove_repeated_points(rounded(sh.make_valid(result,method='structure',keep_collapsed=False)))
+    if not result.is_valid or result.is_empty:
+        raise ValueError('Invalid rounded selection face')
+    return result
+
+
+def clip_selection_face(face, adjacent):
+    """Reuse dated adjacent outlines. Constrain new crossings to the float32 grid."""
+    import shapely as sh
+    occupied = sh.union_all(adjacent)
+
+    def ring(path):
+        xy = sh.get_coordinates(path)[:-1]
+        nearest = xy.astype('<f4')
+        mask = np.any(xy != nearest, axis=1)
+        if not mask.any():
+            return xy
+        # Four corners of each intersection's storage cell. Minimize intrusion
+        # by both incident segments, then distance to the exact intersection.
+        target = xy[mask]
+        a = nearest[mask]
+        b = np.nextafter(a, np.where(target > a, np.inf, -np.inf).astype('<f4'))
+        corners = np.stack([a, np.c_[b[:,0], a[:,1]], np.c_[a[:,0], b[:,1]], b], axis=1).astype('f8')
+        distance = np.linalg.norm(corners - target[:,None], axis=2)
+        intrusion = np.zeros_like(distance)
+        for direction in (-1, 1):
+            end = np.roll(nearest, direction, axis=0)[mask]
+            lines = sh.linestrings(np.stack([corners, np.broadcast_to(end[:,None], corners.shape)], axis=2))
+            intrusion += sh.length(sh.intersection(lines, occupied))
+        intrusion[sh.contains_xy(occupied, corners[:,:,0], corners[:,:,1])] = np.inf
+        choice = np.lexsort((distance, intrusion), axis=1)[:,0]
+        xy[mask] = corners[np.arange(len(choice)), choice]
+        return xy
+
+    parts = [sh.Polygon(ring(p.exterior), [ring(r) for r in p.interiors])
+             for p in sh.get_parts(face.difference(occupied)) if p.geom_type == 'Polygon']
+    result = merged_unit_polygon(sh.union_all(parts))
+    if result.intersection(occupied).area:
+        raise ValueError('Overlapping selection faces on the storage grid')
+    return result
+
+
 class PointUnits:
     def __init__(self, release, plan):
         self.release = cache.require_workspace(Path(release))
@@ -346,7 +416,28 @@ class PointUnits:
                 units={p:(owner,parent) for parent,(owner,children) in groups.items() for p in children}
                 pts=list(units)
                 b,a=sh.STRtree(sh.points(pts)).query(polygons,predicate='contains')
-                valid=(np.bincount(a)[a]==1)&(np.bincount(b)[b]==1)
+                province=self.points[0]
+                admin_points={(x,y) for x,y,*_ in province[(province['a']<=start)&(start<province['b'])].tolist()}
+                valid,covered=face_witnesses(b,a,pts,units,admin_points)
+                # Shared political witnesses still name just one administrative ring.
+                # Polygonization is double precision, the selectable record is float32.
+                multiplicity=np.bincount(b)
+                shared=b[valid & (multiplicity[b]>1)]
+                missing=set(pts).difference(pts[j] for j in covered)
+                present={units[pts[j]][1] for j in a[valid]}
+                isolated=[(p,poly) for p,poly in standalone(units,missing,start)
+                          if units[p][1] not in present and len(groups[units[p][1]][1])==1]
+                if len(shared):
+                    assigned=[*polygons[b[valid & (multiplicity[b]==1)]],*(poly for _,poly in isolated)]
+                    tree=sh.STRtree(assigned)
+                    for face in shared:
+                        shape=merged_unit_polygon(polygons[face])
+                        candidates=tree.geometries[tree.query(shape)]
+                        adjacent=sh.transform(candidates,lambda xy:xy.astype('<f4').astype('<f8'))
+                        broken=~sh.is_valid(adjacent)
+                        adjacent[broken]=sh.make_valid(adjacent[broken],method='structure',keep_collapsed=False)
+                        overlaps=adjacent[sh.relate_pattern(adjacent,shape,'T********')]
+                        polygons[face]=clip_selection_face(shape,overlaps) if len(overlaps) else shape
                 rows=[];parents=defaultdict(list)
                 for j,k,buf in zip(a[valid],b[valid],sh.to_wkb(polygons[b[valid]])):
                     p=pts[j]
@@ -359,10 +450,8 @@ class PointUnits:
                     parents[parent].append((k,item))
                 # Some isolated coasts have no administrative arc at all.
                 # Bind only a unique covered witness of the same official owner.
-                missing=set(pts).difference(pts[j] for j in a[valid])
-                for p,poly in standalone(units,missing,start):
+                for p,poly in isolated:
                     owner,parent=units[p]
-                    if parent in parents or len(groups[parent][1])!=1:continue
                     token=digest(sh.to_wkb(poly))
                     if token not in counties:counties[token]=encode(poly)
                     item=counties[token]
@@ -456,7 +545,7 @@ def early_source(atlas):
         raw=(atlas.data/key).read_bytes()
         if digest(raw).hex()!=inputs[key]:raise ValueError('stale '+key)
         return json.loads(raw)
-    early=[atlas.dates[:atlas.dates.index(WORLD)+1],atlas.owners]
+    early=['one-administrative-witness-v3',atlas.dates[:atlas.dates.index(WORLD)+1],atlas.owners]
     early.extend(digest(a[a['a']<WORLD]).hex() for a in atlas.points)
     for name,binary in [('region-field','region-segments.bin'),('region-perimeters','region-perimeters.bin')]:
         index=metadata(POINT_PREFIX+name+'.json')

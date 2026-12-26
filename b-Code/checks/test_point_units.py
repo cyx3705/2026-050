@@ -77,6 +77,48 @@ def fixture(work, *, merged_final=False):
 
 class TestPointUnits(unittest.TestCase):
 
+    def test_single_county_key_per_dated_face(self):
+        from storage.point_units import face_witnesses
+        pts=[(10,20),(30,40),(45,50)]
+        units={p:(1,p) for p in pts}
+        def match(face,point,admin):
+            chosen,covered=face_witnesses(np.array(face),np.array(point),pts,units,set(admin))
+            return [point[i] for i in np.flatnonzero(chosen)],covered
+        for order in ([0,1],[1,0]):
+            self.assertEqual(match([0,0],order,[pts[0]]),([0],{0,1}))
+        self.assertEqual(match([0,0],[0,1],pts),([],set()))
+        self.assertEqual(match([0,0],[0,1],[]),([],set()))
+        self.assertEqual(match([0,1],[0,1],[]),([0,1],{0,1}))
+        self.assertEqual(match([0,1,1],[0,0,1],[pts[1]]),([],set()))
+        units[pts[1]]=(2,pts[1])
+        self.assertEqual(match([0,0],[0,1],[pts[0]]),([],set()))
+
+    def test_merged_units_close_on_the_storage_grid(self):
+        import shapely as sh
+        from storage.point_units import merged_unit_polygon
+        x=10000000.
+        # A narrow inlet collapses onto a single float32 coordinate.
+        poly=sh.Polygon([(x,0),(x+10,0),(x+10,10),(x+5.1,10),(x+5.1,5),
+                         (x+5,5),(x+5,10),(x,10)])
+        result=merged_unit_polygon(poly)
+        self.assertTrue(result.is_valid)
+        self.assertTrue(result.contains(sh.Point(x+3,8)))
+        self.assertEqual(result.area,100.)
+
+    def test_selection_crossing_uses_the_adjacent_outline(self):
+        import shapely as sh
+        from storage.point_units import clip_selection_face
+        x=10000000.
+        # The exact crossing at x+5.25 rounds into the established unit.
+        face=sh.box(x,0,x+10,10)
+        neighbor=sh.Polygon([(x-1,-1),(x+5,-1),(x+8,11),(x-1,11)])
+        result=clip_selection_face(face,[neighbor])
+        self.assertTrue(result.is_valid)
+        self.assertTrue(result.contains(sh.Point(x+9,4)))
+        self.assertEqual(result.intersection(neighbor).area,0)
+        xy=sh.get_coordinates(result)
+        np.testing.assert_array_equal(xy,xy.astype('<f4'))
+
     def test_sparse_publication(self):
         """NOMOS-POINT-004. Fail promotion once, then retry against the same live reader."""
         from contextlib import closing

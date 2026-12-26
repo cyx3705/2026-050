@@ -111,11 +111,6 @@ def verified_job(root,stage):
 
 def activate(root,stage,*,include_boundary=False,projection=False,units_only=False):
     report = verified_job(root,stage)
-    if pack_gc.offline(root)!=report['parent'] or pack_gc.offline(stage)!=report['rev']:
-        raise ValueError('Unexpected active revision')
-    for folder in (root,stage):
-        if any((folder/(fs.DB+s)).exists() for s in ('-wal','-shm','-journal')):
-            raise ValueError('Stop all readers before activation')
     prefix = 'near-islands-' if include_boundary else 'point-names-'
     if projection:
         if include_boundary:
@@ -145,6 +140,13 @@ def activate(root,stage,*,include_boundary=False,projection=False,units_only=Fal
         for key, digest in check(snapshot, snapshot).items():
             if after[key]!=digest:
                 raise ValueError('Invalid point mapping imprint '+key)
+    # A read-only connection to a WAL parent can recreate the journal files.
+    # Checkpoint and check for remaining readers after the last validation read.
+    if pack_gc.offline(root)!=report['parent'] or pack_gc.offline(stage)!=report['rev']:
+        raise ValueError('Unexpected active revision')
+    for folder in (root,stage):
+        if any((folder/(fs.DB+s)).exists() for s in ('-wal','-shm','-journal')):
+            raise ValueError('Stop all readers before activation')
     previous.mkdir(parents=True)
     moved, written = [], []
     try:
