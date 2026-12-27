@@ -16,16 +16,17 @@ from regions import compile_topology
 from storage.field_sources import cache, logical_keys
 from storage.operator_library import operators
 from storage.field_store import DATA, reader, stored, chunks
+from nomos_fields import GLOBAL_CHANNELS, SOURCE_FOLDERS, POINT_PREFIX
 
 ROOT = Path(DATA)
-EXTERIOR='边界场/exterior.bin'
+EXTERIOR=SOURCE_FOLDERS['boundaries']+'/exterior.bin'
 LINKS = 'boundary-links-v1'
 COAST = 'coast-index-v1'
 EXACT = 'exterior-ranges-v1'
 POLITY = 'polity-mesh-v1'
-MESH_INPUTS = ('内点政权场/composition.json', '政权归属场/points.json', '内点政权场/shapes.bin')
-GLOBAL = ('高度场', '景观场', '边界场', '经济场', '内水场')
-LAYERS = {'population': '人口密度场', 'building': '建筑场'}
+MESH_INPUTS = (POINT_PREFIX+'composition.json', SOURCE_FOLDERS['membership']+'/points.json', POINT_PREFIX+'shapes.bin')
+GLOBAL = tuple(SOURCE_FOLDERS[channel['source']] for channel in GLOBAL_CHANNELS)
+LAYERS = {'population': SOURCE_FOLDERS['populationDensity'], 'building': SOURCE_FOLDERS['building']}
 
 
 def digest(path):
@@ -70,7 +71,7 @@ def compile_coast(db, root, key, dest):
     command = ['node', Path(__file__).with_name('compile_coast.mjs'), core, str(size), key, dest/'index.bin']
     with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
         with process.stdin as pipe:
-            for block in chunks(db, root, key, layer='边界场'):
+            for block in chunks(db, root, key, layer=SOURCE_FOLDERS['boundaries']):
                 pipe.write(block)
         if process.wait():
             raise RuntimeError('Failed to compile full-resolution coast index')
@@ -132,8 +133,8 @@ def sources(db, product):
         from storage.ethnicity_display import sources as ethnicity_sources
         return ethnicity_sources(db)
     if product == 'global':
-        names = [key for layer in GLOBAL for key in
-                 ([EXTERIOR] if layer=='边界场' else [layer+'/field.json',layer+'/tiles.bin'])]
+        names = [layer+'/'+name for layer,channel in zip(GLOBAL, GLOBAL_CHANNELS)
+                 for name in ([channel['object']] if 'object' in channel else ['field.json','tiles.bin'])]
     else:
         layer = LAYERS[product.split('-')[0]]
         names = [layer+'/detail/index.json'] if product.endswith('-fine') else [layer+'/tiles.bin']
@@ -175,7 +176,7 @@ def compile_fine(db, product, inputs, dest, root=ROOT):
             out = cp.empty(raw.shape, cp.uint8)
             kernel(((size*size+255)//256, len(batch)), (256,),
                    (raw, cp.asarray(north), np.float64(step), np.int32(size),
-                    np.int32(layer == '建筑场'), out))
+                    np.int32(layer == LAYERS['building']), out))
             encoded = pool.map(lambda row: gzip.compress(row, compresslevel=1, mtime=0), out.get())
             for (key, _), blob in zip(batch, encoded):
                 token = sha256(blob).hexdigest()[:24]
@@ -258,7 +259,7 @@ def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
         if name!=EXTERIOR and not name.endswith('/tiles.bin'):
             continue
         layer = name.split('/')[0]
-        stride = 2 if layer == '人口密度场' else 1
+        stride = 2 if layer == LAYERS['population'] else 1
         source = boundary_root if name==EXTERIOR and boundary_root is not None else root
         stream = iter(chunks(db, source, obj, layer=layer))
         if name==EXTERIOR:

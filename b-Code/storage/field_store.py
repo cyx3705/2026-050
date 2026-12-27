@@ -26,10 +26,12 @@ def encode_block(raw):
 DB = 'catalog.sqlite'
 GRID = dict(crs='EPSG:4326', width=32768, height=16384, tile=256, west=-180, north=90,
             step=360/32768, wrapX=True, pixel='centre', direction='east,south')
-RASTERS = {'高度场': ['height'], '景观场': ['landscape'], '经济场': ['economy'], '建筑场': ['building'],
-           '内水场': ['river-coverage'], '人口密度场': ['populationDensity', 'admin1']}
-FIELDS = (*RASTERS, '分水岭场', '边界场', '交通场', '城市场', '民族场', '事件场',
-          '政权归属场', '省份归属场')
+_SOURCES = json.loads(Path(__file__).with_name('source-fields.json').read_text('utf8'))
+# Multi-plane formats retain their physical channel names independently of pack paths.
+_SPECIAL_CHANNELS = {'river': ['river-coverage'], 'populationDensity': ['populationDensity', 'admin1']}
+RASTERS = {row['file'].split('/')[0]: _SPECIAL_CHANNELS.get(row['id'], [row['id']])
+           for row in _SOURCES if row['geometry']=='raster'}
+FIELDS = tuple(row['file'].split('/')[0] for row in _SOURCES)
 RANKS = {'内水场/water-ranks.bin':'内水场/water-lines.bin',
          '内水场/water-lake-ranks.bin':'内水场/water-lakes.bin'}
 DERIVED = {'省份归属场/history-state-changes.json', '内水场/hydro-rivers.csv.gz',
