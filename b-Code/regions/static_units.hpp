@@ -1,5 +1,7 @@
 #pragma once
-#include "topology_reader.hpp"
+#include "nomos/topology_reader.hpp"
+#include <unordered_map>
+#include <unordered_set>
 #include "source_cursor.hpp"
 #include "nomos/json_reader.hpp"
 #include <sstream>
@@ -99,7 +101,8 @@ struct SourceWorld {
                 entries.push_back({iso,box,{}});
             }
             auto& parts=entries.at(ids.at(iso)).levels[tier];
-            std::vector<CountryComponent> components(cur.count(24));
+            struct SourceComponent { BBox bbox; std::uint32_t first, count; };
+            std::vector<SourceComponent> components(cur.count(24));
             for(auto& c:components){
                 c.bbox={cur.f32(),cur.f32(),cur.f32(),cur.f32()};
                 c.first=cur.u32();c.count=cur.u32();

@@ -1,5 +1,11 @@
 #pragma once
-#include "region_internal.hpp"
+#include "nomos/geo_common.hpp"
+#include <cstdint>
+#include <vector>
+#include <unordered_map>
+#include <unordered_set>
+#include <array>
+#include <utility>
 
 namespace nomos::region {
 struct QKey {

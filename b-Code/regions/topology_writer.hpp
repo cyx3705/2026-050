@@ -1,7 +1,12 @@
 #pragma once
 // NOMOS-KERNEL-002. Only NomosData runs this writer. The inherited output
 // belongs to a private cache.publication directory, never to the source packs.
-#include "topology_format.hpp"
+#include "nomos/topology_format.hpp"
+#include <map>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <unordered_map>
 #include <fcntl.h>
 #include <io.h>
 #include <set>

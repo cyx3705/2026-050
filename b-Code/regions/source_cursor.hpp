@@ -1,5 +1,8 @@
 #pragma once
-#include "region_internal.hpp"
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
+#include <string_view>
 
 namespace nomos::region {
 struct BinCursor {

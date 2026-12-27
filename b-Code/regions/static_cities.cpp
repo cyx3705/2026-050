@@ -1,5 +1,6 @@
 #include "topology_writer.hpp"
 #include "nomos/json_reader.hpp"
+#include "nomos/serialization.hpp"
 
 namespace nomos::topology {
 struct Bucket { Vec3 center; double radius; std::vector<U32> ids; };
