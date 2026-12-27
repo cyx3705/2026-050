@@ -674,7 +674,9 @@ def main():
     tmp_json.replace(lines_json)
     rank_exe = ROOT.parent / "2026-052-NomosCore" / "b-code-内核" / "build" / "NomosWaterRanks.exe"
     if args.out_dir.name == "内水场":
-        import subprocess
+        compiler = Path(__file__).resolve().parents[1] / "regions/BuildTopology.ps1"
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                        "-File", str(compiler), "-Part", "water"], check=True)
         subprocess.run([str(rank_exe), str(args.out_dir.parent)], check=True)
     print(
         f"Completed Build-OSMHydrology in {time.perf_counter() - t_all:.1f}s: "

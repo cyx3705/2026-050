@@ -1,10 +1,10 @@
-#include "spatial_keys.hpp"
+#include "nomos/spatial_keys.hpp"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
 #include <iterator>
-#include "line_index.hpp"
+#include "nomos/line_index.hpp"
 
 namespace nomos {
 
