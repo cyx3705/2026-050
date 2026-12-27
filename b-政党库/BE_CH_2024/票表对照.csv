@@ -1,0 +1,13 @@
+list_id,party_id,program_id,official_name,official_group,scope,list_source,valid_votes,seats
+BE_CH_2024_NVA,BE_NVA,BE_CH_2024_NVA,N-VA,N-VA,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,1167061,24
+BE_CH_2024_VB,BE_VB,BE_CH_2024_VB,Vlaams Belang,Vlaams Belang,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,961601,20
+BE_CH_2024_MR,BE_MR,BE_CH_2024_MR,MR,MR,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,716934,20
+BE_CH_2024_PTB_PVDA,BE_PTB_PVDA,BE_CH_2024_PTB_PVDA,PTB-PVDA,PTB-PVDA,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,688369,15
+BE_CH_2024_VOORUIT,BE_VOORUIT,BE_CH_2024_VOORUIT,Vooruit,Vooruit,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,566436,13
+BE_CH_2024_PS,BE_PS,BE_CH_2024_PS,PS,PS,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,561602,16
+BE_CH_2024_CDV,BE_CDV,BE_CH_2024_CDV,cd&v,cd&v,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,557392,11
+BE_CH_2024_ENGAGES,BE_ENGAGES,BE_CH_2024_ENGAGES,Les Engagés,Les Engagés,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,472755,14
+BE_CH_2024_OPENVLD,BE_OPENVLD,BE_CH_2024_OPENVLD,Open Vld,Open Vld,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,380659,7
+BE_CH_2024_GROEN,BE_GROEN,BE_CH_2024_GROEN,GROEN,GROEN,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,324608,6
+BE_CH_2024_ECOLO,BE_ECOLO,BE_CH_2024_ECOLO,ECOLO,ECOLO,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,204438,3
+BE_CH_2024_DEFI,BE_DEFI,BE_CH_2024_DEFI,DéFI,DéFI,national,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,84024,1

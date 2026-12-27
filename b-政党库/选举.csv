@@ -1,0 +1,12 @@
+﻿election_id,jurisdiction,election_date,name,list_source,program_index
+NL_TK_2023,NL,2023-11-22,Tweede Kamer,https://www.kiesraad.nl/actueel/nieuws/2023/10/13/26-partijen-nemen-deel-aan-tweede-kamerverkiezing,https://www.rug.nl/research/dnpp/verkiezingen/tweede-kamer/verkiezingsprogrammas-tk2023
+SE_RD_2022,SE,2022-09-11,Riksdagsval,https://data.val.se/filer/val2022/parti/deltagande-partier.csv,https://snd.se/sv/vivill
+DE_BT_2017,DE,2017-09-24,Bundestagswahl 2017,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html,https://www.archiv-grundeinkommen.de/2017-Bundestagswahl/bge-aussagen-von-parteien.html
+DE_BT_2021,DE,2021-09-26,Bundestagswahl 2021,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html,https://www.bundestagswahl-bw.de/bundestagswahl-wahlprogramme-2021
+DE_BT_2025,DE,2025-02-23,Bundestagswahl 2025,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html,https://www.bundestagswahl-bw.de/bundestagswahl-wahlprogramme
+CA_HC_2019,CA,2019-10-21,43rd General Election,https://elections.ca/content.aspx?dir=rep%2Foff%2F43gedata&document=summary&lang=e&section=res,https://d3n8a8pro7vhmx.cloudfront.net/libertarianca/pages/27/attachments/original/1570473592/Libertarian_Platfrom_2019.pdf?1570473592=
+CA_HC_2021,CA,2021-09-20,44th General Election,https://www.elections.ca/content.aspx?dir=rep%2Foff%2F44gedata&document=summary&lang=e&section=res,https://childcarecanada.org/resources/issue-files/child-care-federal-election-2021/party-platforms
+NO_ST_2021,NO,2021-09-13,Stortingsvalget 2021,https://www.ssb.no/en/statbank1/table/08092/,https://www.eikernytt.no/2021/08/13/valg-2021-har-du-ikke-bestemt-hvem-du-skal-stemme-pa-enna/
+BE_CH_2024,BE,2024-06-09,Chambre des représentants / Kamer van volksvertegenwoordigers 2024,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf,https://adamdobrer.ca/who-governs/platforms/be-2024-06-09/
+LU_CH_2023,LU,2023-10-08,Élections législatives 2023,https://elections.public.lu/fr/elections-legislatives/2023/resultats-officiels.html,https://www.meco.lu/wp-content/uploads/2023/09/Walanalyse-2023-Online-Version.pdf#page=28
+GB_HC_2024,GB,2024-07-04,House of Commons,https://commonslibrary.parliament.uk/research-briefings/CBP-10009/,https://ucrel.lancs.ac.uk/wmatrix/ukmanifestos2024/

@@ -1,0 +1,144 @@
+﻿party_id,jurisdiction,name,source_url
+NL_50PLUS,NL,50PLUS,https://www.rug.nl/research/dnpp/politieke-partijen/50plus/
+NL_BBB,NL,BBB,https://www.rug.nl/research/dnpp/politieke-partijen/bbb/
+NL_BIJ1,NL,BIJ1,https://www.rug.nl/research/dnpp/politieke-partijen/bij1/
+NL_BVNL,NL,BVNL,https://www.rug.nl/research/dnpp/politieke-partijen/bvnl/
+NL_CDA,NL,CDA,https://www.rug.nl/research/dnpp/politieke-partijen/cda/
+NL_CHRISTENUNIE,NL,ChristenUnie,https://www.rug.nl/research/dnpp/politieke-partijen/christenunie/
+NL_D66,NL,D66,https://www.rug.nl/research/dnpp/politieke-partijen/d66/
+NL_DENK,NL,DENK,https://www.rug.nl/research/dnpp/politieke-partijen/denk/
+NL_DE_GROENEN,NL,De Groenen,https://www.rug.nl/research/dnpp/politieke-partijen/de-groenen/
+NL_FVD,NL,Forum voor Democratie,https://www.rug.nl/research/dnpp/politieke-partijen/fvd/
+NL_GL,NL,GroenLinks,https://www.rug.nl/research/dnpp/politieke-partijen/gl/
+NL_JA21,NL,JA21,https://www.rug.nl/research/dnpp/politieke-partijen/ja21/
+NL_LEF,NL,LEF - Voor de Nieuwe Generatie,https://www.rug.nl/research/dnpp/politieke-partijen/lef/
+NL_LP,NL,Libertaire Partij (LP),https://www.rug.nl/research/dnpp/politieke-partijen/lp/
+NL_NLPLAN,NL,Nederland met een PLAN,https://www.rug.nl/research/dnpp/politieke-partijen/nlplan/
+NL_NSC,NL,Nieuw Sociaal Contract (NSC),https://www.rug.nl/research/dnpp/politieke-partijen/nsc/
+NL_PARTIJVDSPORT,NL,PartijvdSport,https://www.rug.nl/research/dnpp/politieke-partijen/partijvdsport/
+NL_PIRATENPARTIJ_NEDERLAND,NL,Piratenpartij,https://www.rug.nl/research/dnpp/politieke-partijen/piratenpartij-nederland/
+NL_PPVBASISINKOMEN,NL,Politieke Partij voor Basisinkomen,https://www.rug.nl/research/dnpp/politieke-partijen/ppvbasisinkomen/
+NL_PVDA,NL,PvdA,https://www.rug.nl/research/dnpp/politieke-partijen/pvda/
+NL_PVDD,NL,Partij voor de Dieren,https://www.rug.nl/research/dnpp/politieke-partijen/pvdd/
+NL_PVV,NL,PVV,https://www.rug.nl/research/dnpp/politieke-partijen/pvv/
+NL_SAMEN_VOOR_NEDERLAND,NL,Samen voor Nederland,https://www.rug.nl/research/dnpp/politieke-partijen/samen-voor-nederland/
+NL_SGP,NL,SGP,https://www.rug.nl/research/dnpp/politieke-partijen/sgp/
+NL_SP,NL,SP,https://www.rug.nl/research/dnpp/politieke-partijen/sp/
+NL_SPLINTER,NL,Splinter,https://www.rug.nl/research/dnpp/politieke-partijen/splinter/
+NL_VOLT,NL,Volt,https://www.rug.nl/research/dnpp/politieke-partijen/volt/
+NL_VVD,NL,VVD,https://www.rug.nl/research/dnpp/politieke-partijen/vvd/
+SE_M,SE,Moderaterna,https://snd.se/sv/vivill/party/m
+SE_S,SE,Socialdemokraterna,https://snd.se/sv/vivill/party/s
+SE_L,SE,Liberalerna,https://snd.se/sv/vivill/party/l
+SE_C,SE,Centerpartiet,https://snd.se/sv/vivill/party/c
+SE_V,SE,Vänsterpartiet,https://snd.se/sv/vivill/party/v
+SE_MP,SE,Miljöpartiet de gröna,https://snd.se/sv/vivill/party/mp
+SE_KD,SE,Kristdemokraterna,https://snd.se/sv/vivill/party/kd
+SE_SD,SE,Sverigedemokraterna,https://snd.se/sv/vivill/party/sd
+DE_CDU,DE,Christlich Demokratische Union Deutschlands,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_SPD,DE,Sozialdemokratische Partei Deutschlands,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_LINKE,DE,Die Linke,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_GRUENE,DE,BÜNDNIS 90/DIE GRÜNEN,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_CSU,DE,Christlich-Soziale Union in Bayern e.V.,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_FDP,DE,Freie Demokratische Partei,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_AFD,DE,Alternative für Deutschland,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_PIRATEN,DE,Piratenpartei Deutschland,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_NPD,DE,Nationaldemokratische Partei Deutschlands,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_FW,DE,FREIE WÄHLER,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_TIERSCHUTZPARTEI,DE,PARTEI MENSCH UMWELT TIERSCHUTZ,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_OEDP,DE,Ökologisch-Demokratische Partei,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_PARTEI,DE,"Partei für Arbeit, Rechtsstaat, Tierschutz, Elitenförderung und basisdemokratische Initiative",https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_BP,DE,Bayernpartei,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_VOLKSABSTIMMUNG,DE,Ab jetzt…Demokratie durch Volksabstimmung,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_PDV,DE,Partei der Vernunft,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_MLPD,DE,Marxistisch-Leninistische Partei Deutschlands,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_BUESO,DE,Bürgerrechtsbewegung Solidarität,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_SGP,DE,"Sozialistische Gleichheitspartei, Vierte Internationale",https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_DIE_RECHTE,DE,DIE RECHTE,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_ADD,DE,Allianz Deutscher Demokraten,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_TIERSCHUTZALLIANZ,DE,"Allianz für Menschenrechte, Tier- und Naturschutz",https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BERGPARTEI,DE,"bergpartei, die überpartei",https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BGE,DE,Bündnis Grundeinkommen; Die Grundeinkommenspartei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_DIB,DE,DEMOKRATIE IN BEWEGUNG,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_DKP,DE,Deutsche Kommunistische Partei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_DM,DE,Deutsche Mitte; Politik geht anders…,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_DIE_GRAUEN,DE,Die Grauen – Für alle Generationen,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_DU,DE,Die Urbane. Eine HipHop Partei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_GARTENPARTEI,DE,Gartenpartei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_MENSCHLICHE_WELT,DE,Menschliche Welt,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_PDH,DE,Partei der Humanisten,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_GESUNDHEITSFORSCHUNG,DE,Partei für Verjüngungsforschung,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_VPARTEI,DE,"V-Partei³ - Partei für Veränderung, Vegetarier und Veganer",https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BUENDNIS_C,DE,Bündnis C - Christen für Deutschland,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_EINHEIT,DE,DIE EINHEIT,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_VIOLETTEN,DE,Die Violetten; für spirituelle Politik,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_FAMILIE,DE,Familien-Partei Deutschlands,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_FRAUEN,DE,Feministische Partei DIE FRAUEN,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_MIETERPARTEI,DE,Mieterpartei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_NEUE_LIBERALE,DE,Neue Liberale – Die Sozialliberalen,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2017/10_17_teilnahme.html
+DE_UNABHAENGIGE,DE,UNABHÄNGIGE für bürgernahe Demokratie,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BASIS,DE,Basisdemokratische Partei Deutschland,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_BUERGERBEWEGUNG,DE,Bürgerbewegung für Fortschritt und Wandel,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_III_WEG,DE,DER DRITTE WEG,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BUENDNIS21,DE,diePinken/BÜNDNIS21,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_LIEBE,DE,Europäische Partei LIEBE,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_LKR,DE,Liberal-Konservative Reformer,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_PDF,DE,Partei des Fortschritts,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_LFK,DE,">> Partei für Kinder, Jugendliche und Familien << – Lobbyisten für Kinder –",https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_SSW,DE,Südschleswigscher Wählerverband,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_TEAM_TODENHOEFER,DE,Die Gerechtigkeitspartei – Team Todenhöfer,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_VOLT,DE,Volt Deutschland,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_SONSTIGE,DE,DIE SONSTIGEN,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_GRAUE_PANTHER,DE,Graue Panther,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_KLIMALISTEBW,DE,Klimaliste Baden-Württemberg,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_THP,DE,Thüringer Heimatpartei,https://www.bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2021/23_21_parteien-wahlteilnahme.html
+DE_BUENDNIS_DEUTSCHLAND,DE,BÜNDNIS DEUTSCHLAND,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_BSW,DE,Bündnis Sahra Wagenknecht - Vernunft und Gerechtigkeit,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_MERA25,DE,MERA25 - Gemeinsam für Europäische Unabhängigkeit,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+DE_WERTEUNION,DE,WerteUnion,https://bundeswahlleiterin.de/info/presse/mitteilungen/bundestagswahl-2025/10_25_parteien-wahlteilnahme.html
+CA_LBT,CA,Libertarian Party of Canada,https://elections.ca/res/rep/off/ovr2019app/51/data_donnees/table_tableau08.csv
+CA_CPC,CA,Conservative Party of Canada,https://www.elections.ca/res/rep/off/ovr2021app/53/data_donnees/table_tableau08.csv
+CA_LPC,CA,Liberal Party of Canada,https://www.elections.ca/res/rep/off/ovr2021app/53/data_donnees/table_tableau08.csv
+CA_NDP,CA,New Democratic Party,https://www.elections.ca/res/rep/off/ovr2021app/53/data_donnees/table_tableau08.csv
+CA_GPC,CA,Green Party of Canada,https://www.elections.ca/res/rep/off/ovr2021app/53/data_donnees/table_tableau08.csv
+CA_BQ,CA,Bloc Québécois,https://www.elections.ca/res/rep/off/ovr2021app/53/data_donnees/table_tableau08.csv
+NO_AP,NO,Arbeiderpartiet,https://www.ssb.no/en/statbank1/table/08092/
+NO_FRP,NO,Fremskrittspartiet,https://www.ssb.no/en/statbank1/table/08092/
+NO_H,NO,Høyre,https://www.ssb.no/en/statbank1/table/08092/
+NO_KRF,NO,Kristelig Folkeparti,https://www.ssb.no/en/statbank1/table/08092/
+NO_SP,NO,Senterpartiet,https://www.ssb.no/en/statbank1/table/08092/
+NO_SV,NO,Sosialistisk Venstreparti,https://www.ssb.no/en/statbank1/table/08092/
+NO_V,NO,Venstre,https://www.ssb.no/en/statbank1/table/08092/
+NO_MDG,NO,Miljøpartiet De Grønne,https://www.ssb.no/en/statbank1/table/08092/
+NO_PP,NO,Pensjonistpartiet,https://www.ssb.no/en/statbank1/table/08092/
+NO_KYST,NO,Kystpartiet,https://www.ssb.no/en/statbank1/table/08092/
+NO_RODT,NO,Rødt,https://www.ssb.no/en/statbank1/table/08092/
+NO_DEM,NO,Demokratene,https://www.ssb.no/en/statbank1/table/08092/
+NO_PDK,NO,Partiet De Kristne,https://www.ssb.no/en/statbank1/table/08092/
+NO_LIB,NO,Liberalistene,https://www.ssb.no/en/statbank1/table/08092/
+BE_NVA,BE,Nieuw-Vlaamse Alliantie,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_VB,BE,Vlaams Belang,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_MR,BE,Mouvement Réformateur,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_PTB_PVDA,BE,Parti du Travail de Belgique / Partij van de Arbeid van België,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_VOORUIT,BE,Vooruit,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_PS,BE,Parti Socialiste,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_CDV,BE,Christen-Democratisch en Vlaams,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_ENGAGES,BE,Les Engagés,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_OPENVLD,BE,Open Vlaamse Liberalen en Democraten,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_GROEN,BE,Groen,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_ECOLO,BE,Ecolo,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+BE_DEFI,BE,Démocrate Fédéraliste Indépendant,https://www.lachambre.be/pdf_sections/pri/fiche/fr_09_02.pdf
+LU_LSAP,LU,LSAP,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_DP,LU,DP,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_GRENG,LU,déi gréng,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_CSV,LU,CSV,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_LENK,LU,déi Lénk,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_ADR,LU,ADR,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+LU_PIRATEN,LU,PIRATEN,https://statistiques.public.lu/dam-assets/catalogue-publications/luxembourg-en-chiffres/2024/luxembourg-in-figures-2024.pdf#page=38
+GB_CON,GB,Conservative and Unionist Party,https://www.conservatives.com/
+GB_LAB,GB,Labour Party,https://labour.org.uk/
+GB_LD,GB,Liberal Democrats,https://www.libdems.org.uk/
+GB_GPEW,GB,Green Party of England and Wales,https://greenparty.org.uk/
+GB_PC,GB,Plaid Cymru,https://www.plaid.cymru/
+GB_SNP,GB,Scottish National Party,https://www.snp.org/
+GB_REF,GB,Reform UK,https://www.reformparty.uk/

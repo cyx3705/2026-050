@@ -20,6 +20,7 @@
     "activeRoots": [
       "b-Office",
       "b-Code",
+      "b-政党库",
       "b-Data"
     ],
     "localOnlyRoots": [
@@ -29,7 +30,8 @@
       "b-Module"
     ],
     "sourceRoots": [
-      "b-Code"
+      "b-Code",
+      "b-政党库"
     ],
     "pythonExecution": "offline-only",
     "pythonPackages": [
@@ -67,6 +69,7 @@
   },
   "documents": {
     "conventions": "b-Office/现行约定.md",
+    "partyLibrary": "b-政党库/README.md",
     "northAmerica": "b-Office/北美考据-总览.md",
     "northAmericaLand": "b-Office/北美考据-土地变迁.md"
   },
@@ -155,6 +158,7 @@
     "testDensityTiles": "python -B -X utf8 b-Code checks.test_density_tiles",
     "testFieldRegistry": "node ../2026-052-NomosCore/b-code-图引擎/tests/field-registry.mjs",
     "testPythonLayout": "python -B -X utf8 b-Code checks.test_python_layout",
+    "testPartyLibrary": "python -B -X utf8 b-Code checks.test_party_library",
     "testPointUnits": "python -B -X utf8 b-Code checks.test_point_units",
     "editBoundary": "python -B -X utf8 b-Code storage.boundary_edit",
     "testBoundaryHot": "python -B -X utf8 b-Code checks.test_boundary_hot",
@@ -252,6 +256,22 @@
     "buildNamedRiverFlowCandidates": "python -B -X utf8 b-Code water.build_named_river_flow_candidates"
   },
   "externalDependencies": [
+    {
+      "name": "Kiesraad / Rijksuniversiteit Groningen DNPP",
+      "purpose": "NOMOS-PARTY-001 荷兰参选名单、政党身份与纲领档案索引。政党库离线校验无需联网。"
+    },
+    {
+      "name": "Valmyndigheten / Svensk Nationell Datatjänst (SND) / 瑞典各党",
+      "purpose": "NOMOS-PARTY-001 瑞典国会参选政党代码、当届竞选纲领、版本与公开日期依据。离线校验无需联网。"
+    },
+    {
+      "name": "Die Bundeswahlleiterin / LpB Baden-Württemberg / 德国参选政党与网页档案",
+      "purpose": "NOMOS-PARTY-001 德国 2017、2021、2025 联邦选举参选名册、票表键、当届竞选文本与来源核查。离线校验无需联网。"
+    },
+    {
+      "name": "Elections Canada / Statistics Norway / Valgdirektoratet / Eikernytt / 加拿大与挪威当届政党及档案",
+      "purpose": "NOMOS-PARTY-001 加拿大 2019、2021 联邦选举和挪威 2021 议会选举的候选党身份、分区票表对照和竞选纲领版本。政党库离线核验无需联网。"
+    },
     {
       "name": "CuPy + NVIDIA CUDA (NVRTC)",
       "purpose": "DATA-DISPLAY-001 离线生成静态场多级显示瓦片。读取和摘要校验无需 CUDA。"

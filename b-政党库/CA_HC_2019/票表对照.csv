@@ -1,0 +1,2 @@
+﻿list_id,party_id,program_id,official_name,official_group,scope,vote_list_id,list_source,input_election,input_party_id,area_count,valid_votes,area_valid
+CA_HC_2019_LBT,CA_LBT,CA_HC_2019_LBT,Libertarian Party of Canada,Libertarian Party of Canada,electoral_district,CA_HC_2019_LBT,https://elections.ca/content.aspx?dir=rep%2Foff%2F43gedata&document=summary&lang=e&section=res,CA19,LBT,24,8367,1386071

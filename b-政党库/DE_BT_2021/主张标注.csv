@@ -1,0 +1,283 @@
+﻿list_id,issue_id,integration_target,status,position,salience,evidence_url,page_section,summary,public_date,uncertainty,annotator,review_state,source_ids,additional_evidence_url,date_basis
+DE_BT_2021_CDU,redistribution,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=73,PDF 73,提高单亲家庭所得税减免额至五千欧元。,2021-06-21,,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_CDU,civil_liberty,,ambiguous,,,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=65,"PDF 65,6",强调患者自主，反对助死商业化，改以临终关怀保障回应。,2021-06-21,未明确对非商业协助死亡的法律安排。,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_CDU,asylum,,coded,1,2,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=27,"PDF 27,28",增加安全来源国并收紧不符合居留条件者的停留。,2021-06-21,,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_CDU,integration,欧盟,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=19,PDF 19,扩大共同外交与安全政策的多数表决。,2021-06-21,,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_CDU,climate,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=42,"PDF 42,41",加快碳定价，把交通和供暖等纳入欧洲排放交易。,2021-06-21,,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_CDU,devolution,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=132,"PDF 132,76",给予地方规划步行和自行车交通的更多权限，保留各州教育权限。,2021-06-21,,Codex,unreviewed,BT21_CDU,,party_presentation
+DE_BT_2021_SPD,redistribution,,coded,2,2,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=23,PDF 23,恢复征收财富税并加强家庭支持。,2021-05-09,,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_SPD,civil_liberty,,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=43,"PDF 43,44",取消刑法第219a条并改革跨性别者相关法律。,2021-05-09,,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_SPD,asylum,,coded,-1,1,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=45,PDF 45,使获辅助保护者享有同等家庭团聚权，纳入未成年兄弟姐妹。,2021-05-09,,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_SPD,integration,欧盟,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=55,PDF 55,主张税收等事项不再要求一致同意。,2021-05-09,,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_SPD,climate,,coded,0,1,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=4,"PDF 4,8",重申到二〇四五年实现气候中和。,2021-05-09,以当届投票日已经生效的全国目标为基准。,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_SPD,devolution,,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Beschluesse/Programm/SPD-Zukunftsprogramm.pdf#page=36,PDF 36,增加州、县和市镇对照护机构选址及举办主体的决定权。,2021-05-09,,Codex,unreviewed,BT21_SPD,,party_congress
+DE_BT_2021_AFD,redistribution,,coded,1,1,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=121,"PDF 121,127,128",规定四分之一法定养老金不冲抵老年基本保障，减少劳动收入对补助的冲抵。,2021-04-11,按可兼领现金给付判断，未估计税后净分配。,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_AFD,civil_liberty,,coded,-1,1,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=111,PDF 111,提高妊娠咨询中保护胎儿的要求并推动父亲参与。,2021-04-11,,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_AFD,asylum,,coded,2,2,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=93,PDF 93,停止部分重新安置并扩大安全来源国范围。,2021-04-11,,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_AFD,integration,欧盟,coded,-2,2,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=28,"PDF 28,29",要求把欧盟还原为主权国家的联盟。,2021-04-11,,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_AFD,climate,,coded,-2,1,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=175,PDF 175,退出巴黎协定，废除二氧化碳税。,2021-04-11,,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_AFD,devolution,,coded,1,1,https://web.archive.org/web/20221130172157/https://www.afd.de/wp-content/uploads/2021/06/20210611_AfD_Programm_2021.pdf#page=159,PDF 159,主张限制联邦文化政策权限，保留州级主导权。,2021-04-11,,Codex,unreviewed,BT21_AFD,,party_congress
+DE_BT_2021_FDP,redistribution,,coded,-1,2,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=9,PDF 9,将最高所得税率的适用门槛提高到九万欧元。,2021-05-16,,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_FDP,civil_liberty,,coded,2,1,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=33,PDF 33,允许非商业代孕。,2021-05-16,,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_FDP,asylum,,coded,-1,1,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=57,"PDF 57,58",允许从境外使领馆获得人道签证，便利战争难民寻求临时保护。,2021-05-16,,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_FDP,integration,欧盟,coded,2,1,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=48,PDF 48,把欧盟发展为联邦国家。,2021-05-16,,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_FDP,climate,,coded,1,1,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=45,"PDF 45,24",将排放交易扩展到所有排放。,2021-05-16,,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_FDP,devolution,,ambiguous,,,https://www.fdp.de/sites/default/files/2021-08/FDP_BTW2021_Wahlprogramm.pdf#page=6,"PDF 6,13",主张地方自定附加税率，同时推动统一毕业考试。,2021-05-16,教育与财税权限方向存在差别。,Codex,unreviewed,BT21_FDP,,party_congress
+DE_BT_2021_LINKE,redistribution,,coded,2,2,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=86,PDF 86,对大额财富恢复累进征税。,2021-06-20,,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_LINKE,civil_liberty,,coded,2,1,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=106,PDF 106,保障当事人自主决定终止妊娠。,2021-06-20,,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_LINKE,asylum,,coded,-2,1,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=116,PDF 116,取消家庭团聚限制。,2021-06-20,,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_LINKE,integration,欧盟,coded,1,1,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=151,"PDF 151,149",倡议制宪会议并让欧洲议会监督欧洲央行。,2021-06-20,,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_LINKE,climate,,coded,2,2,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=9,PDF 9,推动工业和基础设施提前至二〇三五年实现气候中和。,2021-06-20,,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_LINKE,devolution,,ambiguous,,,https://www.die-linke.de/fileadmin/download/wahlen2021/Wahlprogramm/DIE_LINKE_Wahlprogramm_zur_Bundestagswahl_2021.pdf#page=47,"PDF 47,116",取消教育合作禁令，同时让市镇自主接收额外难民。,2021-06-20,教育和接收权限方向不一。,Codex,unreviewed,BT21_LINKE,,party_congress
+DE_BT_2021_GRUENE,redistribution,,coded,1,1,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=91,PDF 91,提高十万欧元以上收入的最高税率。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_GRUENE,civil_liberty,,coded,2,1,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=191,"PDF 191,193",主张终止妊娠去刑事化和性别身份自主决定。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_GRUENE,asylum,,coded,-2,1,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=239,"PDF 239,186",解除家庭团聚限制。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_GRUENE,integration,欧盟,coded,1,1,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=94,PDF 94,推动税务事项多数表决。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_GRUENE,climate,,coded,2,2,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=21,PDF 21,把退出煤电时间提前到二〇三〇年。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_GRUENE,devolution,,coded,1,1,https://cms.gruene.de/uploads/assets/Wahlprogramm-DIE-GRUENEN-Bundestagswahl-2021_barrierefrei.pdf#page=126,PDF 126,允许市镇制定具有约束力的护理需求规划，决定本地护理供给。,2021-06-13,,Codex,unreviewed,BT21_GRUENE,,party_congress
+DE_BT_2021_CSU,redistribution,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=73,PDF 73,提高单亲家庭所得税减免额至五千欧元。,2021-06-21,,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_CSU,civil_liberty,,ambiguous,,,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=65,"PDF 65,6",强调患者自主，反对助死商业化，改以临终关怀保障回应。,2021-06-21,未明确对非商业协助死亡的法律安排。,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_CSU,asylum,,coded,1,2,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=27,"PDF 27,28",增加安全来源国并收紧不符合居留条件者的停留。,2021-06-21,,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_CSU,integration,欧盟,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=19,PDF 19,扩大共同外交与安全政策的多数表决。,2021-06-21,,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_CSU,climate,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=42,"PDF 42,41",加快碳定价，把交通和供暖等纳入欧洲排放交易。,2021-06-21,,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_CSU,devolution,,coded,1,1,https://www.csu.de/common/download/Regierungsprogramm.pdf#page=132,"PDF 132,76",给予地方规划步行和自行车交通的更多权限，保留各州教育权限。,2021-06-21,,Codex,unreviewed,BT21_CSU,,party_presentation
+DE_BT_2021_FW,redistribution,,coded,1,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=9,PDF 9,减少对领取老年基本保障者私人保险收入的抵扣。,2021-03-18,,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_FW,civil_liberty,,coded,0,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=14,PDF 14,主张保留终止妊娠咨询制度的社会共识。,2021-03-18,,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_FW,asylum,,coded,0,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=7,PDF 7,重申现行庇护权，在原籍可安全返回前继续保护受迫害者和内战难民。,2021-03-18,遣返协定限于被拒者。,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_FW,integration,欧盟,coded,1,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=73,PDF 73,赋予欧洲议会提案权并提高欧洲公民倡议的约束力。,2021-03-18,,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_FW,climate,,coded,-1,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=27,"PDF 27,32",沿用二〇五〇年中和时间表，晚于投票时生效的德国二〇四五目标。,2021-03-18,纲领可能早于修法，未明言废除修法。,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_FW,devolution,,coded,0,1,https://web.archive.org/web/20210927155707/https://www.freiewaehler.eu/template/elemente/203/FREIE%20W%C3%84HLER_Wahlprogramm-BTW21.pdf#page=37,PDF 37,明确保留市镇以地方性规则调控空气污染和噪声的权力。,2021-03-18,仅按交通环境管理权限赋值。,Codex,unreviewed,BT21_FW,,party_congress
+DE_BT_2021_PARTEI,redistribution,,ambiguous,,,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=2,PDF 2,借议员收入讨论基本收入。,,节选具有讽刺性质。未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_PARTEI,civil_liberty,,not_mentioned,,0,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=1,PDF 1-4,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_PARTEI,asylum,,ambiguous,,,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=4,PDF 4,以夸张方式描述接收人数上限。,,无法判定实际准入规则。未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_PARTEI,integration,欧盟,ambiguous,,,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=4,PDF 4,涉及退出欧盟公投。,,讽刺体，不能按字面赋分。未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_PARTEI,climate,,ambiguous,,,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=3,PDF 3,以排放增长作讽刺。,,没有可直接解释的约束目标。未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_PARTEI,devolution,,not_mentioned,,0,https://www.bundestagswahl-bw.de/fileadmin/bundestagswahl-bw/pdf/Die-PARTEI-Wahlprogramm-2021.pdf#page=4,PDF 4,涉及市镇代表的行为规范，未见央地事权条款。,,未核定选前公开日。,Codex,unreviewed,BT21_PARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,redistribution,,coded,2,1,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,网页段 293 · Grundeinkommen,推动引入无条件基本收入。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,civil_liberty,,coded,1,1,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,网页段 335 · Intersexuellenrechtes,改革跨性别与间性人法律，扩大自主决定。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,asylum,,coded,-1,1,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,网页段 278 · Herkunftsländer,废除安全来源国分类制度。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,integration,,not_mentioned,,0,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,网页段 1-373,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,climate,,coded,2,2,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,"网页段 79,82 · Kohleausstieg",二〇三〇年前退出煤电，提高车辆碳税。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_TIERSCHUTZPARTEI,devolution,,coded,-1,1,https://www.tierschutzpartei.de/wahlprogramm-bundestagswahl-2021/,网页段 237 · Kooperationsverbot,取消高等教育经费方面的联邦合作禁令。,,未核定选前公开日。,Codex,unreviewed,BT21_TIERSCHUTZPARTEI,,election_edition_only
+DE_BT_2021_NPD,redistribution,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_NPD,civil_liberty,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_NPD,asylum,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_NPD,integration,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_NPD,climate,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_NPD,devolution,,missing_document,,,,,该届资料索引无纲领链接，竞选首页未确认完整文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PIRATEN,redistribution,,coded,2,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=79,PDF 79,引入普遍无条件基本收入。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_PIRATEN,civil_liberty,,coded,2,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=99,PDF 99,废除原跨性别者法并改变性别身份法律安排。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_PIRATEN,asylum,,coded,-2,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=15,PDF 15,删除基本法对庇护权的多项限制，允许境外申请。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_PIRATEN,integration,欧盟,coded,2,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=115,PDF 115,建立欧洲共和国。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_PIRATEN,climate,,coded,2,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=61,PDF 61,在二〇二四年前退出煤电。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_PIRATEN,devolution,,coded,-1,1,https://wiki.piratenpartei.de/wiki/images/9/9e/Wahlprogramm_zur_Bundestagswahl_2021_der_Piratenpartei_Deutschland.pdf#page=45,PDF 45,取消联邦与州教育合作禁令，扩大联邦参与。,2021-07-28,,Codex,unreviewed,BT21_PIRATEN,,file_last_modified
+DE_BT_2021_OEDP,redistribution,,coded,1,1,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=19,"PDF 19,25",提高个人所得税最高边际税率，设儿童基本收入。,2021-07-07,,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_OEDP,civil_liberty,,not_mentioned,,0,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=1,PDF 1-44,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2021-07-07,,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_OEDP,asylum,,ambiguous,,,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=29,PDF 29,为融入较快且能自给者提供家庭团聚保障。,2021-07-07,对象泛指移民，未明确受保护人员规则。,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_OEDP,integration,欧盟,coded,1,1,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=37,"PDF 37,41",统一禁止企业向政党捐款并制定有约束力的肉类标识制度。,2021-07-07,,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_OEDP,climate,,coded,2,2,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=6,PDF 6,要求在二〇三〇年达到气候中和。,2021-07-07,,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_OEDP,devolution,,coded,1,1,https://www.oedp.de/fileadmin/user_upload/01-instanzen/00/programm/programme/OEDPWahlprogrammBundestagswahl2021.pdf#page=13,PDF 13,允许市镇为新建多层住房指定限价房面积比例。,2021-07-07,限于住房规划。,Codex,unreviewed,BT21_OEDP,,file_last_modified
+DE_BT_2021_VPARTEI,redistribution,,coded,2,1,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=43,"PDF 43,11",以无条件基本收入弥补社会保障缺口。,2021-08-10,,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_VPARTEI,civil_liberty,,coded,1,1,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=24,"PDF 24,25",改革官方性别登记，平等适用收养权。,2021-08-10,,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_VPARTEI,asylum,,ambiguous,,,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=41,PDF 41,同时讨论安全来源国共识和家庭团聚安排。,2021-08-10,分配方案不直接决定准入人数。,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_VPARTEI,integration,欧盟,coded,1,1,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=41,PDF 41,支持欧洲议会获得提案权。,2021-08-10,,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_VPARTEI,climate,,coded,2,1,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=9,PDF 9,要求在当届任期内退出煤电。,2021-08-10,,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_VPARTEI,devolution,,coded,-1,1,https://web.archive.org/web/20210926151546/https://v-partei.de/wp-content/uploads/V-Partei%C2%B3-Wahlprogramm-BTW-2021.pdf#page=25,PDF 25,取消基本法关于联邦与州合作的禁令。,2021-08-10,,Codex,unreviewed,BT21_VPARTEI,,archive_last_modified
+DE_BT_2021_DIB,redistribution,,coded,2,1,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=18,PDF 18,推动无条件基本收入并保留失业给付。,2021-09-04,,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_DIB,civil_liberty,,coded,2,1,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=35,PDF 35,废除刑法第218和219条。,2021-09-04,,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_DIB,asylum,,ambiguous,,,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=43,PDF 43,反对阻碍海上救助，批评欧洲设障。,2021-09-04,未给出庇护资格或接收规则的具体改动。,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_DIB,integration,欧盟,coded,1,1,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=42,PDF 42,把立法动议权从欧委会移交欧洲议会。,2021-09-04,,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_DIB,climate,,ambiguous,,,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=23,"PDF 23,25",到二〇四〇年可再生能源占九成。,2021-09-04,该目标与全经济净排放约束不直接可比。,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_DIB,devolution,,coded,-2,1,https://web.archive.org/web/20210927035327/https://bewegung.jetzt/wp-content/uploads/2021/08/BTW-Programm-2021-Web.pdf#page=46,PDF 46,反对教育联邦制，主张全国统一教育权限。,2021-09-04,,Codex,unreviewed,BT21_DIB,,archive_last_modified
+DE_BT_2021_BP,redistribution,,ambiguous,,,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=3,PDF 3,要求长期降税并拒绝财富税。,2021-08-06,未说明所得税档次或转移规模。,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_BP,civil_liberty,,not_mentioned,,0,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=1,PDF 1-6,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2021-08-06,,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_BP,asylum,,not_mentioned,,0,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=1,PDF 1-6,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,2021-08-06,,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_BP,integration,,not_mentioned,,0,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=1,PDF 1-6,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,2021-08-06,,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_BP,climate,,coded,-1,1,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=6,PDF 6,反对征收碳税。,2021-08-06,,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_BP,devolution,,coded,2,2,https://bayernpartei.de/wp-content/uploads/2021/08/Bundestagswahlprogramms-2021-der-Bayernpartei.pdf#page=3,"PDF 3,4",将权力归还各州并强化市镇权限。,2021-08-06,,Codex,unreviewed,BT21_BP,,file_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,redistribution,,coded,1,1,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=4,"PDF 4,8",把保障制度改造成有条件的保证收入。,2021-08-10,,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,civil_liberty,,ambiguous,,,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=9,"PDF 9,10",讨论同性伴侣与收养权。,2021-08-10,包含早期立法回顾，新增权利边界不清。,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,asylum,,ambiguous,,,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=15,PDF 15,支持接收战争难民，要求方案适应实际情况。,2021-08-10,缺乏相对现行准入制度的改动。,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,integration,,not_mentioned,,0,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=1,PDF 1-24,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,2021-08-10,,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,climate,,not_mentioned,,0,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=16,"PDF 16,21",讨论畜牧业排放与环境保护，未明确全国减排约束调整。,2021-08-10,,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_TIERSCHUTZALLIANZ,devolution,,not_mentioned,,0,https://web.archive.org/web/20210927161817/https://www.tierschutzallianz.de/images/materialien/wahlen/Wahlen2021/Wahlprogramm_BTW2021.pdf#page=1,PDF 1-24,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2021-08-10,,Codex,unreviewed,BT21_TIERSCHUTZALLIANZ,,archive_last_modified
+DE_BT_2021_MLPD,redistribution,,coded,2,1,https://www.mlpd.de/broschueren/wahlprogramm/,"网页段 82,84 · Arbeitslosengeldes",延长失业金、引入最低保障并提高养老金水平。,,未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_MLPD,civil_liberty,,coded,2,1,https://www.mlpd.de/broschueren/wahlprogramm/,网页段 101 · Schwangerschaftsabbrüchen,废除刑法第218和219条。,,未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_MLPD,asylum,,coded,-2,1,https://www.mlpd.de/broschueren/wahlprogramm/,网页段 134 · Asylrecht,为受压迫者提供不受限制的庇护权。,,附反法西斯前提。未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_MLPD,integration,,not_mentioned,,0,https://www.mlpd.de/broschueren/wahlprogramm/,网页段 1-191,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_MLPD,climate,,coded,2,1,https://www.mlpd.de/broschueren/wahlprogramm/,网页段 110 · erneuerbare,要求到二〇三〇年全面改用可再生清洁能源，同时反对向民众转嫁碳价。,,未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_MLPD,devolution,,not_mentioned,,0,https://www.mlpd.de/broschueren/wahlprogramm/,网页段 1-191,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_MLPD,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,redistribution,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及所得税累进程度或现金转移的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,civil_liberty,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,asylum,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,integration,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,climate,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_GESUNDHEITSFORSCHUNG,devolution,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2021,网页段 1-16,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2021_MENSCHLICHE_WELT,redistribution,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_MENSCHLICHE_WELT,civil_liberty,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_MENSCHLICHE_WELT,asylum,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_MENSCHLICHE_WELT,integration,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_MENSCHLICHE_WELT,climate,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_MENSCHLICHE_WELT,devolution,,missing_document,,,,,相关下载指向二〇一九年版本，未能确认二〇二一年适用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DKP,redistribution,,coded,2,1,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=7,PDF 7,取消原基本保障体系，失业保险金无限期发放。,2021-08-13,,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DKP,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=1,PDF 1-20,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2021-08-13,,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DKP,asylum,,not_mentioned,,0,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=1,PDF 1-20,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,2021-08-13,,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DKP,integration,,not_mentioned,,0,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=4,"PDF 4,5",反对制裁与军备政策，未据此推断共同决策权限。,2021-08-13,,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DKP,climate,,ambiguous,,,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=15,"PDF 15,16",反对碳税并提出建筑节能与能源转型。,2021-08-13,不明是否要求取消约束或另选工具。,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DKP,devolution,,not_mentioned,,0,https://web.archive.org/web/20210926151517/https://dkp.de/wp-content/uploads/programmatik/Wahlprogramm_2021.pdf#page=6,"PDF 6,11",讨论财政困难和文化支出，未据此推断地方授权。,2021-08-13,,Codex,unreviewed,BT21_DKP,,archive_last_modified
+DE_BT_2021_DIE_GRAUEN,redistribution,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DIE_GRAUEN,civil_liberty,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DIE_GRAUEN,asylum,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DIE_GRAUEN,integration,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DIE_GRAUEN,climate,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DIE_GRAUEN,devolution,,missing_document,,,,,本届索引所指短纲针对柏林，州议会同日改选，不能确认其属于联邦竞选。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUESO,redistribution,,not_mentioned,,0,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,网页段 9-87,所核文本中未定位到明确涉及所得税累进程度或现金转移的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_BUESO,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,网页段 9-87,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_BUESO,asylum,,not_mentioned,,0,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,网页段 9-87,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_BUESO,integration,欧盟,ambiguous,,,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,"网页段 73,76 · EU-Auflagen",要求减少欧盟农业监管负担并重组欧盟财政。,,未明确主张由哪一级掌握决定权。未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_BUESO,climate,,coded,-1,1,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,"网页段 41,42 · Zertifikaten",反对现行减排措施及碳交易，主张增加包括煤气发电在内的能源供给。,,未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_BUESO,devolution,,not_mentioned,,0,https://web.archive.org/web/20211027222521/http://wahlen2021.bueso.de/?page_id=16/dafuerbueso,网页段 9-87,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_BUESO,,election_edition_only
+DE_BT_2021_PDH,redistribution,,coded,2,1,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=7,PDF 7,引入无条件基本收入。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_PDH,civil_liberty,,coded,2,1,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=9,"PDF 9,7",允许医生在当事人意愿明确时实施主动安乐死。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_PDH,asylum,,not_mentioned,,0,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=1,PDF 1-16,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_PDH,integration,欧盟,coded,2,1,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=14,PDF 14,建立民主的欧洲共和国及共同公民身份。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_PDH,climate,,coded,1,1,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=3,PDF 3,要求以足够高的碳税或排放交易提高排放成本。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_PDH,devolution,,not_mentioned,,0,https://web.archive.org/web/20230611014634/https://www.pdh.eu/wp-content/uploads/DieHumanisten_Wahlprogramm_BTW-2021.pdf#page=9,PDF 9,统一薪酬协议不直接等于央地事权调整。,2021-06-30,,Codex,unreviewed,BT21_PDH,,archive_last_modified
+DE_BT_2021_GARTENPARTEI,redistribution,,not_mentioned,,0,https://gartenpartei.eu/2021-bundestagswahl/,网页段 8-71,所核文本中未定位到明确涉及所得税累进程度或现金转移的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_GARTENPARTEI,civil_liberty,,not_mentioned,,0,https://gartenpartei.eu/2021-bundestagswahl/,网页段 8-71,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_GARTENPARTEI,asylum,,ambiguous,,,https://gartenpartei.eu/2021-bundestagswahl/,"网页段 70,71 · Asyl ist",要求维护庇护权且防止滥用。,,无明确准入门槛。未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_GARTENPARTEI,integration,欧盟,coded,-1,1,https://gartenpartei.eu/2021-bundestagswahl/,网页段 33 · Zuständigkeiten,自然资源管理职权从欧盟交回各州。,,未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_GARTENPARTEI,climate,,ambiguous,,,https://gartenpartei.eu/2021-bundestagswahl/,"网页段 55,56,57 · Klimaziele",质疑相关能源政策并调整附加费分担。,,对排放总约束的方向不明。未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_GARTENPARTEI,devolution,,not_mentioned,,0,https://gartenpartei.eu/2021-bundestagswahl/,网页段 33 · Bundesländer,讨论由欧盟转交各州，未将跨层级转移重复解释为德国中央向地方授权。,,未核定选前公开日。,Codex,unreviewed,BT21_GARTENPARTEI,,election_edition_only
+DE_BT_2021_DU,redistribution,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DU,civil_liberty,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DU,asylum,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DU,integration,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DU,climate,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_DU,devolution,,missing_document,,,,,当届党代会通知区分党纲与选举纲领，仅核到党纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SGP,redistribution,,ambiguous,,,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 3 · Sozialleistungen,批评削减社会福利。,2021-02-04,未给出转移方案。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_SGP,civil_liberty,,not_mentioned,,0,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 1-40,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2021-02-04,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_SGP,asylum,,ambiguous,,,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 25 · Massenabschiebung,批评大规模遣返及接收条件。,2021-02-04,未给出庇护准入调整。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_SGP,integration,欧盟,ambiguous,,,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 37 · Vereinigung Europas,主张从下而上重组欧洲，同时反对现有欧盟。,2021-02-04,替代制度与现有成员国权限不可直接比较。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_SGP,climate,,not_mentioned,,0,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 1-40,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,2021-02-04,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_SGP,devolution,,not_mentioned,,0,https://www.wsws.org/de/articles/2021/02/04/wahl-f04.html,网页段 1-40,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2021-02-04,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT21_SGP,,party_release
+DE_BT_2021_BASIS,redistribution,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BASIS,civil_liberty,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BASIS,asylum,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BASIS,integration,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BASIS,climate,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BASIS,devolution,,missing_document,,,,,美因茨地方网页的文本写明属会员讨论稿，未确认为全党定稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS_C,redistribution,,coded,1,1,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=4,"PDF 4,6",儿童津贴从受孕起计，并提出育儿给付。,2021-07-25,,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUENDNIS_C,civil_liberty,,coded,-2,1,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=4,PDF 4,禁止终止妊娠和代孕。,2021-07-25,,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUENDNIS_C,asylum,,ambiguous,,,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=18,PDF 18,要求受控入境并保障庇护权，对家庭团聚持保留态度。,2021-07-25,没有明确的资格或配额改动。,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUENDNIS_C,integration,欧盟,coded,-1,1,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=16,"PDF 16,17",主张主权民族国家的邦联，限制欧委会提案权。,2021-07-25,,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUENDNIS_C,climate,,not_mentioned,,0,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=1,PDF 1-24,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,2021-07-25,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUENDNIS_C,devolution,,not_mentioned,,0,https://web.archive.org/web/20210924114754/https://buendnis-c.de/wp-content/uploads/2021/01/Kurzprogramm-01-2021_ONLINE.pdf#page=16,PDF 16,辅助性原则的论述针对欧盟，未作为德国国内分权证据。,2021-07-25,,Codex,unreviewed,BT21_BUENDNIS_C,,campaign_link
+DE_BT_2021_BUERGERBEWEGUNG,redistribution,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUERGERBEWEGUNG,civil_liberty,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUERGERBEWEGUNG,asylum,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUERGERBEWEGUNG,integration,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUERGERBEWEGUNG,climate,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUERGERBEWEGUNG,devolution,,missing_document,,,,,当届索引未列全国竞选纲领，政党登记文件不代替。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_III_WEG,redistribution,,coded,1,1,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 54 · Kindergeld,提高儿童金，新增母亲津贴。,,资格限定不能据此概括为普惠。未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_III_WEG,civil_liberty,,coded,-2,1,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 58 · Ehe für alle,取消同性婚姻平权。,,未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_III_WEG,asylum,,coded,2,1,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 79 · Asylrecht,明确主张收紧庇护法。,,未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_III_WEG,integration,欧盟,coded,-2,1,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 21 · Austritt,要求退出欧盟。,,未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_III_WEG,climate,,not_mentioned,,0,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 1-171,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_III_WEG,devolution,,not_mentioned,,0,https://web.archive.org/web/20210927062218/https://der-dritte-weg.info/2021/07/10-punkte-wahlprogramm-zur-bundestagswahl-am-26-september-2021/,网页段 1-171,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT21_III_WEG,,election_edition_only
+DE_BT_2021_BUENDNIS21,redistribution,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS21,civil_liberty,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS21,asylum,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS21,integration,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS21,climate,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BUENDNIS21,devolution,,missing_document,,,,,当届索引未列纲领，媒体介绍无法代替原文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,redistribution,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,civil_liberty,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,asylum,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,integration,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,climate,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LIEBE,devolution,,missing_document,,,,,未核到届次明确的党方文本，不据投票问卷赋分。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LKR,redistribution,,ambiguous,,,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=18,PDF 18,单一税率配合负所得税抵免。,,税率扁平化和低收入补助并存。未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_LKR,civil_liberty,,coded,0,1,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=22,PDF 22,明确尊重已有同性婚姻及按儿童利益决定收养。,,未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_LKR,asylum,,coded,1,1,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=40,PDF 40,对使用虚假证件者拒绝庇护。,,未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_LKR,integration,欧盟,coded,-2,1,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=49,PDF 49,要求重要权限由成员国保留或收回。,,未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_LKR,climate,,ambiguous,,,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=35,"PDF 35,36",批评现有减排路径，改为向公民分配国际排放配额。,,未给出新配额总量。未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_LKR,devolution,,ambiguous,,,https://wirbuerger.de/wp-content/uploads/sites/2/2021/12/LKR-Programm-zur-Bundestagswahl-2021.pdf#page=7,PDF 7,肯定分权，同时容许州界合并及职权重整。,,无明确权限转移方向。未核定选前公开日。,Codex,unreviewed,BT21_LKR,,election_edition_only
+DE_BT_2021_PDF,redistribution,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PDF,civil_liberty,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PDF,asylum,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PDF,integration,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PDF,climate,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_PDF,devolution,,missing_document,,,,,当届未核到竞选纲领，不沿用二〇二五年纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_LFK,redistribution,,coded,1,1,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=2,PDF 2,增加儿童金并给家庭更多税收减免。,,未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_LFK,civil_liberty,,ambiguous,,,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=2,PDF 2,支持社会接纳多种家庭形式。,,未明确家庭权利立法变化。未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_LFK,asylum,,not_mentioned,,0,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=1,PDF 1-2,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_LFK,integration,,not_mentioned,,0,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=1,PDF 1-2,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_LFK,climate,,not_mentioned,,0,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=1,PDF 1-2,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_LFK,devolution,,not_mentioned,,0,https://web.archive.org/web/20210927154715/https://jimdo-storage.global.ssl.fastly.net/file/13aedd48-d8b7-41d1-9a0e-269eef1cb4d2/Wahlprogramm2-seitig.pdf#page=1,PDF 1-2,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT21_LFK,,election_edition_only
+DE_BT_2021_SSW,redistribution,,coded,1,1,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=53,PDF 53,提出开征财富税并减轻低收入群体的所得税。,2021-05-31,,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_SSW,civil_liberty,,coded,2,1,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=39,PDF 39,推动终止妊娠去刑事化。,2021-05-31,,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_SSW,asylum,,coded,-1,1,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=72,"PDF 72,5",保障无人陪伴未成年人家庭团聚，支持扩大接收。,2021-05-31,,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_SSW,integration,欧盟,coded,1,1,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=54,PDF 54,主张统一征收欧盟金融交易税。,2021-05-31,,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_SSW,climate,,coded,2,1,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=18,PDF 18,加速退出煤电，建设二〇三五年中和能源体系。,2021-05-31,,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_SSW,devolution,,ambiguous,,,https://www.ssw.de/fileadmin/user_upload/Bundestagswahlprogramm_2021-08.05.21.pdf#page=62,PDF 62,强调文化联邦制下的合作。,2021-05-31,未明确扩大哪一级权限。,Codex,unreviewed,BT21_SSW,,file_last_modified
+DE_BT_2021_TEAM_TODENHOEFER,redistribution,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_TEAM_TODENHOEFER,civil_liberty,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_TEAM_TODENHOEFER,asylum,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_TEAM_TODENHOEFER,integration,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_TEAM_TODENHOEFER,climate,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_TEAM_TODENHOEFER,devolution,,missing_document,,,,,可见政党纲领未明确作为该届选举纲领，未采用。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,redistribution,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,civil_liberty,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,asylum,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,integration,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,climate,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_UNABHAENGIGE,devolution,,missing_document,,,,,党方当届页面仍是讨论通知，仅链接二〇〇五年联邦及二〇〇四年欧洲选举旧稿。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLT,redistribution,,coded,1,1,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=58,"PDF 58,59",重设所得税档，最高边际税率提高至百分之五十三。,,同时取消两项附加税，按重设税率表的明确累进安排判断。未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLT,civil_liberty,,coded,2,1,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=162,PDF 162,合法化非商业代孕。,,未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLT,asylum,,coded,-2,1,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=157,PDF 157,取消辅助保护人员家庭团聚上限。,,未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLT,integration,欧盟,coded,2,2,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=14,PDF 14,建设联邦制欧洲共和国。,,未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLT,climate,,coded,2,1,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=3,PDF 3,到二〇三五年二氧化碳中和、二〇四〇年气候中和。,,未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLT,devolution,,coded,-1,1,https://voltdeutschland.org/storage/assets-de/pdf/btw_wahl_2021/volt-btw21-wahlprogramm.pdf#page=107,PDF 107,取消教育合作禁令，成立联邦教育委员会。,,未核定选前公开日。,Codex,unreviewed,BT21_VOLT,,election_edition_only
+DE_BT_2021_VOLKSABSTIMMUNG,redistribution,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLKSABSTIMMUNG,civil_liberty,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLKSABSTIMMUNG,asylum,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLKSABSTIMMUNG,integration,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLKSABSTIMMUNG,climate,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_VOLKSABSTIMMUNG,devolution,,missing_document,,,,,通用党纲节选涵盖地方、州、联邦和欧洲选举，无当届专门版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,redistribution,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,civil_liberty,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,asylum,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,integration,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,climate,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_BERGPARTEI,devolution,,missing_document,,,,,未核到本届选区竞选文本，不沿用二〇一七年材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,redistribution,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,civil_liberty,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,asylum,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,integration,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,climate,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_SONSTIGE,devolution,,missing_document,,,,,确认是独立参选的政党，并非票表其他项。未核到该届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,redistribution,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,civil_liberty,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,asylum,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,integration,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,climate,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_FAMILIE,devolution,,missing_document,,,,,当届资料索引无文本，不采用欧洲议会竞选材料。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,redistribution,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,civil_liberty,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,asylum,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,integration,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,climate,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_GRAUE_PANTHER,devolution,,missing_document,,,,,未核到该届联邦纲领，不能与同届 Die Grauen 合并。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,redistribution,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,civil_liberty,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,asylum,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,integration,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,climate,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_KLIMALISTEBW,devolution,,missing_document,,,,,未核到该届联邦参选纲领，未使用巴登符腾堡州选纲。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,redistribution,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,civil_liberty,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,asylum,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,integration,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,climate,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2021_THP,devolution,,missing_document,,,,,选区候选人材料不足以代表该届政党纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,

@@ -1,0 +1,15 @@
+﻿list_id,party_id,program_id,official_name,official_group,scope,vote_list_id,list_source,input_election,input_party_id,area_count,valid_votes,area_valid
+NO_ST_2021_AP,NO_AP,NO_ST_2021_AP,Arbeiderpartiet,01,municipality,NO_ST_2021_01,https://www.ssb.no/en/statbank1/table/08092/,NO21,01,356,783394,2984187
+NO_ST_2021_FRP,NO_FRP,NO_ST_2021_FRP,Fremskrittspartiet,02,municipality,NO_ST_2021_02,https://www.ssb.no/en/statbank1/table/08092/,NO21,02,356,346474,2984187
+NO_ST_2021_H,NO_H,NO_ST_2021_H,Høyre,03,municipality,NO_ST_2021_03,https://www.ssb.no/en/statbank1/table/08092/,NO21,03,356,607316,2984187
+NO_ST_2021_KRF,NO_KRF,NO_ST_2021_KRF,Kristelig Folkeparti,04,municipality,NO_ST_2021_04,https://www.ssb.no/en/statbank1/table/08092/,NO21,04,356,113344,2984187
+NO_ST_2021_SP,NO_SP,NO_ST_2021_SP,Senterpartiet,05,municipality,NO_ST_2021_05,https://www.ssb.no/en/statbank1/table/08092/,NO21,05,356,402961,2984187
+NO_ST_2021_SV,NO_SV,NO_ST_2021_SV,Sosialistisk Venstreparti,06,municipality,NO_ST_2021_06,https://www.ssb.no/en/statbank1/table/08092/,NO21,06,356,228063,2984187
+NO_ST_2021_V,NO_V,NO_ST_2021_V,Venstre,07,municipality,NO_ST_2021_07,https://www.ssb.no/en/statbank1/table/08092/,NO21,07,356,137433,2984187
+NO_ST_2021_MDG,NO_MDG,NO_ST_2021_MDG,Miljøpartiet De Grønne,08,municipality,NO_ST_2021_08,https://www.ssb.no/en/statbank1/table/08092/,NO21,08,356,117647,2984187
+NO_ST_2021_PP,NO_PP,NO_ST_2021_PP,Pensjonistpartiet,10,municipality,NO_ST_2021_10,https://www.ssb.no/en/statbank1/table/08092/,NO21,10,317,19006,2852494
+NO_ST_2021_KYST,NO_KYST,NO_ST_2021_KYST,Kystpartiet,44,municipality,NO_ST_2021_44,https://www.ssb.no/en/statbank1/table/08092/,NO21,44,26,171,683037
+NO_ST_2021_RODT,NO_RODT,NO_ST_2021_RODT,Rødt,55,municipality,NO_ST_2021_55,https://www.ssb.no/en/statbank1/table/08092/,NO21,55,356,140931,2984187
+NO_ST_2021_DEM,NO_DEM,NO_ST_2021_DEM,Demokratene,122,municipality,NO_ST_2021_122,https://www.ssb.no/en/statbank1/table/08092/,NO21,122,356,34068,2984187
+NO_ST_2021_PDK,NO_PDK,NO_ST_2021_PDK,Partiet De Kristne,123,municipality,NO_ST_2021_123,https://www.ssb.no/en/statbank1/table/08092/,NO21,123,356,10448,2984187
+NO_ST_2021_LIB,NO_LIB,NO_ST_2021_LIB,Liberalistene,133,municipality,NO_ST_2021_133,https://www.ssb.no/en/statbank1/table/08092/,NO21,133,356,4520,2984187

@@ -16,6 +16,7 @@
 | [`project.manifest.json`](./project.manifest.json) | 项目身份、活动目录与全量离线构建/验证命令 |
 | [`b-Office/现行约定.md`](./b-Office/现行约定.md) | 数据工厂职责边界、路径约定与存量规格入口 |
 | `b-Code/` | Python GIS 数据构建、历史疆界编译与数据验证脚本 |
+| [`b-政党库/`](./b-政党库/README.md) | 独立的政党、历届名单、纲领与主张标注表，不参与场包构建 |
 | `b-Data/` | 本地数据区（不入 Git）：根目录直接存放 `catalog.sqlite` 和十一个场包，上游原件单独归档 |
 | `b-Backup/` | 本机备份与第三方归档，按需存放，不入 Git，不参与项目文档检查 |
 

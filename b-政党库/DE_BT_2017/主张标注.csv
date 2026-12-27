@@ -1,0 +1,253 @@
+﻿list_id,issue_id,integration_target,status,position,salience,evidence_url,page_section,summary,public_date,uncertainty,annotator,review_state,source_ids,additional_evidence_url,date_basis
+DE_BT_2017_CDU,redistribution,,coded,-1,2,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=34,PDF 34,将较高档所得税起征点上移至六万欧元并压平中间税档。,2017-07-03,同页亦提高子女免税额，未据此估算净收入。,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_CDU,civil_liberty,,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=25,PDF 25,尊重不同共同生活形式，反对国家规定唯一家庭模式。,2017-07-03,原则性承诺。,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_CDU,asylum,,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=63,"PDF 63,64",拟把阿尔及利亚、摩洛哥和突尼斯列为安全来源国，同时履行既有重新安置义务。,2017-07-03,,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_CDU,integration,欧盟,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=57,PDF 57,支持欧洲防务联盟及共同防务基金。,2017-07-03,,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_CDU,climate,,coded,0,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=69,"PDF 69,70",重申巴黎协定并按步骤执行既定能源及气候目标。,2017-07-03,,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_CDU,devolution,,ambiguous,,,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=36,PDF 36,提及联邦已接管助学金经费。,2017-07-03,回顾既有改革，未由此推断新增职权。,Codex,unreviewed,BT17_CDU,,party_presentation
+DE_BT_2017_SPD,redistribution,,coded,1,2,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=52,PDF 52,提高高收入档税率至百分之四十五，同时上移门槛，减轻中低收入负担。,2017-07-14,,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_SPD,civil_liberty,,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=84,PDF 84,支持多样家庭并改革跨性别法律。,2017-07-14,,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_SPD,asylum,,coded,-1,1,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=76,PDF 76,反对延长暂停家庭团聚的措施。,2017-07-14,,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_SPD,integration,欧盟,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=98,"PDF 98,99",推进欧洲货币基金和共同防务联盟。,2017-07-14,,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_SPD,climate,,coded,1,1,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=62,"PDF 62,63",提出把减排要求纳入全国气候法并强化排放交易。,2017-07-14,,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_SPD,devolution,,coded,-1,1,https://www.spd.de/fileadmin/Dokumente/Regierungsprogramm/SPD_Regierungsprogramm_BTW_2017_A5_RZ_WEB.pdf#page=13,PDF 13,取消教育领域的央地合作限制，允许联邦直接介入地方教育设施。,2017-07-14,只涉及教育。,Codex,unreviewed,BT17_SPD,,file_last_modified
+DE_BT_2017_LINKE,redistribution,,coded,2,2,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=11,PDF 11,对超高收入部分设百分之六十的富人税。,2017-07-18,,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_LINKE,civil_liberty,,coded,2,1,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=70,PDF 70,从刑法删除限制终止妊娠的第218和219条。,2017-07-18,,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_LINKE,asylum,,coded,-2,1,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=114,PDF 114,扩大团聚亲属范围并取消相关德语测试。,2017-07-18,,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_LINKE,integration,欧盟,ambiguous,,,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=105,PDF 105,支持加强欧洲议会，但同时限制进一步向欧盟让渡权限。,2017-07-18,内部民主与成员授权的方向不同。,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_LINKE,climate,,coded,2,2,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=83,PDF 83,最迟二〇三五年退出煤电。,2017-07-18,,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_LINKE,devolution,,coded,1,1,https://www.die-linke.de/fileadmin/download/wahlen2017/wahlprogramm2017/die_linke_wahlprogramm_2017.pdf#page=43,PDF 43,给市镇对联邦层面相关议题的主动议事权。,2017-07-18,,Codex,unreviewed,BT17_LINKE,,file_last_modified
+DE_BT_2017_GRUENE,redistribution,,coded,1,1,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=194,PDF 194,对超级富豪实行财富税。,2017-07-20,,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_GRUENE,civil_liberty,,coded,1,1,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=123,PDF 123,要求组阁协议确保婚姻平权。,2017-07-20,德国当年已通过婚姻平权法，投票时尚未生效，仅记录实施方向。,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_GRUENE,asylum,,coded,-2,1,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=105,"PDF 105,107",反对安全来源国制度，恢复受辅助保护者的家庭团聚。,2017-07-20,,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_GRUENE,integration,欧盟,coded,2,1,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=74,PDF 74,要求欧洲议会成为欧洲决策的中心。,2017-07-20,,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_GRUENE,climate,,coded,2,2,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=54,"PDF 54,233",立即关闭污染最重的二十座煤电厂，目标二〇三〇年全部以可再生能源供电。,2017-07-20,,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_GRUENE,devolution,,coded,1,1,https://web.archive.org/web/20190118151219/https://www.gruene.de/fileadmin/user_upload/Dokumente/BUENDNIS_90_DIE_GRUENEN_Bundestagswahlprogramm_2017.pdf#page=62,PDF 62,增加市镇管理市区交通的法定权限。,2017-07-20,,Codex,unreviewed,BT17_GRUENE,,archive_last_modified
+DE_BT_2017_CSU,redistribution,,coded,-1,2,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=34,PDF 34,将较高档所得税起征点上移至六万欧元并压平中间税档。,2017-07-03,同页亦提高子女免税额，未据此估算净收入。,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_CSU,civil_liberty,,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=25,PDF 25,尊重不同共同生活形式，反对国家规定唯一家庭模式。,2017-07-03,原则性承诺。,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_CSU,asylum,,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=63,"PDF 63,64",拟把阿尔及利亚、摩洛哥和突尼斯列为安全来源国，同时履行既有重新安置义务。,2017-07-03,,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_CSU,integration,欧盟,coded,1,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=57,PDF 57,支持欧洲防务联盟及共同防务基金。,2017-07-03,,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_CSU,climate,,coded,0,1,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=69,"PDF 69,70",重申巴黎协定并按步骤执行既定能源及气候目标。,2017-07-03,,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_CSU,devolution,,ambiguous,,,https://www.csu.de/common/csu/content/csu/hauptnavigation/politik/beschluesse/regierungsprogramm-2017_BF.pdf#page=36,PDF 36,提及联邦已接管助学金经费。,2017-07-03,回顾既有改革，未由此推断新增职权。,Codex,unreviewed,BT17_CSU,,party_presentation
+DE_BT_2017_FDP,redistribution,,coded,-1,1,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=122,PDF 122,上移所得税分档门槛并放缓中间档税率上升。,2017-08-07,关注累进结构，同时也减轻中等收入税负。,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_FDP,civil_liberty,,coded,2,1,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=94,"PDF 94,96",开放平等婚姻并引入非婚责任共同体。,2017-08-07,,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_FDP,asylum,,coded,-1,1,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=109,"PDF 109,70,71",允许在境外申请庇护并发放人道签证，战争难民保护按战争期限设定。,2017-08-07,只按新增安全申请通道赋分。,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_FDP,integration,欧盟,coded,1,1,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=110,PDF 110,要求按强制配额分摊难民，不参与分摊者缴款。,2017-08-07,,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_FDP,climate,,ambiguous,,,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=141,"PDF 141,139",反对德国分行业减排目标，要求对齐欧盟目标，同时扩大欧盟排放交易。,2017-08-07,国内约束放松与共同市场扩围并存，敏感性分析另按弱负向计算。,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_FDP,devolution,,coded,1,1,https://www.fdp.de/sites/default/files/uploads/2017/08/07/20170807-wahlprogramm-wp-2017-v16.pdf#page=129,PDF 129,强化联邦制下各级地方政府财政自负责任，引入地方破产制度。,2017-08-07,财政责任的转移不等于新增税权。,Codex,unreviewed,BT17_FDP,,file_last_modified
+DE_BT_2017_AFD,redistribution,,coded,-1,1,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=51,PDF 51,把连续累进改为分档征税。,2017-08-01,未量化不同收入家庭减负差异。,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_AFD,civil_liberty,,coded,-1,1,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=39,PDF 39,主张加强对终止妊娠的强制报告和处罚。,2017-08-01,,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_AFD,asylum,,coded,2,2,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=29,"PDF 29,31",以身份核实限制申请并限制家庭团聚。,2017-08-01,,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_AFD,integration,欧盟,coded,-2,2,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=7,"PDF 7,8",要求回归主权国家联盟，条件不成则退出欧盟。,2017-08-01,,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_AFD,climate,,coded,-2,1,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=65,PDF 65,撤销国内二〇五〇气候计划，退出巴黎协定。,2017-08-01,,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_AFD,devolution,,coded,1,1,https://web.archive.org/web/20230506052617/https://www.afd.de/wp-content/uploads/2017/06/2017-06-01_AfD-Bundestagswahlprogramm_Onlinefassung.pdf#page=7,"PDF 7,48",维护州文化权限，反对附带意识形态条件的上级文化补助。,2017-08-01,以州级文化权限为限。,Codex,unreviewed,BT17_AFD,,archive_last_modified
+DE_BT_2017_PIRATEN,redistribution,,coded,2,2,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=58,"PDF 58,61",支持无条件基本收入并讨论过渡制度。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_PIRATEN,civil_liberty,,coded,2,1,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=70,PDF 70,用登记伴侣制度取代婚姻概念，扩大平等法律保障。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_PIRATEN,asylum,,coded,-2,1,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=14,PDF 14,删除基本法中限制庇护权的第16a条第2至5款。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_PIRATEN,integration,欧盟,coded,2,1,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=87,PDF 87,主张建立欧洲共和国并引入直接立法参与。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_PIRATEN,climate,,coded,1,1,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=43,PDF 43,以气候法推动公共行政接近气候中和，使用能源税引导减排。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_PIRATEN,devolution,,coded,-1,1,https://bundestagswahl-2029.com/dokumente/Die-Piraten-Wahlprogramm-fuer-die-Bundestagswahl-2017.pdf#page=29,PDF 29,废除教育合作限制，允许联邦直接支持公立教育机构。,2017-06-19,,Codex,unreviewed,BT17_PIRATEN,,party_release
+DE_BT_2017_NPD,redistribution,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NPD,civil_liberty,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NPD,asylum,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NPD,integration,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NPD,climate,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NPD,devolution,,missing_document,,,,,核查竞选网站快照，未定位该届整份选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FW,redistribution,,ambiguous,,,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=17,PDF 17,调整增值税优惠税率。,2017-03-18,未能据消费税判断收入转移。,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_FW,civil_liberty,,coded,-1,1,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=11,PDF 11,反对荷兰、比利时式主动协助死亡。,2017-03-18,,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_FW,asylum,,coded,0,1,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=6,PDF 6,强调保护维持到原籍可安全返回，明确庇护应继续是临时居留权。,2017-03-18,仅指临时性，遣返速度不计。,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_FW,integration,欧盟,coded,1,1,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=53,PDF 53,赋予欧洲议会立法提案权及货币等领域共同决定权。,2017-03-18,,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_FW,climate,,coded,0,1,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=59,PDF 59,要求落实巴黎协定已有承诺。,2017-03-18,,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_FW,devolution,,coded,-1,1,https://bundestagswahl-2029.com/dokumente/FW-Wahlprogramm-2017-Die-anstaendige-Alternative.pdf#page=42,PDF 42,主张取消学校领域联邦与各州的合作禁令。,2017-03-18,,Codex,unreviewed,BT17_FW,,party_congress
+DE_BT_2017_TIERSCHUTZPARTEI,redistribution,,coded,2,1,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=8,"PDF 8,10",引入公民养老金和净财富税。,2017-08-31,,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_TIERSCHUTZPARTEI,civil_liberty,,not_mentioned,,0,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=1,PDF 1-18,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2017-08-31,,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_TIERSCHUTZPARTEI,asylum,,coded,-1,1,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=18,PDF 18,建立安全逃难路线。,2017-08-31,只计安全抵达渠道。,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_TIERSCHUTZPARTEI,integration,,not_mentioned,,0,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=1,PDF 1-18,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,2017-08-31,,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_TIERSCHUTZPARTEI,climate,,coded,1,1,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=14,PDF 14,将气候保护写入基本法，强化减少化石能源使用的约束。,2017-08-31,,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_TIERSCHUTZPARTEI,devolution,,not_mentioned,,0,https://www.tierschutzpartei.de/wp-content/uploads/2017/08/Wahlprogramm-Bundestagswahl-Tierschutzpartei-2017.pdf#page=1,PDF 1-18,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2017-08-31,,Codex,unreviewed,BT17_TIERSCHUTZPARTEI,,file_last_modified
+DE_BT_2017_OEDP,redistribution,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_OEDP,civil_liberty,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_OEDP,asylum,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_OEDP,integration,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_OEDP,climate,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_OEDP,devolution,,missing_document,,,,,党代会修订的联邦政策纲领，未确认指定为该届参选文本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PARTEI,redistribution,,ambiguous,,,https://www.die-partei.de/btw2017/,网页段 49 · Grundeinkommen,以议员薪金讽喻普遍基本收入。,,讽刺性纲领，未按字面推断制度。未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_PARTEI,civil_liberty,,not_mentioned,,0,https://www.die-partei.de/btw2017/,网页段 1-60,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_PARTEI,asylum,,ambiguous,,,https://www.die-partei.de/btw2017/,"网页段 52,53 · Obergrenze",用地中海死亡人数讽刺难民上限。,,无法还原具体准入承诺。未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_PARTEI,integration,欧盟,ambiguous,,,https://www.die-partei.de/btw2017/,网页段 51 · EU-Austritt,涉及退出欧盟公投。,,讽刺公投做法，不足以推断退出意向。未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_PARTEI,climate,,not_mentioned,,0,https://www.die-partei.de/btw2017/,网页段 1-60,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_PARTEI,devolution,,not_mentioned,,0,https://www.die-partei.de/btw2017/,网页段 1-60,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_PARTEI,,election_edition_only
+DE_BT_2017_BP,redistribution,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BP,civil_liberty,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BP,asylum,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BP,integration,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BP,climate,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BP,devolution,,missing_document,,,,,只找到常设党纲或其他届次文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,redistribution,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,civil_liberty,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,asylum,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,integration,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,climate,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VOLKSABSTIMMUNG,devolution,,missing_document,,,,,跨选举通用表述，未找到该届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,redistribution,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,civil_liberty,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,asylum,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,integration,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,climate,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDV,devolution,,missing_document,,,,,常设党纲不替代当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MLPD,redistribution,,coded,2,1,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,"网页段 67,68 · ALG I",提高并延长失业金给付，增加社会救助及基本保障。,,未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_MLPD,civil_liberty,,not_mentioned,,0,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,网页段 1-195,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_MLPD,asylum,,coded,-2,1,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,网页段 108 · Asylrecht,主张不受限制地庇护受压迫者。,,附有反法西斯前提。未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_MLPD,integration,,not_mentioned,,0,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,网页段 38 · Abgas,批评汽车排放标准的游说过程，未据此判定是否扩大共同权限。,,未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_MLPD,climate,,coded,1,1,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,"网页段 57,59 · erneuerbare",要求尽快全面转换为可再生能源。,,未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_MLPD,devolution,,not_mentioned,,0,https://www.mlpd.de/broschueren/wahlprogramm-zur-bundestagswahl-2017,网页段 1-195,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MLPD,,election_edition_only
+DE_BT_2017_BUESO,redistribution,,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=2,"PDF 2-9,12-14",残存页不足以判断所得税累进程度或现金转移。,,缺少部分页面，不判断是否缺席。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_BUESO,civil_liberty,,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=2,"PDF 2-9,12-14",残存页不足以判断家庭、婚姻或医疗伦理立法。,,缺少部分页面，不判断是否缺席。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_BUESO,asylum,,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=4,PDF 4,讨论难民危机时强调原籍地经济重建。,,可见的部分页面不足以判定庇护准入。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_BUESO,integration,欧盟,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=4,PDF 4,批评欧盟东扩。,,不能由扩员立场判定共同决策权限。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_BUESO,climate,,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=2,"PDF 2-9,12-14",残存页不足以判断温室气体减排目标或约束。,,缺少部分页面，不判断是否缺席。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_BUESO,devolution,,ambiguous,,,https://www.bueso.de/sites/default/files/images/2017_WLB_Die_Zunkunft_web.pdf#page=2,"PDF 2-9,12-14",残存页不足以判断国内州及市镇事权或财政自主权。,,缺少部分页面，不判断是否缺席。未核定选前公开日。,Codex,unreviewed,BT17_BUESO,,election_edition_only
+DE_BT_2017_SGP,redistribution,,ambiguous,,,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 25 · Renten,提出保障养老金与居住权。,2017-05-31,没有明确现金给付调整。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_SGP,civil_liberty,,not_mentioned,,0,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 1-44,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2017-05-31,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_SGP,asylum,,ambiguous,,,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 29 · Asyl,维护庇护权，反对歧视。,2017-05-31,没有给出准入条件如何变化。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_SGP,integration,欧盟,ambiguous,,,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 42 · Staaten von Europa,反对现有欧盟且主张建立社会主义欧洲联合体。,2017-05-31,没有把替代制度简单当作收回国家权限。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_SGP,climate,,not_mentioned,,0,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 1-44,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,2017-05-31,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_SGP,devolution,,not_mentioned,,0,https://www.wsws.org/de/articles/2017/05/31/pers-m31.html,网页段 1-44,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2017-05-31,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_SGP,,party_release
+DE_BT_2017_DIE_RECHTE,redistribution,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_RECHTE,civil_liberty,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_RECHTE,asylum,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_RECHTE,integration,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_RECHTE,climate,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_RECHTE,devolution,,missing_document,,,,,竞选期间网站快照未确认当届纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,redistribution,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,civil_liberty,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,asylum,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,integration,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,climate,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_ADD,devolution,,missing_document,,,,,党派介绍和竞选新闻不足以确认纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,redistribution,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,civil_liberty,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,asylum,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,integration,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,climate,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_TIERSCHUTZALLIANZ,devolution,,missing_document,,,,,档案列有当届纲领，旧链接失效，未取得可核对正文。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,redistribution,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,civil_liberty,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,asylum,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,integration,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,climate,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BERGPARTEI,devolution,,missing_document,,,,,有政党常设材料，未确认是当届参选文件。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BGE,redistribution,,coded,2,2,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,"网页段 1,5,6,13 · Grundeinkommens",唯一政策是无条件基本收入，取消财产审查及工作义务。,2017-09-16,按该届单议题参选说明与选前留存的唯一纲领交叉确认。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_BGE,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,网页段 1-13,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2017-09-16,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_BGE,asylum,,not_mentioned,,0,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,网页段 1-13,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,2017-09-16,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_BGE,integration,,not_mentioned,,0,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,网页段 1-13,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,2017-09-16,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_BGE,climate,,not_mentioned,,0,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,网页段 1-13,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,2017-09-16,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_BGE,devolution,,not_mentioned,,0,https://web.archive.org/web/20170916111723/https://www.buendnis-grundeinkommen.de/programm/,网页段 1-13,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2017-09-16,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_BGE,,archive_capture
+DE_BT_2017_DIB,redistribution,,coded,2,1,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=4,"PDF 4,3",每名儿童至少四百欧元，并提出发展普遍基本收入。,,未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DIB,civil_liberty,,coded,1,1,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=4,PDF 4,同等支持同性和异性组建的多种家庭，支持自主分娩。,,家庭待遇原则。未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DIB,asylum,,ambiguous,,,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=5,PDF 5,主张加速庇护审批，反对遣返融入良好的移民。,,后者对象广于庇护申请者。未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DIB,integration,欧盟,coded,2,1,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=5,PDF 5,长期建立欧洲联邦共和国。,,未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DIB,climate,,coded,1,1,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=4,PDF 4,为降低温室气体排放引入排放罚金。,,未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DIB,devolution,,not_mentioned,,0,https://web.archive.org/web/20210425050138/https://bewegung.jetzt/wp-content/uploads/2017/09/wahlprogramm-englisch.pdf#page=4,PDF 4,合并分流教育并让联邦出资维修学校，未据此推断移交教育权。,,未核定选前公开日。,Codex,unreviewed,BT17_DIB,,election_edition_only
+DE_BT_2017_DKP,redistribution,,ambiguous,,,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,"网页段 6,39 · ALG-II",反对失业救济压力和老年贫困。,,参选页未给出转移标准。未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DKP,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,网页段 1-49,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DKP,asylum,,not_mentioned,,0,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,网页段 1-49,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DKP,integration,,not_mentioned,,0,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,网页段 40 · CETA,反对特定自由贸易协定，没有据此推断欧盟内部权限。,,未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DKP,climate,,not_mentioned,,0,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,网页段 1-49,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DKP,devolution,,not_mentioned,,0,https://web.archive.org/web/20180307112922/http://bundestagswahl2017.dkp.de/,网页段 1-49,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,仅就所引版本判断，不外推其他材料。未核定选前公开日。,Codex,unreviewed,BT17_DKP,,election_edition_only
+DE_BT_2017_DM,redistribution,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DM,civil_liberty,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DM,asylum,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DM,integration,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DM,climate,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DM,devolution,,missing_document,,,,,当年短版党纲缺少可确认其用于本届联邦选举的依据。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,redistribution,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,civil_liberty,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,asylum,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,integration,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,climate,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DIE_GRAUEN,devolution,,missing_document,,,,,仅确认参选，未找到该届独立竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,redistribution,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,civil_liberty,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,asylum,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,integration,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,climate,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_DU,devolution,,missing_document,,,,,发现同年政党纲领，无法确认选举版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,redistribution,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,civil_liberty,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,asylum,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,integration,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,climate,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GARTENPARTEI,devolution,,missing_document,,,,,当届页面列出候选人及竞选活动，未找到独立参选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MENSCHLICHE_WELT,redistribution,,not_mentioned,,0,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 1-129,所核文本中未定位到明确涉及所得税累进程度或现金转移的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_MENSCHLICHE_WELT,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 1-129,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_MENSCHLICHE_WELT,asylum,,not_mentioned,,0,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 114 · Asylverfahren,要求加快审理并投入融合经费，没有明确改变准入条件。,,未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_MENSCHLICHE_WELT,integration,,not_mentioned,,0,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 1-129,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_MENSCHLICHE_WELT,climate,,ambiguous,,,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 80 · Kohlendioxid,希望减少温室气体排放。,,未说明相对现行目标的增减。未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_MENSCHLICHE_WELT,devolution,,not_mentioned,,0,https://web.archive.org/web/20170925185351/http://menschlichewelt.de/wahlprogramm,网页段 1-129,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_MENSCHLICHE_WELT,,election_edition_only
+DE_BT_2017_PDH,redistribution,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDH,civil_liberty,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDH,asylum,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDH,integration,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDH,climate,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_PDH,devolution,,missing_document,,,,,当年州选举和问卷不代替联邦选举纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_GESUNDHEITSFORSCHUNG,redistribution,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及所得税累进程度或现金转移的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_GESUNDHEITSFORSCHUNG,civil_liberty,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_GESUNDHEITSFORSCHUNG,asylum,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及庇护准入及受保护人家庭团聚的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_GESUNDHEITSFORSCHUNG,integration,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及跨政体的共同规则或决策权限的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_GESUNDHEITSFORSCHUNG,climate,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_GESUNDHEITSFORSCHUNG,devolution,,not_mentioned,,0,https://verjuengungsforschung.de/wahlprogramm-der-partei-fuer-gesundheitsforschung-fuer-die-bundestagswahl-2017,网页段 1-13,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,,未核定选前公开日。,Codex,unreviewed,BT17_GESUNDHEITSFORSCHUNG,,election_edition_only
+DE_BT_2017_VPARTEI,redistribution,,coded,2,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=25,PDF 25,引入无条件基本收入。,2017-08-29,,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_VPARTEI,civil_liberty,,coded,2,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=20,PDF 20,向所有伴侣开放婚姻。,2017-08-29,立场按纲领提出时理解，婚姻法同年已发生变化。,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_VPARTEI,asylum,,coded,-1,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=27,PDF 27,反对难民人数上限，支持个案审核及多类保护事由。,2017-08-29,,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_VPARTEI,integration,欧盟,coded,1,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=28,PDF 28,赋予欧洲议会提案权。,2017-08-29,,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_VPARTEI,climate,,coded,1,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=7,PDF 7,停止补贴高污染煤电并逐步压减。,2017-08-29,,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_VPARTEI,devolution,,coded,-1,1,https://web.archive.org/web/20170829200258/https://v-partei.de/wp-content/uploads/Parteiprogramm-2017-hellgruene-Zukunft.pdf#page=21,PDF 21,取消基本法对联邦与州合作的限制。,2017-08-29,,Codex,unreviewed,BT17_VPARTEI,,archive_capture
+DE_BT_2017_BUENDNIS_C,redistribution,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BUENDNIS_C,civil_liberty,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BUENDNIS_C,asylum,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BUENDNIS_C,integration,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BUENDNIS_C,climate,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_BUENDNIS_C,devolution,,missing_document,,,,,常设基本原则，未核到该届竞选版本。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,redistribution,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,civil_liberty,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,asylum,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,integration,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,climate,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_EINHEIT,devolution,,missing_document,,,,,候选人资料不足以确认该党当届联邦纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_VIOLETTEN,redistribution,,coded,2,1,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 4 · Grundeinkommens,引入无条件基本收入。,2017-09-15,,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_VIOLETTEN,civil_liberty,,not_mentioned,,0,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 1-57,所核文本中未定位到明确涉及家庭、婚姻或医疗伦理立法的条款。,2017-09-15,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_VIOLETTEN,asylum,,not_mentioned,,0,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 51 · Flüchtlingslager,优先在当地支持难民营，未提出国内准入规则。,2017-09-15,,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_VIOLETTEN,integration,欧盟,ambiguous,,,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 55 · Europa der Regionen,提倡地区组成的欧洲。,2017-09-15,共同立法或成员国权限方向不明。,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_VIOLETTEN,climate,,not_mentioned,,0,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 1-57,所核文本中未定位到明确涉及温室气体减排目标或约束的条款。,2017-09-15,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_VIOLETTEN,devolution,,not_mentioned,,0,https://web.archive.org/web/20170915120300/http://die-violetten.de/wahlprogramm-zur-bundestagswahl-2017/,网页段 1-57,所核文本中未定位到明确涉及国内州及市镇事权或财政自主权的条款。,2017-09-15,仅就所引版本判断，不外推其他材料。,Codex,unreviewed,BT17_VIOLETTEN,,archive_capture
+DE_BT_2017_FAMILIE,redistribution,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FAMILIE,civil_liberty,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FAMILIE,asylum,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FAMILIE,integration,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FAMILIE,climate,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FAMILIE,devolution,,missing_document,,,,,政党常设纲领未确认指定用于该届选举。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,redistribution,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,civil_liberty,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,asylum,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,integration,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,climate,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_FRAUEN,devolution,,missing_document,,,,,党纲与单项主张不能证明当届有相应承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,redistribution,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,civil_liberty,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,asylum,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,integration,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,climate,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_MIETERPARTEI,devolution,,missing_document,,,,,党务资料和常设党纲，未确认该届联邦竞选版。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,redistribution,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,civil_liberty,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,asylum,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,integration,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,climate,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_NEUE_LIBERALE,devolution,,missing_document,,,,,常设纲领不作为该届选区竞选纲领。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,redistribution,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,civil_liberty,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,asylum,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,integration,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,climate,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
+DE_BT_2017_UNABHAENGIGE,devolution,,missing_document,,,,,未核到该届专用文本，不沿用其他选举承诺。,,尚无可用于该届赋分的竞选文本。,Codex,unreviewed,,,
