@@ -456,7 +456,7 @@ def active():
     return Draft(DATA/'边界场',mg.parent())
 
 
-def stage(draft):
+def stage(draft,*,jobs=None):
     if mg.parent() != draft.parent:
         raise ValueError('Parent changed')
     if draft.sealed is not None:
@@ -466,7 +466,10 @@ def stage(draft):
         folder = root/'边界场'
         meta = draft.seal(folder)
         check = Draft.staged(folder,draft)
-        for _,r in draft.undo_stack:
+        if jobs is not None:
+            from storage.boundary_projection import verify_source
+            verify_source(active(),check,jobs)
+        for _,r in draft.undo_stack if jobs is None else ():
             a,b = bf.day(r['start']),bf.day(r['until'])
             before = draft.query(a,b,r['bounds'])
             after = check.query(a,b,r['bounds'])

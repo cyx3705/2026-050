@@ -74,13 +74,33 @@ def verify_source(live,draft,jobs):
         return np.concatenate(out) if out else np.empty(0,bf.ROLE_RAW)
     expected=changed(live)
     actual=changed(draft)
+    # Save rows that are never removed for the final, exact event comparison.
+    # A long dated edit can otherwise rescan millions of unrelated edges per cut.
+    cuts=[job[2] for job in jobs if len(job[2])]
+    untouched=[]
+    if cuts:
+        targets=np.unique(ed.keys(np.vstack(cuts)))
+        touched=np.isin(ed.keys(expected['xy']),targets)
+        untouched.append(expected[~touched])
+        expected=expected[touched]
+    # Concurrent inserts have no predecessor in the changed pages.
+    additions=[]
     for a,b,cut,add,*_ in jobs:
         role=_[-1] if _ else 1
-        hit=ed.dated(expected,a,b,role)&np.isin(ed.keys(expected['xy']),ed.keys(cut))
-        expected=ed.remove_roles(expected,hit,a,b,role)
+        if len(cut):
+            if additions:
+                expected=np.concatenate([expected,*additions])
+                additions.clear()
+            hit=ed.dated(expected,a,b,role)&np.isin(ed.keys(expected['xy']),ed.keys(cut))
+            expected=ed.remove_roles(expected,hit,a,b,role)
         extra=np.empty(len(add),bf.ROLE_RAW)
         extra['xy'],extra['start'],extra['end'],extra['flags']=add,a,b,role
-        expected=np.concatenate([expected,extra])
+        if cuts and len(extra):
+            needed=np.isin(ed.keys(add),targets)
+            untouched.append(extra[~needed])
+            extra=extra[needed]
+        if len(extra):additions.append(extra)
+    if additions or untouched:expected=np.concatenate([expected,*additions,*untouched])
     dtype='V'+str(bf.ROLE_RAW.itemsize)
     # Sealing coalesces adjacent jobs on the same segment. Compare the merged
     # events, preserving multiplicity, exact coordinates, flags and every date.
@@ -322,6 +342,7 @@ class UnitDirectory:
     def __init__(self,files,key,body):
         self.data=Product(body,files)
         self.rows=list(pu.ROW.iter_unpack((DATA/key).read_bytes()))
+        self.contacts=None
         self.partition_checks=[]
         self.dissolves=[]
         self.cuts=defaultdict(list)
@@ -576,7 +597,7 @@ def directory_for(directories,files,day):
     return directories[key]
 
 
-def compile_local(root,files,*,incidence=None):
+def compile_local(root,files,*,incidence=None,refinement=None,administration=None):
     report=json.loads((root/'verified-source.json').read_bytes())
     live=ed.active()
     draft=ed.Draft.staged(root/'边界场',live)
@@ -596,12 +617,31 @@ def compile_local(root,files,*,incidence=None):
     tiles=defaultdict(list)
     stats=[]
     layers={}
-    jobs=list(windows(live,draft,report,layers))
+    if administration:
+        jobs=administration.jobs
+        if report['edits']!=administration.edits:raise ValueError('Dated partitions changed')
+        for a,b,cut,add,role in jobs:
+            stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([cut,add])),
+                              administrative=True,chunks=int(role&1 and not len(cut)),periods=1,
+                              remove=len(cut),add=len(add)))
+    elif refinement:
+        jobs,binding=refinement
+        if len(jobs)!=len(report['edits']):raise ValueError('Missing refinement window')
+        for (a,b,cut,add,role),record in zip(jobs,report['edits']):
+            if not record.get('refinement') or (a,b,role)!=(bf.day(record['start']),bf.day(record['until']),record['role']):
+                raise ValueError('Wrong refinement window')
+            stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([cut,add])),administrative=False,
+                              chunks=0,periods=1,remove=len(cut),add=len(add)))
+    else:
+        if any(e.get('refinement') for e in report['edits']):raise ValueError('Missing dated ring bindings')
+        jobs=list(windows(live,draft,report,layers))
     verify_source(live,draft,jobs)
     from storage.boundary_partition import Partition
     partition=None
     contour_jobs=[]
-    for job,edit in zip(jobs,report['edits'],strict=True):
+    if administration:
+        partition=administration.project(root,source.copy(),files,directories,adm,segments,report['source'])
+    for job,edit in (() if refinement or administration else zip(jobs,report['edits'],strict=True)):
         a,b,removed,added,periods,*_=job
         formal=job[-1]&1
         key=ROWS if a<pu.WORLD else modern.KEY
@@ -629,13 +669,18 @@ def compile_local(root,files,*,incidence=None):
         revisions[key]=units,idx,origins
         br.directory(files,key,units.rows,idx,origins)
         units.data.publish(files)
-    print('Local topology',stats,flush=True)
+    print('Local topology',len(stats) if refinement or administration else stats,flush=True)
     changed=update_shapes(plan,files,changes,owners,levels,tiles) if changes else set()
-    print('Changed political windows',len(changed),flush=True)
-    if directories:
+    if not refinement:print('Changed political windows',len(changed),flush=True)
+    if directories or administration:
         adm['segmentSha256']=segments.publish(files)
         cache_json(ADMIN,adm,files)
     grade_changes=boundary_grades.update(plan,files,levels,contour_jobs,layers,directories.get(modern.KEY)) if contour_jobs else set()
+    if administration:grade_changes=administration.grades(files,levels)
+    if refinement:
+        from storage import boundary_refinement
+        changed,grade_changes=boundary_refinement.project(plan,files,levels,adm,segments,owners,binding)
+        print('Refined political and control windows',len(changed),len(grade_changes),flush=True)
     plan['boundaryUpdate']['grades']=sorted(grade_changes)
     sources=['边界场/edges.bin','边界场/field.json',*(layer+'/points.json' for layer in pu.LAYERS)]
     br.bind(files,sources[0],draft.parts,draft.delta)
@@ -681,8 +726,12 @@ def compile_local(root,files,*,incidence=None):
                     if token not in memo:
                         memo[token]=len(meta['rows'])
                         meta['rows'].append([entry[0],r['area'],*entry[2:]])
+                        if refinement:
+                            # No anchor intersects the swept hull of a revised side.
+                            meta['children'].append(meta['children'][j])
                     rows[i]=memo[token]
             label_children(meta,plan,owners,files)
+        if administration:administration.imprints(root,files,meta,owners)
         raw=encode(meta)
         files[key]=fs.hash_bytes(raw)
         with cache.write_space(len(raw)):(root/key).write_bytes(raw)

@@ -203,7 +203,7 @@ def seal(stage,parent,source,files,incidence):
     cache.finish_job(LIVE,stage,source=source,candidate=pack_gc.state(stage),parent=parent,rev=rev)
 
 
-def publish(root,install=False):
+def publish(root,install=False,*,refinement=None,administration=None):
     root=cache.require_staging(root.resolve(strict=True))
     if root.parent!=cache.workspace(LIVE):raise ValueError('Foreign source job')
     stage=cache.require_staging(cache.workspace(LIVE)/('boundary-publish-'+uuid4().hex))
@@ -214,7 +214,8 @@ def publish(root,install=False):
             base=logical_files(db)
         files=base.copy()
         incidence={}
-        stats=bp.compile_local(root,files,incidence=incidence)
+        stats=bp.compile_local(root,files,incidence=incidence,refinement=refinement,administration=administration)
+        if administration:administration.verify(root,base,files)
         changes={k:v for k,v in files.items() if base.get(k)!=v}
         source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=base.keys()-files.keys()),stage)
         seal(stage,parent,source,files,incidence)

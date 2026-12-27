@@ -190,7 +190,12 @@ def revise(root, files, source, revisions):
                     return units.data.read(pos,size)
                 base.seek(pos)
                 return base.read(size)
-            if era==0 and units.dissolves:
+            if units.contacts is not None:
+                for left,right,pos,n in units.contacts:
+                    if left not in changed or right not in changed or not simultaneous(active[left],active[right]):
+                        raise ValueError('Inactive new provincial incidence')
+                    kept.append((left,right,pos,n))
+            elif era==0 and units.dissolves:
                 # A dissolved district inherits every surviving half-edge from
                 # the source graph. Rounded coordinates do not imply adjacency.
                 from storage.boundary_dissolve import inherited
