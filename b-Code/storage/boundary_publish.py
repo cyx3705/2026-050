@@ -192,13 +192,13 @@ def activate(stage,files,edits):
             db.rollback()
 
 
-def seal(stage,parent,source,files):
+def seal(stage,parent,source,files,incidence):
     from storage.boundary_products import products
     rev=revision(files)
     with closing(fs.reader(stage)) as db:
         if head(db)!=rev or logical_files(db)!=files or db.execute('PRAGMA quick_check').fetchone()!=('ok',):
             raise ValueError('Catalog verification failed')
-    products(stage)
+    products(stage,incidence)
     if pack_gc.state(LIVE)!=source:raise ValueError('Source moved during verification')
     cache.finish_job(LIVE,stage,source=source,candidate=pack_gc.state(stage),parent=parent,rev=rev)
 
@@ -213,10 +213,11 @@ def publish(root,install=False):
             parent=head(db)
             base=logical_files(db)
         files=base.copy()
-        stats=bp.compile_local(root,files)
+        incidence={}
+        stats=bp.compile_local(root,files,incidence=incidence)
         changes={k:v for k,v in files.items() if base.get(k)!=v}
         source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=base.keys()-files.keys()),stage)
-        seal(stage,parent,source,files)
+        seal(stage,parent,source,files,incidence)
         if install:activate(stage,files,edits)
         return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
 

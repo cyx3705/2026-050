@@ -235,3 +235,4 @@ def revise(root, files, source, revisions):
     with cache.write_space(len(delta)):cache.require_staging(root/KEY).write_bytes(delta)
     base=br.original(KEY,files[KEY],HEADER.size+w+e)
     br.bind(files,KEY,br.splice(base,refs,digest),digest)
+    return sections_out

@@ -62,7 +62,7 @@ def mesh(after,base,output,key,inputs):
     return required
 
 
-def build_product(stage,before,after,product):
+def build_product(stage,before,after,product,incidence):
     inputs,key,target=cd.display_revision(after,product)
     previous,old,base=cd.display_revision(before,product)
     if key==old:return
@@ -72,7 +72,12 @@ def build_product(stage,before,after,product):
         with cache.publication('display.tiles',product,key) as output:
             required=set()
             cd.check_manifest(base,previous)
-            if part=='units':
+            if product==cd.LINKS:
+                from storage.boundary_links import compile_links, INPUTS
+                if any(inputs[k]!=previous[k] for k in INPUTS[2:]):
+                    raise ValueError('Perimeter replacement requires new incidence')
+                required=compile_links(LIVE,output,base=base,update=incidence)
+            elif part=='units':
                 if set(k for k in inputs if inputs[k]!=previous[k])!={'政权归属场/points.json'}:
                     raise ValueError('Changed static unit inputs')
                 required=inherit(base,output,part,old,key)
@@ -86,7 +91,7 @@ def build_product(stage,before,after,product):
     print('Verified',product,sum((target/k).stat().st_size for k in current),'new bytes',flush=True)
 
 
-def products(stage):
+def products(stage,incidence):
     with closing(fs.reader(LIVE)) as before,closing(fs.reader(stage)) as after:
         for product in cd.PRODUCTS:
-            build_product(stage,before,after,product)
+            build_product(stage,before,after,product,incidence)

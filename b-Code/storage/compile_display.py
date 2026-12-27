@@ -19,6 +19,7 @@ from storage.field_store import DATA, reader, stored, chunks
 
 ROOT = Path(DATA)
 EXTERIOR='边界场/exterior.bin'
+LINKS = 'boundary-links-v1'
 COAST = 'coast-index-v1'
 POLITY = 'polity-mesh-v1'
 MESH_INPUTS = ('内点政权场/composition.json', '政权归属场/points.json', '内点政权场/shapes.bin')
@@ -115,6 +116,9 @@ def compile_mesh(db, root, inputs, key, dest, *, previous=None, dirty=None):
 
 
 def sources(db, product):
+    if product == LINKS:
+        from storage.boundary_links import INPUTS
+        return {name: stored(db,name) for name in INPUTS}
     if product == POLITY:
         return {name: stored(db, name) for name in MESH_INPUTS}
     if product == COAST:
@@ -307,6 +311,9 @@ def compile_grid(db, product, inputs, dest, root=ROOT, *, boundary_root=None):
 
 
 def validate_files(product, directory, names, revision, *, db=None):
+    if product == LINKS:
+        from storage.boundary_links import validate
+        return validate(directory, names)
     if product == 'ethnicity':
         from storage.ethnicity_display import validate
         return validate(directory, names, revision)
@@ -392,7 +399,7 @@ def validate_files(product, directory, names, revision, *, db=None):
             raise ValueError('Invalid display file size '+name)
 
 
-PRODUCTS = (COAST, POLITY, URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
+PRODUCTS = (LINKS, COAST, POLITY, URBAN, 'global', 'ethnicity', *LAYERS, *(key+'-fine' for key in LAYERS), *TOPOLOGY)
 
 
 def display_revision(db, product):
@@ -429,7 +436,10 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
                 raise ValueError('Incorrect display digest '+name)
     else:
         with cache.publication('display.tiles', product, key) as stage:
-            if product == POLITY:
+            if product == LINKS:
+                from storage.boundary_links import compile_links
+                compile_links(root,stage)
+            elif product == POLITY:
                 compile_mesh(db, root, inputs, key, stage)
             elif product == COAST:
                 compile_coast(db, root, key, stage)

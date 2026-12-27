@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([ValidateSet('lines','faces','coast','index','cities','units')][string]$Part='lines')
+param([ValidateSet('cities','units','links')][string]$Part='units')
 $ErrorActionPreference='Stop'
 $project=Split-Path (Split-Path $PSScriptRoot)
 $kernel=Join-Path (Split-Path $project) '2026-052-NomosCore/b-code-内核'

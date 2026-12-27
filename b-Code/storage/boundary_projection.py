@@ -576,7 +576,7 @@ def directory_for(directories,files,day):
     return directories[key]
 
 
-def compile_local(root,files):
+def compile_local(root,files,*,incidence=None):
     report=json.loads((root/'verified-source.json').read_bytes())
     live=ed.active()
     draft=ed.Draft.staged(root/'边界场',live)
@@ -641,7 +641,8 @@ def compile_local(root,files):
     br.bind(files,sources[0],draft.parts,draft.delta)
     for k in sources[1:]:files[k]=fs.filehash(root/k)
     if files[sources[0]]!=report['source']:raise ValueError('Invalid source digest')
-    boundary_arcs.revise(root,files,source,revisions)
+    sections=boundary_arcs.revise(root,files,source,revisions)
+    if incidence is not None:incidence.update(sections=sections,draft=draft,revisions=revisions)
     revised=partition.sources(root,files,report['source'],write=False) if partition else {}
     for layer in pu.LAYERS:
         p=layer+'/points.json'
