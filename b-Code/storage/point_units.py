@@ -16,12 +16,13 @@ import numpy as np
 from storage.field_sources import CORE, DATA, POINT_PREFIX, BuildPath, cache
 from storage.operator_library import operators
 from storage.field_store import filehash, read_bound
+from nomos_fields import PROTOCOL, SOURCE_FOLDERS
 
 ROW = struct.Struct('<iiII4d4fII')
 MEMBERS = frozenset(POINT_PREFIX + name for name in (
     'world-units.idx', 'world-units.bin', 'early-units.idx', 'early-units.bin', 'islands.idx'))
-WORLD = int(np.datetime64('1900-01-01', 'D').astype(int))
-LAYERS = ('省份归属场', '政权归属场')
+WORLD = int(np.datetime64(PROTOCOL['history']['worldStart'], 'D').astype(int))
+LAYERS = (SOURCE_FOLDERS['provincePoints'], SOURCE_FOLDERS['membership'])
 
 def digest(buf):
     return hashlib.sha256(buf).digest()
