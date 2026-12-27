@@ -190,7 +190,13 @@ def revise(root, files, source, revisions):
                     return units.data.read(pos,size)
                 base.seek(pos)
                 return base.read(size)
-            kept.extend(emitted_faces(rows,read,changed))
+            if era==0 and units.dissolves:
+                # A dissolved district inherits every surviving half-edge from
+                # the source graph. Rounded coordinates do not imply adjacency.
+                from storage.boundary_dissolve import inherited
+                kept.extend(inherited(units,rows,unpack(originals[era]),changed))
+            else:
+                kept.extend(emitted_faces(rows,read,changed))
         if units.dissolves:
             from storage.boundary_dissolve import audit
             audit(units,rows,unpack(originals[era]),kept)

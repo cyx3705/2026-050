@@ -82,7 +82,19 @@ def verify_source(live,draft,jobs):
         extra['xy'],extra['start'],extra['end'],extra['flags']=add,a,b,role
         expected=np.concatenate([expected,extra])
     dtype='V'+str(bf.ROLE_RAW.itemsize)
-    if not np.array_equal(np.sort(expected.view(dtype)),np.sort(actual.view(dtype))):
+    # Sealing coalesces adjacent jobs on the same segment. Compare the merged
+    # events, preserving multiplicity, exact coordinates, flags and every date.
+    def events(rows):
+        rows=rows.copy()
+        rows=rows[np.lexsort((rows['start'],rows['flags'],ed.keys(rows['xy'])))]
+        if not len(rows):return rows.view(dtype)
+        same=(ed.keys(rows['xy'][:-1])==ed.keys(rows['xy'][1:]))&(rows['flags'][:-1]==rows['flags'][1:])
+        if np.any(same & (rows['end'][:-1]>rows['start'][1:])):raise ValueError('Duplicate dated source edge')
+        join=same & (rows['end'][:-1]==rows['start'][1:])
+        out=rows[np.r_[True,~join]]
+        out['end']=rows['end'][np.r_[~join,True]]
+        return out.view(dtype)
+    if not np.array_equal(events(expected),events(actual)):
         raise ValueError('Changes outside the verified intervals')
 
 

@@ -344,7 +344,7 @@ def replacement(old,new):
 def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None):
     if partition:
         action=partition['action']
-        dissolve=action=='dissolve' and b<=bf.HISTORICAL_END and len(old) and partition['groups']
+        dissolve=action=='dissolve' and len(old)>0 and bool(partition['groups'])
         if (not bf.MIN_DAY<=a<b<=bf.POLITICAL_END or a<bf.HISTORICAL_END<b or role!=1 or partition['level'] not in (1,2)
                 or not dissolve and (action,bool(len(old)),bool(len(new))) not in (('split',False,True),('merge',True,False))):
             raise ValueError('Expected a dated administrative split or merge')
@@ -519,7 +519,7 @@ def command(draft,op):
                for name in ('政权归属场','省份归属场')):
             raise ValueError('Point source and boundary disagree')
         if kind=='dissolve':
-            intent=dict(action=kind,level=op['level'],iso=op['iso'],groups=op['groups'])
+            intent=dict(action=kind,level=op['level'],iso=op['iso'],groups=op['groups'],retain=op.get('retain',[]))
             return draft.replace(a,b,1,op['remove'],op['add'],bounds,*inputs,partition=intent)
         if kind!='replace':
             intent=dict(action=kind,level=op['level'],point=op['point'],other=op['other'])

@@ -131,10 +131,13 @@ def installed():
         return ed.Draft(Archived(),rev),files
     with closing(fs.reader(DATA)) as db:files=logical_files(db)
     current=ed.active()
-    lakes,lake_files=prior_snapshot(plan['boundaryUpdate']['priorEdges'])
+    first,first_files=prior_snapshot(plan['boundaryUpdate']['priorEdges'])
+    first_plan=json.loads(bp.cache.point_object(first_files[bp.PLAN]).read_bytes())
+    verify_periods(first,current,first_files,files,plan['boundaryUpdate']['windows'])
+    lakes,lake_files=prior_snapshot(first_plan['boundaryUpdate']['priorEdges'])
     lake_plan=json.loads(bp.cache.point_object(lake_files[bp.PLAN]).read_bytes())
     before,parent=prior_snapshot(lake_plan['boundaryUpdate']['priorEdges'])
-    verify_river(lakes,current,lake_files,files)
+    verify_river(lakes,first,lake_files,first_files)
     # Loading the witness prefix must preserve the query's northern bound.
     day=bf.day('1846-01-01')
     layers={}
@@ -154,7 +157,7 @@ def installed():
         cut,add=operation(active(before,dates[0],box))
         jobs.append((a,b,cut,add))
         for date in [ed.stamp(a-1),end]:
-            assert signature(before,date,box)==signature(current,date,box)
+            assert signature(before,date,box)==signature(lakes,date,box)
         for date in [start,*dates,ed.stamp(b-1)]:
             xy=active(lakes,date,box)
             assert not np.isin(ed.keys(cut),ed.keys(xy)).any()
@@ -200,19 +203,52 @@ def verify_river(before,after,parent,files):
     print('Passed St Lawrence 1846 source, dates and protected international boundary')
 
 
+def verify_periods(before,after,parent,files,windows):
+    "NOMOS-BOUNDARY-HOT-006. Prove the full dated delta, including the prior 1846 gap."
+    from storage import boundary_projection as bp
+    assert all(files[k]==parent[k] for k in (bf.COAST,bp.INDEX,bp.SHAPES,
+               bp.P+'region-perimeters.bin',bp.P+'units.bin'))
+    jobs=[]
+    digest=sha256()
+    cuts=set()
+    layers={}
+    for w in windows:
+        a,b=w['start'],w['end']
+        assert w['administrative']
+        bounds=(-8500000,5480000,-8250000,5650000) if a>=bf.HISTORICAL_END else (-8473000,5500000,-7855000,5970000)
+        x,y=[active(d,ed.stamp(a),bounds) for d in (before,after)]
+        remove=x[~np.isin(ed.keys(x),ed.keys(y))]
+        add=y[~np.isin(ed.keys(y),ed.keys(x))]
+        assert (len(remove),len(add))==(w['remove'],w['add'])
+        digest.update(np.array([a,b,len(remove),len(add)],'<i4').tobytes())
+        for lines in (remove,add):digest.update(np.sort(ed.keys(lines)).tobytes())
+        cuts.update(ed.keys(remove).tolist())
+        _,guard=ed.context(a,b,bounds,layers)
+        line=sh.multilinestrings(ed.lines(np.vstack([remove,add])))
+        assert line.intersection(sh.multilinestrings(ed.lines(guard))).length==0
+        ed.audit_geometry(x,y,add)
+        jobs.append((a,b,remove,add))
+    assert len(cuts)==868 and len(jobs)==26
+    assert list(bf.merged([j[:2] for j in jobs]))==[(bf.day(x),bf.day(y)) for x,y in
+            [('1775-01-01','1846-01-01'),('1847-01-01','1920-01-01')]]
+    assert digest.hexdigest()=='8f20ca2f782f939b7d8a928905c49491f5f9169823e82a15ca0b9c890baece73'
+    bp.verify_source(before,after,jobs)
+    print('Passed St Lawrence dated changes, protected objects and exact inherited periods')
+
+
 def river():
-    """NOMOS-BOUNDARY-HOT-004. Exercise both operations before the 1846 seams were retired."""
+    """NOMOS-BOUNDARY-HOT-004. Exercise both operations on the surviving land-side pair."""
     from contextlib import closing
     from pathlib import Path
     from storage import boundary_projection as bp, boundary_publish as pub
     from storage.point_migration import POINT,POINT_V2
     from nomos_fields import FieldPath,physical_ranges
-    bounds=(-8391700,5586100,-8386100,5592800)
-    keep=(-8388037.350144028,5590567.624732579)
-    retire=(-8390137.657069549,5587855.584527355)
-    new=(-8389491.644759223,5588856.75)
-    edge=[-8390144.,5587419.5,-8390131.,5588220.5]
-    cut=[-8388917.20991361,5589645.633564934,-8388738.,5589493.]
+    bounds=(-8315000,5621300,-8312300,5621840)
+    keep=(-8313177.322120312,5621556.923637354)
+    retire=(-8313199.062102182,5621631.777812408)
+    new=(-8313191.54193376,5621547.75)
+    edge=[-8313786.2864129,5621457.597438257,-8312582.755001305,5621677.034579673]
+    cut=[-8313735.5,5621443.,-8312582.755001305,5621677.034579673]
     first,middle,last='1844-01-01','1844-07-01','1845-01-01'
     a,b,c=map(bf.day,(first,middle,last))
     draft=ed.active()
