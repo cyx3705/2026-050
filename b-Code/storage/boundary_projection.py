@@ -127,12 +127,35 @@ class Product:
             return f.read(size)
 
 
+def seam_origin(index,segments,a,b,add):
+    """An endpoint on a political perimeter may have no administrative line."""
+    ends=ed.degrees(add)
+    if len(ends)!=2:raise ValueError('Expected two administrative junctions')
+    locations={p:boxes(np.array([p]))[:2] for p in ends}
+    hits=defaultdict(list)
+    for c in index['chunks']:
+        if c['lod']:continue
+        lo,hi=bf.interval(c)
+        if lo>=b or hi<=a:continue
+        w,s,e,n=c['bounds']
+        nearby=[p for p,(x,y) in locations.items() if w-1e-9<=x<=e+1e-9 and s-1e-9<=y<=n+1e-9]
+        if not nearby:continue
+        xy=np.frombuffer(segments.read(c['offset'],c['count']*32),'<f8').reshape(-1,2)
+        for p in nearby:
+            if np.any((xy==p).all(axis=1)):
+                hits[c['iso'],c['early']].append((max(lo,a),min(hi,b)))
+    if len(hits)!=1 or bf.merged(next(iter(hits.values())))!=[(a,b)]:
+        raise ValueError('Ambiguous historical administrative origin')
+    return next(iter(hits))
+
+
 def admin(index,segments,window,kind=None):
     a,b,remove,add,*_=window
     if not len(remove):
         if not kind:raise ValueError('An administrative edit needs its original shared chain')
         iso,level=kind
-        chunk=split_chunk(dict(iso=iso,level=level,early=False,count=len(add),
+        iso,early=seam_origin(index,segments,a,b,add) if a<pu.WORLD else (iso,False)
+        chunk=split_chunk(dict(iso=iso,level=level,early=early,count=len(add),
                                offset=segments.append(add.tobytes()),bounds=boxes(add)),a,b)
         index['chunks'].extend(dict(chunk,lod=i) for i in (0,1))
         return 1
@@ -172,7 +195,8 @@ def admin(index,segments,window,kind=None):
             raise ValueError(('Ambiguous administrative coverage',ed.stamp(t),length,cut.length))
     kinds={(k[0],k[1],k[2]) for k in touched}
     if len(kinds)!=1:raise ValueError(('Unresolved administrative lineage',kinds))
-    if kind and next(iter(kinds))[:2]!=kind:raise ValueError(('Wrong administrative seam',kind,kinds))
+    iso,level,_=next(iter(kinds))
+    if kind and (kind[1]!=level or a>=pu.WORLD and kind[0]!=iso):raise ValueError(('Wrong administrative seam',kind,kinds))
     if kind:
         # A simplified administrative arc skips raw vertices but preserves its
         # junctions. Remove only the matching run, never change neighbouring LODs.
@@ -197,16 +221,15 @@ def admin(index,segments,window,kind=None):
             if pos!=len(vertices)-1:raise ValueError('Incomplete simplified seam')
         result=[]
         for c in index['chunks']:
-            if group(c) not in touched:
+            if id(c) not in mask:
                 result.append(c)
                 continue
             lo,hi=bf.interval(c)
             for x,y in bf.subtract((lo,hi),[(a,b)]):result.append(split_chunk(c,x,y))
+            xy=mask[id(c)]
+            if not len(xy):continue
             target=split_chunk(c,max(lo,a),min(hi,b))
-            if id(c) in mask:
-                xy=mask[id(c)]
-                if not len(xy):continue
-                target.update(count=len(xy),offset=segments.append(xy.tobytes()),bounds=boxes(xy))
+            target.update(count=len(xy),offset=segments.append(xy.tobytes()),bounds=boxes(xy))
             result.append(target)
         index['chunks']=result
         return len(mask)
@@ -279,16 +302,38 @@ def geometry(raw):
     return sh.union_all([gl.poly(g) for g in gl.polygons(raw)])
 
 
-class Units:
-    def __init__(self,files):
-        self.data=Product(UNITS,files)
-        self.rows=list(pu.ROW.iter_unpack((DATA/ROWS).read_bytes()))
-        self.by_point=defaultdict(list)
-        for i,r in enumerate(self.rows):
-            if r[2]==2:self.by_point[r[4:6]].append(i)
+class UnitDirectory:
+    """Both eras use row-specific intervals and immutable packed rings."""
+    def __init__(self,files,key,body):
+        self.data=Product(body,files)
+        self.rows=list(pu.ROW.iter_unpack((DATA/key).read_bytes()))
+        self.partition_checks=[]
         self.cuts=defaultdict(list)
         self.insert=defaultdict(list)
 
+    def finish(self):
+        rows=[]
+        origins=[]
+        for i,row in enumerate(self.rows):
+            for a,b in bf.subtract(row[:2],bf.merged(self.cuts.get(i,()))):
+                rows.append((a,b,*row[2:]))
+                origins.append(i)
+        for key,periods in self.insert.items():
+            for a,b in bf.merged(periods):
+                rows.append((a,b,*key))
+                origins.append(-1)
+        return rows,origins
+
+
+class Units(UnitDirectory):
+    def __init__(self,files):
+        super().__init__(files,ROWS,UNITS)
+        self.by_point=defaultdict(list)
+        for i,r in enumerate(self.rows):
+            self.by_point[r[4:6]].append(i)
+
+    def read(self,row):
+        return self.data.read(*row[-2:])
 
     def change(self,t,u,prior,after,administrative):
         known={}
@@ -298,8 +343,8 @@ class Units:
                     r=self.rows[i]
                     if r[0]>=u or r[1]<=t:continue
                     if r[4:6]!=r[6:8]:raise ValueError('Edit intersects a grouped administrative unit')
-                    known[point]=r
-                    self.cuts[r[4:6]].append((t,u))
+                    if r[2]==2:known[point]=r
+                    self.cuts[i].append((t,u))
         for face,owner,points in after:
             if not owner:continue
             parents=administrative.intersection(points)
@@ -322,21 +367,11 @@ class Units:
             raw=payload(geom)
             off=self.data.append(raw)
             identity=(owner,*point,*point,*geom.bounds,off,len(raw))
-            self.insert[identity].append((t,u))
+            for level in (1,2):
+                self.insert[(level,*identity)].append((t,u))
 
     def finish(self):
-        result=[]
-        origins=[]
-        for i,r in enumerate(self.rows):
-            spans=bf.merged(self.cuts.get(r[4:6],()))
-            for a,b in bf.subtract(r[:2],spans):
-                result.append((a,b,*r[2:]))
-                origins.append(i)
-        for identity,periods in self.insert.items():
-            for a,b in bf.merged(periods):
-                for level in (1,2):
-                    result.append((a,b,level,*identity))
-                    origins.append(-1)
+        result,origins=super().finish()
         seen=defaultdict(list)
         for row in result:seen[row[2:6]].append(row[:2])
         for periods in seen.values():
@@ -516,6 +551,13 @@ def rebase_edits(release,previous,current,revisions):
     return release
 
 
+def directory_for(directories,files,day):
+    from storage import boundary_modern as modern
+    key=ROWS if day<pu.WORLD else modern.KEY
+    if key not in directories:directories[key]=(Units if key==ROWS else modern.World)(files)
+    return directories[key]
+
+
 def compile_local(root,files):
     report=json.loads((root/'verified-source.json').read_bytes())
     live=ed.active()
@@ -540,25 +582,29 @@ def compile_local(root,files):
     verify_source(live,draft,jobs)
     from storage.boundary_partition import Partition
     partition=None
+    contour_jobs=[]
     for job,edit in zip(jobs,report['edits'],strict=True):
         a,b,removed,added,periods,*_=job
         formal=job[-1]&1
         key=ROWS if a<pu.WORLD else modern.KEY
-        if formal and key not in directories:directories[key]=(Units if key==ROWS else modern.World)(files)
+        if formal:directory_for(directories,files,a)
         kind=None
         if edit.get('partition'):
             if not partition:partition=Partition(directories[key],layers)
+            partition.bind(directories[key])
             kind=partition.apply(job,edit['partition'])
-        elif formal and key==modern.KEY:directories[key].change(job)
+        else:
+            contour_jobs.append(job)
+            if formal and key==modern.KEY:directories[key].change(job)
         count=admin(adm,segments,job,kind) if formal else 0
-        for t,u,prior,after,witnesses in local_faces(job) if formal and key==ROWS else ():
+        for t,u,prior,after,witnesses in local_faces(job) if formal and key==ROWS and not kind else ():
             units=directories[key]
             units.change(t,u,prior,after,witnesses)
             for owner,gain,loss in history_change(prior,after):
                 changes[owner].append((t,u,gain,loss))
                 tiles[owner,t]=[f for f,o,_ in after if o==owner]
         stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([removed,added])),
-                          chunks=count,periods=len(periods),remove=len(removed),add=len(added)))
+                          administrative=bool(kind or a>=pu.WORLD and formal),chunks=count,periods=len(periods),remove=len(removed),add=len(added)))
     revisions={}
     for key,units in directories.items():
         idx,origins=units.finish()
@@ -566,12 +612,12 @@ def compile_local(root,files):
         br.directory(files,key,units.rows,idx,origins)
         units.data.publish(files)
     print('Local topology',stats,flush=True)
-    changed=update_shapes(plan,files,changes,owners,levels,tiles)
+    changed=update_shapes(plan,files,changes,owners,levels,tiles) if changes else set()
     print('Changed political windows',len(changed),flush=True)
     if directories:
         adm['segmentSha256']=segments.publish(files)
         cache_json(ADMIN,adm,files)
-    grade_changes=boundary_grades.update(plan,files,levels,jobs,layers,directories.get(modern.KEY))
+    grade_changes=boundary_grades.update(plan,files,levels,contour_jobs,layers,directories.get(modern.KEY)) if contour_jobs else set()
     plan['boundaryUpdate']['grades']=sorted(grade_changes)
     sources=['边界场/edges.bin','边界场/field.json',*(layer+'/points.json' for layer in pu.LAYERS)]
     br.bind(files,sources[0],draft.parts,draft.delta)

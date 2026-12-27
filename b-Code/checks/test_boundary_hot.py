@@ -27,6 +27,7 @@ class Hot(TestCase):
         both=sh.union(left,right)
         def setup(grouped):
             w=modern.World.__new__(modern.World)
+            w.partition_checks=[]
             w.rows=[]
             w.cuts=bp.defaultdict(list)
             w.insert=bp.defaultdict(list)
@@ -82,6 +83,49 @@ class Hot(TestCase):
         with self.assertRaisesRegex(ValueError,'opposite'):
             setup(False).apply((10,20,[],cut),dict(action='split',point=p,other=(1.2,.8),level=1))
 
+    def test_early_split_then_merge(self):
+        from storage.boundary_partition import Partition,PROVINCE,POLITY
+        from storage.point_migration import POINT,POINT_V2
+        a,b,c=map(bp.bf.day,['1846-01-01','1846-07-01','1847-01-01'])
+        keep,other=(1.,2.),(2.,1.)
+        seam=np.array([[0.,0.,3.,3.]])
+        square=sh.box(0,0,3,3)
+        for level in (1,2):
+            units=bp.Units.__new__(bp.Units)
+            units.data=bp.Product.__new__(bp.Product)
+            units.data.parts={}
+            units.data.end=units.data.size=0
+            raw=bp.payload(square)
+            pos=units.data.append(raw)
+            units.rows=[(a,c,tier,17,*keep,*keep,*square.bounds,pos,len(raw)) for tier in (1,2)]
+            def edit(op,start,polity,province):
+                units.partition_checks=[]
+                units.cuts=bp.defaultdict(list)
+                units.insert=bp.defaultdict(list)
+                records=np.zeros(len(polity),POINT_V2)
+                records['xy']=polity
+                records['id'],records['start'],records['end'],records['flags']=17,a,c,1
+                solver=Partition(units,{PROVINCE:{},POLITY:{},(POLITY,'base'):records,
+                                        (PROVINCE,'base'):np.array(province,dtype=POINT)})
+                job=(start,c,[],seam) if op=='split' else (start,c,seam,[])
+                self.assertEqual(solver.apply(job,dict(action=op,level=level,point=keep,other=other)),(None,level))
+                units.rows,_=units.finish()
+                return solver
+            split=edit('split',a,[keep],[])
+            if level==1:
+                self.assertEqual(split.polity.extra[other,17],[(a,c)])
+                merged=edit('merge',b,[keep,other],[])
+                self.assertEqual(merged.polity.cuts[1],[(b,c)])
+            else:
+                records=[(xy,key,a,c) for xy,key in split.province.extra]
+                self.assertEqual({r[0] for r in records},{keep,other})
+                merged=edit('merge',b,[keep],records)
+                self.assertEqual(len(merged.province.cuts),2)
+            for day,n in [(a,2),(b-1,2),(b,1),(c-1,1)]:
+                active=[r for r in units.rows if r[0]<=day<r[1] and r[2]==2]
+                self.assertEqual(len(active),n)
+                self.assertTrue(sh.union_all([bp.geometry(units.read(r)) for r in active]).equals(square))
+
     def test_dated_contacts(self):
         from storage.boundary_partition import audit_contacts
         checks=[(10,20,{1},{2,3},1)]
@@ -91,6 +135,10 @@ class Hot(TestCase):
         audit_contacts(checks,old,new,periods,periods)
         with self.assertRaisesRegex(ValueError,'external'):
             audit_contacts(checks,old,new[:-1],periods,periods)
+        # Trading an edge for a different neighbour with the same segment count must fail.
+        periods[6]=[(0,15)]
+        with self.assertRaisesRegex(ValueError,'external'):
+            audit_contacts(checks,old,[new[0],(6,2,0,4),new[2]],periods,periods)
         with self.assertRaisesRegex(ValueError,'half-edge'):
             audit_contacts(checks,old,new[1:],periods,periods)
 

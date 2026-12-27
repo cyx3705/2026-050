@@ -1,4 +1,4 @@
-"""NOMOS-BOUNDARY-HOT-003. Dated administrative partitions and point-source extents."""
+"""NOMOS-BOUNDARY-HOT-004. Dated administrative partitions and point-source extents."""
 from collections import defaultdict
 from contextlib import closing
 from copy import deepcopy
@@ -6,7 +6,7 @@ from copy import deepcopy
 import numpy as np
 import shapely as sh
 from shapely.ops import split
-from storage import boundary_projection as bp, boundary_modern as bm
+from storage import boundary_projection as bp
 from storage.field_sources import logical_files
 
 PROVINCE, POLITY = bp.pu.LAYERS
@@ -61,8 +61,8 @@ def audit_contacts(checks,old,new,before,after):
                 neighbour=y if x in group else x
                 for start,end in calendar[neighbour]:
                     if start<b and a<end:
-                        events[max(start,a)]+=sign*n
-                        events[min(end,b)]-=sign*n
+                        events[neighbour,max(start,a)]+=sign*n
+                        events[neighbour,min(end,b)]-=sign*n
         if any(events.values()):raise ValueError('Changed external administrative contacts')
 
 
@@ -148,12 +148,16 @@ class Points:
 
 class Partition:
     def __init__(self,world,layers):
-        self.world=world
-        world.partition_checks=[]
+        self.world=None
         self.province=Points(PROVINCE,layers)
         self.polity=Points(POLITY,layers)
         self.next_id=int(self.province.rows['id'].max(initial=0))+1
         self.claims=defaultdict(list)
+        self.bind(world)
+
+    def bind(self,world):
+        if self.world is world:return
+        self.world=world
         self.lookup=defaultdict(list)
         self.children=defaultdict(list)
         for i,r in enumerate(world.rows):
@@ -199,10 +203,13 @@ class Partition:
         for t,u in bp.spans(dates):
             owners.add(self.change(t,u,level,keep,other,dividing,seam))
         if len(owners)!=1:raise ValueError('Partition spans a transfer of sovereignty')
-        meta=self.polity.meta
-        name,=[p['id'] for p in meta['polities'] if p['pointId'] in owners]
-        iso=next((iso for iso,n in meta['codes'].items() if n==name),None)
-        if not iso:raise ValueError('Missing administrative country code')
+        # Historical jurisdictions come from dated lines, not current country codes.
+        iso=None
+        if a>=bp.pu.WORLD:
+            meta=self.polity.meta
+            name,=[p['id'] for p in meta['polities'] if p['pointId'] in owners]
+            iso=next((iso for iso,n in meta['codes'].items() if n==name),None)
+            if not iso:raise ValueError('Missing administrative country code')
         self.next_id+=1
         return iso,level
 
@@ -307,10 +314,14 @@ class Partition:
 
 def stage_points(root,draft,report,layers):
     with closing(bp.fs.reader(bp.DATA)) as db:files=logical_files(db)
-    changes=Partition(bm.World(files),layers)
+    directories={}
+    changes=None
     live=bp.ed.active()
     for entry in report['edits']:
         if entry.get('partition'):
             job,=bp.windows(live,draft,dict(edits=[entry]),layers)
+            directory=bp.directory_for(directories,files,job[0])
+            if changes is None:changes=Partition(directory,layers)
+            changes.bind(directory)
             changes.apply(job,entry['partition'])
     changes.sources(root,files,report['source'],write=True)

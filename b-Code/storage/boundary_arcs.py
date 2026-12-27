@@ -77,10 +77,13 @@ def emitted_faces(rows, read, changed=None):
         if not changed:
             return
         bounds = np.array([r[8:12] for r in shapes.values()])
+        addresses=list(shapes)
         near = np.zeros(len(shapes),bool)
         for addr in changed:
             w,s,e,n = shapes[addr][8:12]
-            near |= (bounds[:,0]<=e)&(bounds[:,1]<=n)&(bounds[:,2]>=w)&(bounds[:,3]>=s)
+            hits=np.flatnonzero((bounds[:,0]<=e)&(bounds[:,1]<=n)&(bounds[:,2]>=w)&(bounds[:,3]>=s))
+            for i in hits:
+                if simultaneous(active[addr],active[addresses[i]]):near[i]=True
         shapes = {k:r for (k,r),keep in zip(shapes.items(),near) if keep}
     if len(shapes)<2:
         return
@@ -188,7 +191,7 @@ def revise(root, files, source, revisions):
                 base.seek(pos)
                 return base.read(size)
             kept.extend(emitted_faces(rows,read,changed))
-        if not era and units.partition_checks:
+        if units.partition_checks:
             from storage.boundary_partition import audit_contacts
             audit_contacts(units.partition_checks,unpack(originals[era]),kept,calendars(units.rows),active)
         sections_out[era] = encode(kept)

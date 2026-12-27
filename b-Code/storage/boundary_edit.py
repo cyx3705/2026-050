@@ -344,9 +344,9 @@ def replacement(old,new):
 def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None):
     if partition:
         action=partition['action']
-        if (a<bf.HISTORICAL_END or not a<b<=bf.POLITICAL_END or role!=1 or partition['level'] not in (1,2)
+        if (not bf.MIN_DAY<=a<b<=bf.POLITICAL_END or a<bf.HISTORICAL_END<b or role!=1 or partition['level'] not in (1,2)
                 or (action,bool(len(old)),bool(len(new))) not in (('split',False,True),('merge',True,False))):
-            raise ValueError('Expected a modern administrative split or merge')
+            raise ValueError('Expected a dated administrative split or merge')
     dates = {a,b}
     for r in (before,after,*witnesses):
         dates.update(int(t) for t in np.unique(np.r_[r['start'],r['end']]) if a < t < b)

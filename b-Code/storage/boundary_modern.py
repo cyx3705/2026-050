@@ -1,8 +1,7 @@
 """Local dated county and province replacements on the world point directory."""
-from collections import defaultdict
 import numpy as np
 import shapely as sh
-from storage import boundary_projection as bp, point_units as pu, boundary_field as bf
+from storage import boundary_projection as bp
 from storage.field_sources import DATA
 
 KEY=bp.P+'world-units.idx'
@@ -53,16 +52,12 @@ def replace(raw,old,new,delta):
     return bp.payload(sh.GeometryCollection(parts)),poly,gained
 
 
-class World:
+class World(bp.UnitDirectory):
     def __init__(self,files):
-        self.rows=list(pu.ROW.iter_unpack((DATA/KEY).read_bytes()))
+        super().__init__(files,KEY,BODY)
+        self.transfers=[]
         self.bounds=np.array([r[8:12] for r in self.rows])
         self.dates=np.array([r[:2] for r in self.rows])
-        self.data=bp.Product(BODY,files)
-        self.transfers=[]
-        self.partition_checks=[]
-        self.cuts=defaultdict(list)
-        self.insert=defaultdict(list)
 
     def read(self,row):
         if not row[2]&8:return self.data.read(*row[-2:])
@@ -116,16 +111,3 @@ class World:
                     self.transfers.append((t,u,row[3],component,sh.union_all(delta[gained])))
             if (hits[2]!=1).any() or parents and (hits[1]!=1).any():
                 raise ValueError('Modern selection gap or overlap')
-
-    def finish(self):
-        rows=[]
-        origins=[]
-        for i,row in enumerate(self.rows):
-            for a,b in bf.subtract(row[:2],bf.merged(self.cuts.get(i,()))):
-                rows.append((a,b,*row[2:]))
-                origins.append(i)
-        for key,periods in self.insert.items():
-            for a,b in bf.merged(periods):
-                rows.append((a,b,*key))
-                origins.append(-1)
-        return rows,origins
