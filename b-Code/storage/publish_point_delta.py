@@ -30,6 +30,56 @@ def object_bytes(db, root, obj):
     return raw
 
 
+def province_batch(plan, prior, request):
+    """Publish one verified, same-owner regrouping over multiple calendar slices."""
+    if (not re.fullmatch(r'[a-f0-9-]{36}', request['revision'])
+            or any(p['revision'] == request['revision'] for p in prior['periods'])):
+        raise ValueError('分组基线已改变')
+    blocks = request['blocks']
+    periods = request['periods']
+    bounds = {p['start']: p['end'] for p in plan['periods']}
+    if not blocks or not periods or len({p['start'] for p in periods}) != len(periods):
+        raise ValueError('省份分组分期无效')
+    used = set()
+    for period in periods:
+        start = period['start']
+        if not period['edits'] or period['revision'] != request['revision']:
+            raise ValueError('省份分组版本不一致')
+        for edit in period['edits']:
+            index = edit['block']
+            if (type(index) != int or not 0 <= index < len(blocks) or edit['paint'] != []
+                    or type(edit['start']) != int or type(edit['end']) != int
+                    or not start <= edit['start'] < edit['end'] <= bounds[start]):
+                raise ValueError('省份分组跨越分期')
+            used.add(index)
+    if len(used) != len(blocks):
+        raise ValueError('存在未引用的分组')
+    for block in blocks:
+        group, = block['groups']
+        parent = tuple(group['parent'])
+        points = {tuple(p) for p in group['members']}
+        old = {tuple(p) for p in block['remove']}
+        if (parent not in old or not old <= points or not block['province']
+                or len(points) != len(group['members']) or len(old) != len(block['remove'])
+                or any(c['after'] != group['group'] or tuple(c['point']) not in points
+                       for c in block['province'])
+                or any(c['before'] != group['owner'] or c['after'] is not None
+                       for c in block['polity'])
+                or {tuple(c['point']) for c in block['polity']} != old - {parent}):
+            raise ValueError('不得改变地块的政权归属')
+    # Keep the complete published order. References in a batch are local
+    # to that request, while the stored pool is append-only.
+    pool = prior.setdefault('blocks', [])
+    offset = len(pool)
+    pool.extend(blocks)
+    by_start = {p['start']: p for p in prior['periods']}
+    for p in periods:
+        entry = by_start.setdefault(p['start'], dict(start=p['start'], edits=[]))
+        entry['edits'].extend(dict(edit, block=offset+edit['block']) for edit in p['edits'])
+        entry['revision'] = p['revision']
+    prior['periods'] = sorted(by_start.values(), key=lambda p:p['start'])
+
+
 def prepare(db, root, request):
     parent = head(db)
     files = dict(db.execute('SELECT path,object FROM files WHERE rev=?', (parent,)))
@@ -43,6 +93,17 @@ def prepare(db, root, request):
              dict(version=1, base=request['base'], periods=[]))
     if prior['version'] != 1 or prior['base'] != request['base']:
         raise ValueError('过期的归属增量')
+    if 'blocks' in request:
+        province_batch(plan, prior, request)
+    else:
+        append_session(plan, prior, request)
+    raw = encode(prior)
+    obj = files[KEY] = fs.hash_bytes(raw)
+    revision = fs.hash_bytes(json.dumps([fs.GRID, sorted(files.items())], separators=(',', ':')).encode())
+    return parent, revision, obj, raw
+
+
+def append_session(plan, prior, request):
     start = request['start']
     period = next(p for p in plan['periods'] if p['start'] == start)
     entries = prior['periods']
@@ -64,10 +125,6 @@ def prepare(db, root, request):
             raise ValueError('无效的点场增量')
     entry['edits'].extend(request['edits'])
     entry['revision'] = request['revision']
-    raw = encode(prior)
-    obj = files[KEY] = fs.hash_bytes(raw)
-    revision = fs.hash_bytes(json.dumps([fs.GRID, sorted(files.items())], separators=(',', ':')).encode())
-    return parent, revision, obj, raw
 
 
 def append(db, parent, rev, obj, raw):

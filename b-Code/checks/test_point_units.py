@@ -171,6 +171,33 @@ class TestPointUnits(unittest.TestCase):
         for conflict in ([first],[second,second,first],[first,(*second[:3],3,*row[4:])]):
             with self.assertRaises(ValueError):apply(conflict)
         with self.assertRaises(ValueError):rebase_edits(release,'stale','new',{})
+        release['blocks']=[dict(groups=edit.pop('groups'))]
+        edit.update(block=0,paint=[])
+        self.assertEqual(apply([first,second])['periods'][0]['edits'][0]['paint'],[])
+        with self.assertRaises(ValueError):apply([first])
+
+    def test_repeated_province_batch(self):
+        from storage.publish_point_delta import province_batch
+        from uuid import uuid4
+        a,b=[1,2],[2,3]
+        rev=str(uuid4())
+        plan=dict(periods=[dict(start=i,end=i+1) for i in (0,1)])
+        row=dict(parent=a,owner=1,group=123,members=[a,b])
+        block=dict(remove=[a,b],groups=[row],polity=[dict(point=b,before=1,after=None)],
+                   province=[dict(point=p,before=None,after=123) for p in (a,b)])
+        request=dict(revision=rev,blocks=[block],periods=[dict(start=i,revision=rev,
+                     edits=[dict(start=i,end=i+1,block=0,paint=[])]) for i in (0,1)])
+        prior=dict(periods=[])
+        province_batch(plan,prior,request)
+        self.assertEqual(len(prior['periods']),2)
+        with self.assertRaises(ValueError):province_batch(plan,prior,request)
+        rev=str(uuid4())
+        more=dict(request,revision=rev,periods=[dict(request['periods'][1],revision=rev)])
+        province_batch(plan,prior,more)
+        self.assertEqual([e['block'] for e in prior['periods'][1]['edits']],[0,1])
+        self.assertEqual(len(prior['periods'][0]['edits']),1)
+        row['owner']=2
+        with self.assertRaises(ValueError):province_batch(plan,dict(periods=[]),request)
 
     def test_sparse_publication(self):
         """NOMOS-POINT-004. Fail promotion once, then retry against the same live reader."""

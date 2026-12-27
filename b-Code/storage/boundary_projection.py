@@ -529,7 +529,9 @@ def rebase_edits(release,previous,current,revisions):
         edits=[edit for period in release['periods'] if (period['start']<pu.WORLD)==(key==ROWS)
                for edit in period['edits']]
         if not edits:continue
-        touched={tuple(p) for edit in edits for g in edit['groups'] for p in g['members']}
+        def groups(edit):
+            return (release['blocks'][edit['block']] if 'block' in edit else edit)['groups']
+        touched={tuple(p) for edit in edits for g in groups(edit) for p in g['members']}
         def counties(records):
             result=defaultdict(list)
             for i,row in enumerate(records):
@@ -540,7 +542,7 @@ def rebase_edits(release,previous,current,revisions):
         old,new=counties(units.rows),counties(rows)
         for edit in edits:
             a,b=edit['start'],edit['end']
-            members={tuple(p) for g in edit['groups'] for p in g['members']}
+            members={tuple(p) for g in groups(edit) for p in g['members']}
             owners={}
             for tile in edit['paint']:
                 i,rem=divmod(tile['offset'],pu.ROW.size)
