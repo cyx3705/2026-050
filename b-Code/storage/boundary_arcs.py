@@ -191,6 +191,9 @@ def revise(root, files, source, revisions):
                 base.seek(pos)
                 return base.read(size)
             kept.extend(emitted_faces(rows,read,changed))
+        if units.dissolves:
+            from storage.boundary_dissolve import audit
+            audit(units,rows,unpack(originals[era]),kept)
         if units.partition_checks:
             from storage.boundary_partition import audit_contacts
             audit_contacts(units.partition_checks,unpack(originals[era]),kept,calendars(units.rows),active)

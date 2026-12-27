@@ -112,25 +112,29 @@ def installed():
     from nomos_fields import Source
     import io
     plan=ed.mg.read(bp.PLAN)
-    prior=plan['boundaryUpdate']['priorEdges']
-    with closing(fs.reader(DATA)) as db:
-        files=logical_files(db)
-        rev,=db.execute("SELECT rev FROM files WHERE path='边界场/edges.bin' AND object=? LIMIT 1",(prior,)).fetchone()
-        parent=logical_files(db,rev)
-        def entry(k):
-            obj=parent['边界场/'+k]
-            return obj,db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()[0]
-        info={k:entry(k) for k in ['field.json','edges.bin']}
-    class Archived:
-        def __truediv__(self,key):
-            class Item:
-                def open(self,mode):
-                    return io.BufferedReader(Source(DATA/'边界场'/key,fs.catalog(Path(DATA)),info[key],rev))
-                def read_bytes(self):
-                    with self.open('rb') as f:return f.read()
-            return Item()
-    before=ed.Draft(Archived(),rev)
+    def prior_snapshot(edges):
+        with closing(fs.reader(DATA)) as db:
+            rev,=db.execute("SELECT rev FROM files WHERE path='边界场/edges.bin' AND object=? LIMIT 1",(edges,)).fetchone()
+            files=logical_files(db,rev)
+            def entry(k):
+                obj=files['边界场/'+k]
+                return obj,db.execute('SELECT size FROM objects WHERE hash=?',(obj,)).fetchone()[0]
+            info={k:entry(k) for k in ['field.json','edges.bin']}
+        class Archived:
+            def __truediv__(self,key):
+                class Item:
+                    def open(self,mode):
+                        return io.BufferedReader(Source(DATA/'边界场'/key,fs.catalog(Path(DATA)),info[key],rev))
+                    def read_bytes(self):
+                        with self.open('rb') as f:return f.read()
+                return Item()
+        return ed.Draft(Archived(),rev),files
+    with closing(fs.reader(DATA)) as db:files=logical_files(db)
     current=ed.active()
+    lakes,lake_files=prior_snapshot(plan['boundaryUpdate']['priorEdges'])
+    lake_plan=json.loads(bp.cache.point_object(lake_files[bp.PLAN]).read_bytes())
+    before,parent=prior_snapshot(lake_plan['boundaryUpdate']['priorEdges'])
+    verify_river(lakes,current,lake_files,files)
     # Loading the witness prefix must preserve the query's northern bound.
     day=bf.day('1846-01-01')
     layers={}
@@ -139,10 +143,9 @@ def installed():
     for first,second in zip([*cold,guard],[*warm,again],strict=True):
         assert len(first)
         np.testing.assert_array_equal(first,second)
-    assert all(files[k]==parent[k] for k in ['边界场/exterior.bin','政权归属场/points.bin','省份归属场/points.bin',
+    assert all(lake_files[k]==parent[k] for k in ['边界场/exterior.bin','政权归属场/points.bin','省份归属场/points.bin',
         bp.P+'region-perimeters.bin',bp.P+'world-units.idx',bp.P+'world-units.bin',bp.INDEX])
     rows=list(bp.pu.ROW.iter_unpack((DATA/bp.ROWS).read_bytes()))
-    buf=(DATA/bp.UNITS).read_bytes()
     jobs=[]
     for box,start,end,operation,dates in [
             (LAKES,'1841-02-10','1858-05-11',lake_edits,['1846-01-01','1846-01-13','1846-01-14']),
@@ -153,7 +156,7 @@ def installed():
         for date in [ed.stamp(a-1),end]:
             assert signature(before,date,box)==signature(current,date,box)
         for date in [start,*dates,ed.stamp(b-1)]:
-            xy=active(current,date,box)
+            xy=active(lakes,date,box)
             assert not np.isin(ed.keys(cut),ed.keys(xy)).any()
             assert np.isin(ed.keys(bf.canonical(add)),ed.keys(xy)).all()
             if box==LAKES:
@@ -163,17 +166,42 @@ def installed():
                 for row in rows:
                     if not (row[2]==2 and row[0]<=day<row[1] and row[8]<=x<=row[10] and row[9]<=y<=row[11]):continue
                     off,size=row[-2:]
-                    shape=bp.geometry(buf[off:off+size])
+                    with (DATA/bp.UNITS).open("rb") as stream:
+                        stream.seek(off)
+                        shape=bp.geometry(stream.read(size))
                     if sh.contains_xy(shape,x,y):winners.append(shape)
                 assert len(winners)==1 and all(sh.contains_xy(winners[0],*p) for p in SITES)
-    bp.verify_source(before,current,jobs)
+    bp.verify_source(before,lakes,jobs)
     bp.pu.validate_mapping(plan,files)
     admin_imprint.check(DATA,DATA)
     print('Passed: exact delta, dates, shared selection, protected objects and bilingual labels')
 
 
+def verify_river(before,after,parent,files):
+    """NOMOS-BOUNDARY-HOT-005. Verify the exact source delta and the unchanged political border."""
+    from storage import boundary_projection as bp
+    box=(-8473000,5500000,-7855000,5970000)
+    assert all(files[k]==parent[k] for k in [bf.COAST,bp.INDEX,bp.SHAPES,bp.P+'region-perimeters.bin',
+               bp.P+'world-units.idx',bp.P+'world-units.bin',bp.P+'units.bin','省份归属场/points.bin'])
+    a,b=map(bf.day,('1846-01-01','1847-01-01'))
+    old,new=[active(d,'1846-01-01',box) for d in (before,after)]
+    cut=old[~np.isin(ed.keys(old),ed.keys(new))]
+    add=new[~np.isin(ed.keys(new),ed.keys(old))]
+    assert len(cut)==482 and len(add)==1
+    assert sha256(np.sort(ed.keys(cut)).tobytes()).hexdigest()=='8788382449572b56e509967df299bf18857429436096464ae1fcc81a81c0c5b1'
+    assert np.array_equal(add,[[-8315923.588694291,5621988.307012804,-8283651.,5654801.]])
+    _,guard=ed.context(a,b,box,{})
+    assert sh.intersection(sh.multilinestrings(ed.lines(np.vstack([cut,add]))),
+                           sh.multilinestrings(ed.lines(guard))).length==0
+    ed.audit_geometry(old,new,add)
+    bp.verify_source(before,after,[(a,b,cut,add)])
+    for date in ('1845-12-31','1847-01-01'):
+        assert signature(before,date,box)==signature(after,date,box)
+    print('Passed St Lawrence 1846 source, dates and protected international boundary')
+
+
 def river():
-    """NOMOS-BOUNDARY-HOT-004. Two independent scenarios on the 1846 St Lawrence graph."""
+    """NOMOS-BOUNDARY-HOT-004. Exercise both operations before the 1846 seams were retired."""
     from contextlib import closing
     from pathlib import Path
     from storage import boundary_projection as bp, boundary_publish as pub
@@ -185,7 +213,7 @@ def river():
     new=(-8389491.644759223,5588856.75)
     edge=[-8390144.,5587419.5,-8390131.,5588220.5]
     cut=[-8388917.20991361,5589645.633564934,-8388738.,5589493.]
-    first,middle,last='1846-01-01','1846-07-01','1847-01-01'
+    first,middle,last='1844-01-01','1844-07-01','1845-01-01'
     a,b,c=map(bf.day,(first,middle,last))
     draft=ed.active()
     live=ed.active()
@@ -263,7 +291,9 @@ def river():
 
 
 if __name__ == '__main__':
-    if '--river' in sys.argv:river()
+    if '--river' in sys.argv:
+        installed()
+        river()
     elif '--stage' in sys.argv:run(True)
     elif '--preview' in sys.argv:run()
     else:installed()

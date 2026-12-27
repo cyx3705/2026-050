@@ -151,6 +151,9 @@ def seam_origin(index,segments,a,b,add):
 
 def admin(index,segments,window,kind=None):
     a,b,remove,add,*_=window
+    if isinstance(kind,dict):
+        from storage.boundary_dissolve import revise_lines
+        return revise_lines(index,segments,window,kind)
     if not len(remove):
         if not kind:raise ValueError('An administrative edit needs its original shared chain')
         iso,level=kind
@@ -308,6 +311,7 @@ class UnitDirectory:
         self.data=Product(body,files)
         self.rows=list(pu.ROW.iter_unpack((DATA/key).read_bytes()))
         self.partition_checks=[]
+        self.dissolves=[]
         self.cuts=defaultdict(list)
         self.insert=defaultdict(list)
 

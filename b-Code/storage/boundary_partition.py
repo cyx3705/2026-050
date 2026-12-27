@@ -174,6 +174,9 @@ class Partition:
 
     def apply(self,job,intent):
         a,b,old,new=job[:4]
+        if intent['action']=='dissolve':
+            from storage.boundary_dissolve import dissolve
+            return dissolve(self,job,intent)
         keep,other=map(point,(intent['point'],intent['other']))
         dividing=intent['action']=='split'
         level=intent['level']

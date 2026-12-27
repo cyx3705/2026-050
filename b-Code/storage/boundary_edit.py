@@ -344,8 +344,9 @@ def replacement(old,new):
 def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None):
     if partition:
         action=partition['action']
+        dissolve=action=='dissolve' and b<=bf.HISTORICAL_END and len(old) and partition['groups']
         if (not bf.MIN_DAY<=a<b<=bf.POLITICAL_END or a<bf.HISTORICAL_END<b or role!=1 or partition['level'] not in (1,2)
-                or (action,bool(len(old)),bool(len(new))) not in (('split',False,True),('merge',True,False))):
+                or not dissolve and (action,bool(len(old)),bool(len(new))) not in (('split',False,True),('merge',True,False))):
             raise ValueError('Expected a dated administrative split or merge')
     dates = {a,b}
     for r in (before,after,*witnesses):
@@ -510,13 +511,16 @@ def command(draft,op):
         return stage(draft)
     a,b = bf.day(op['start']),bf.day(op['until'])
     bounds = op['bounds']
-    if kind in ('replace','split','merge'):
+    if kind in ('replace','split','merge','dissolve'):
         if op['source'] != draft.meta['sha256'] or op['parent'] != draft.parent:
             raise ValueError('Stale source')
         inputs = context(a,b,bounds,draft.point_layers)
         if any(draft.point_layers[name]['boundary']['edges'] != draft.meta['sha256']
                for name in ('政权归属场','省份归属场')):
             raise ValueError('Point source and boundary disagree')
+        if kind=='dissolve':
+            intent=dict(action=kind,level=op['level'],iso=op['iso'],groups=op['groups'])
+            return draft.replace(a,b,1,op['remove'],op['add'],bounds,*inputs,partition=intent)
         if kind!='replace':
             intent=dict(action=kind,level=op['level'],point=op['point'],other=op['other'])
             remove,add=([],op['add']) if kind=='split' else (op['remove'],[])
