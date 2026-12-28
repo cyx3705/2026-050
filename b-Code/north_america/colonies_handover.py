@@ -206,12 +206,15 @@ def graded(w,raw,a,owner):
     return body
 
 
-def controls(root,plan,meta,files,bins,*,render=graded):
+def controls(root,plan,meta,files,bins,*,render=graded,start=START,end=END,
+             affected=(416,424,477),extra=(),checkpoints=()):
     levels=ed.mg.read(bp.LEVEL)
+    levels['windows'].extend(extra)
+    first,last=stamp(start),stamp(end)
     names={p['id']:p['pointId'] for p in meta['polities']}
     by=defaultdict(list)
     for r in plan['history']['records']:
-        if r['fromDate']<'1775-01-01' and r['untilDate']>'1762-01-01':
+        if r['fromDate']<last and r['untilDate']>first:
             by[meta['polities'][r['polityIndex']]['pointId']].append((day(r['fromDate']),day(r['untilDate']),r))
     index=bp.Product(bp.INDEX,files)
     changed=[]
@@ -219,15 +222,15 @@ def controls(root,plan,meta,files,bins,*,render=graded):
     pending={}
     for w in levels['windows']:
         owner=names[w['owner']]
-        if w['end']<=START or w['start']>=END or owner not in (416,424,477):
+        if w['end']<=start or w['start']>=end or owner not in affected:
             result.append(w)
             continue
         a=w['start']
         while a<w['end']:
             b=w['end']
             pos,size=w['offset'],w['length']
-            if a<START:b=min(b,START)
-            elif a<END:
+            if a<start:b=min(b,start)
+            elif a<end:
                 _,until,r=next(x for x in by[owner] if x[0]<=a<x[1])
                 b=min(b,until)
                 pos,size=r['byteOffset'],r['byteLength']
@@ -238,7 +241,9 @@ def controls(root,plan,meta,files,bins,*,render=graded):
                 pending.setdefault(key,[]).append((row,w,owner))
                 changed.append((w['owner'],a,b))
             if b<=a:raise ValueError('Calendar loop')
-            result.append(row)
+            if a>w['start'] and not retime and dict(result[-1],start=a,end=b)==row:
+                result[-1]['end']=b
+            else:result.append(row)
             a=b
     print('Control blocks',len(pending),flush=True)
     from concurrent.futures import ThreadPoolExecutor
@@ -247,9 +252,12 @@ def controls(root,plan,meta,files,bins,*,render=graded):
         raw=bins.read(r['offset'],r['length'])
         ident=fs.hash_bytes(bp.encode([w['hash'],fs.hash_bytes(raw),owner,r['start'],gulf.DATES,render.__module__]))
         path=root/('control-'+ident)
-        if path.exists():
-            saved=path.read_bytes()
+        for directory in (root,*checkpoints):
+            previous=directory/path.name
+            if not previous.exists():continue
+            saved=previous.read_bytes()
             if sha256(saved[32:]).digest()!=saved[:32]:raise ValueError('Bad checkpoint')
+            of.decode_index(raw,saved[32:])
             return saved[32:]
         body=render(w,raw,r['start'],owner)
         with cache.write_space(len(body)+32):path.write_bytes(sha256(body).digest()+body)

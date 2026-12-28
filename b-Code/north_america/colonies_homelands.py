@@ -126,10 +126,10 @@ def restore_coast(data,draft,i,q,k,arc):
 
 
 class Restoration:
-    def __init__(self):
+    def __init__(self,nations=NATIONS):
         names=ed.mg.read(cc.POL+'.json')['polities']
         owners={i:o['pointId'] for i,o in enumerate(names)}
-        if any(m!=next(o['id'] for o in names if o['pointId']==i) for i,m in NATIONS.items()):
+        if any(m!=next(o['id'] for o in names if o['pointId']==i) for i,m in nations.items()):
             raise ValueError('Changed homeland identities')
         rows=ed.mg.read(bp.PLAN)['history']['records']
         by_owner=defaultdict(list)
@@ -140,7 +140,7 @@ class Restoration:
             r,=[r for r in by_owner[i] if r['fromDate']<=date<r['untilDate']]
             return shape_ref(r)
         self.old={}
-        for i in NATIONS:
+        for i in nations:
             past=bp.geometry(cc.packed(bp.SHAPES,*ref(i,'1762-12-31')))
             now=bp.geometry(cc.packed(bp.SHAPES,*ref(i,FIRST)))
             g=bp.gl.poly(past.difference(now))
@@ -221,13 +221,15 @@ def restoration():
 
 def patches(day):
     if not START<=day<END:return []
-    data=restoration()
-    return batch(next(a for a,b,v in data.epochs if a<=day<b))
+    return patches_for(restoration(),day)
+
+
+def patches_for(data,day):
+    return batch(data,next(a for a,b,v in data.epochs if a<=day<b))
 
 
 @lru_cache(32)
-def batch(day):
-    data=restoration()
+def batch(data,day):
     tokens=next(v for a,b,v in data.epochs if a==day)
     result=[(i,data.ground[k],sh.Polygon()) for i,k in tokens.items() if data.ground[k].area]
     lost=sh.union_all([g for _,g,_ in result])
@@ -314,8 +316,7 @@ def candidates(data,draft):
 
 
 def retime_boundaries(draft):
-    data=restoration()
-    groups=candidates(data,draft)
+    groups=candidates(restoration(),draft)
     snapped=defaultdict(list)
     for r in nodes.attach_shore(nodes.records(groups)):
         snapped[ed.stamp(r['start']),ed.stamp(r['end'])].append(r['xy'])
@@ -325,7 +326,11 @@ def retime_boundaries(draft):
 
 @lru_cache(1)
 def transfers():
-    data=restoration()
+    return transfers_for(restoration())
+
+
+@lru_cache(2)
+def transfers_for(data):
     spans=defaultdict(list)
     for a,b,group in data.epochs:
         for token in group.values():
@@ -345,7 +350,10 @@ def transfers():
 
 
 def retime_points(base):
-    data=restoration()
+    return points_for(restoration(),base)
+
+
+def points_for(data,base):
     for a,b,group in data.epochs:
         active=base[(base['start']<b)&(base['end']>a)]
         for t in group.values():
@@ -353,7 +361,7 @@ def retime_points(base):
             sh.prepare(g)
             conflict=active[sh.contains_xy(g,*active['xy'].T)]
             if len(conflict):raise ValueError(('Occupied homeland',ed.stamp(a),t[0],conflict[:1]))
-    records=transfers()
+    records=transfers_for(data)
     out=np.zeros(len(records),POINT_V2)
     for p,(a,b,i,xy,_,_) in zip(out,records):
         p['start'],p['end'],p['id'],p['flags'],p['xy']=a,b,i,1,xy
@@ -399,12 +407,16 @@ def fit(rows,a,b,i,g,earlier):
 
 
 def retime_units(rows,append):
+    return units_for(restoration(),rows,append)
+
+
+def units_for(data,rows,append):
     result=list(rows)
     references=[r for r in result if r[0]<END and r[1]>START]
     offsets={}
     earlier=[]
     checked=0
-    for a,b,i,xy,bounds,raw in transfers():
+    for a,b,i,xy,bounds,raw in transfers_for(data):
         original=bp.geometry(raw)
         g=fit(references,a,b,i,original,earlier)
         if g.symmetric_difference(original).area>original.length:
