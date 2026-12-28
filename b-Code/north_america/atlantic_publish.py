@@ -7,10 +7,11 @@ import json
 import numpy as np
 import shapely as sh
 
-from north_america import atlantic_events as ae, atlantic_transfers as at
+from north_america import atlantic_coasts as coasts, atlantic_events as ae, atlantic_transfers as at
 from north_america.colonies_corrections import (
     bp,cc,ed,fs,cache,pub,restore,logical_files,day,stamp,POL,EDGES,POINTS,POINT_V2,DATA)
 from storage import boundary_arcs as arcs
+from north_america import atlantic_review as review
 
 
 def check_calendar(meta,plan,units,points,refs):
@@ -70,7 +71,13 @@ def check_events(doc,refs):
         elif k in by_id:raise ValueError(('False precision',k))
 
 
-def stage(events_only):
+def evidence_hash(refs,repair):
+    source = [refs]
+    if repair:source.append(list(review.load(refs).values()))
+    return fs.hash_bytes(bp.encode(source))
+
+
+def stage(events_only,repair=False):
     refs = ae.evidence()
     with cache.job_lease('boundary-local'):
         work = cache.workspace(pub.LIVE)
@@ -87,18 +94,22 @@ def stage(events_only):
         with cache.write_space(48<<20):
             (root/ae.KEY).write_bytes(bp.encode(doc))
             files[ae.KEY] = fs.filehash(root/ae.KEY)
-            info = dict(parent=parent,source=base[EDGES],evidence=fs.hash_bytes(bp.encode(refs)))
+            info = dict(parent=parent,source=base[EDGES],evidence=evidence_hash(refs,repair),
+                        coasts=repair)
             (root/'verified-source.json').write_bytes(bp.encode(info))
         if events_only:
             incidence = {}
             check_current(refs)
         else:
-            incidence = at.prepare(root,base,files)
+            if repair:
+                incidence,pts = coasts.prepare(root,base,files,refs)
+            else:
+                incidence = at.prepare(root,base,files)
+                prior = ed.mg.read(POL+'.json')['baseCount']
+                pts = at.retime_points(np.frombuffer((DATA/POINTS).read_bytes(),POINT_V2)[:prior])
             units = incidence['revisions'][bp.ROWS][1]
             meta = json.loads((root/(POL+'.json')).read_bytes())
             plan = json.loads(cache.point_object(files[bp.PLAN]).read_bytes())
-            prior = ed.mg.read(POL+'.json')['baseCount']
-            pts = at.retime_points(np.frombuffer((DATA/POINTS).read_bytes(),POINT_V2)[:prior])
             check_calendar(meta,plan,units,pts,refs)
         changes = {k:v for k,v in files.items() if base.get(k)!=v}
         if events_only and set(changes)!={ae.KEY}:raise ValueError('Expected only new events')
@@ -114,10 +125,10 @@ def promote(folder,candidate,revision):
     refs = ae.evidence()
     if root.parent!=cache.workspace(pub.LIVE):raise ValueError('Outside job')
     source = json.loads((root/'verified-source.json').read_bytes())
-    if source['evidence']!=fs.hash_bytes(bp.encode(refs)):raise ValueError('Evidence changed')
+    if source['evidence']!=evidence_hash(refs,source['coasts']):raise ValueError('Evidence changed')
     check_events(json.loads((root/ae.KEY).read_bytes()),refs)
     restore.activate(folder,candidate,revision)
-    verify_live()
+    verify_live(source['coasts'])
 
 
 def check_current(refs):
@@ -126,11 +137,14 @@ def check_current(refs):
                    np.frombuffer((DATA/POINTS).read_bytes(),POINT_V2)[:meta['baseCount']],refs)
 
 
-def verify_live():
+def verify_live(repair=True):
     refs = ae.evidence()
     doc = ed.mg.read(ae.KEY)
     check_events(doc,refs)
     check_current(refs)
+    if repair:
+        with closing(fs.reader(pub.LIVE)) as db:files=logical_files(db)
+        coasts.verify_live(refs,files)
     print(ed.mg.parent(),ae.statistics(refs,doc))
 
 
@@ -139,9 +153,11 @@ if __name__=='__main__':
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--stage-events',action='store_true')
     action.add_argument('--stage',action='store_true')
+    action.add_argument('--stage-coasts',action='store_true')
     action.add_argument('--activate',nargs=3,metavar=('SOURCE','CANDIDATE','REVISION'))
     action.add_argument('--live',action='store_true')
     args = parser.parse_args()
     if args.activate:promote(*args.activate)
+    elif args.stage_coasts:stage(False,True)
     elif args.stage or args.stage_events:stage(args.stage_events)
     else:verify_live()

@@ -10,6 +10,17 @@ input{flex:1;min-width:190px}button{cursor:pointer}button.active{background:#155
 main{background:#fff;border:1px solid #dee0d7;border-radius:6px;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
 th,td{padding:11px 16px;vertical-align:top;border-top:1px solid #eeefe9}th{background:#e5eee9}td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{min-width:265px}
 span{color:#15554f;font-weight:600}a{color:#15554f;overflow-wrap:anywhere}details p{font-size:14px;margin:5px 0}#count{margin-left:auto}code{overflow-wrap:anywhere}
+#atlas{padding:14px 18px;border:1px solid #bad3c8;background:#eef6f1;border-radius:6px}
+#atlas summary{font-weight:600;color:#164940}
+.island-grid{display:grid;grid-template-columns:minmax(270px,420px) 1fr;gap:24px;align-items:center;margin-top:14px}
+#coasts{background:#dcebea;width:100%;max-height:480px;border-radius:6px}
+#coasts text{fill:#183934;font:600 15px system-ui,sans-serif}
+#coasts path{fill:#70a5c5;stroke:#254b5a;stroke-width:.75;stroke-linejoin:round}
+#coasts path.uk{fill:#d56d56;stroke:#953820}
+#coasts line{stroke-width:1;stroke:#355f66}
+#date{font-size:25px;font-variant-numeric:tabular-nums}#steps{width:100%;accent-color:#15554f}
+#atlas p{margin:9px 0}#story{min-height:154px}#story summary{font-size:18px}
+@media(max-width:680px){.island-grid{grid-template-columns:1fr}#story{min-height:0}.island-grid{gap:8px}}
 </style>
 <header><small>历史地理研究　/　英属美洲　　1497 — 2000</small>
 <h1>从地块变化追溯历史事件</h1><p id="overview"></p><small id="revision"></small></header>
@@ -19,15 +30,35 @@ span{color:#15554f;font-weight:600}a{color:#15554f;overflow-wrap:anywhere}detail
 <p>“已核交接”逐段核对点、面、选区和名称。其余同日、同区或邻近记录提供史料线索，无法单独证明因果。省界和控制等级另列同期记录。原住民缔约、英方主张、军事占领和移民拓殖各有不同含义。后继国家记录供对照。</p>
 <p>“分期衔接待核”包括换底图和版本接缝。“地方引文”取自纽伯里图书馆历史县界图集，保留档案中的行政行为和法律引文。年、月精度沿用原文。点击条目可展开出处。</p></details>
 </aside>
+<aside><details id="atlas"><summary>看四岛交接图　·　1794 至 1816 年的 16 个变化日</summary>
+<div class="island-grid"><svg id="coasts" viewBox="0 0 412 524" role="img" aria-label="瓜德罗普三岛和马提尼克分期控制示意">
+<path id="i632"/><path id="i985"/><path id="i1012"/><path id="i972"/>
+<line x1="86" y1="98" x2="127" y2="99"/><text x="15" y="103">巴斯特尔</text>
+<line x1="179" y1="52" x2="257" y2="49"/><text x="266" y="54">格朗德特尔</text>
+<line x1="218" y1="149" x2="257" y2="154"/><text x="266" y="159">玛丽加朗特</text>
+<line x1="206" y1="449" x2="274" y2="449"/><text x="134" y="454">马提尼克</text>
+<text x="26" y="305" style="font:italic 18px Georgia;fill:#507f88;letter-spacing:3px">Caribbean Sea</text>
+</svg><div>
+<small>只画本轮核验的四岛　·　轮廓取自正式选区</small>
+<p><span style="color:#99361f">■ 英方占领</span>　<span style="color:#245e88">■ 法方管辖</span></p>
+<div id="date"></div><input id="steps" aria-label="交接时间" type="range" min="0" value="4">
+<p><button id="earlier">上一次</button> <button id="later">下一次</button></p>
+<div id="holders"></div><div id="story"></div>
+<small>滑块按事件顺序排列。以行政交接或当地接管分期，未细分战役期间的每日战线。</small></div></div></details></aside>
 <nav><button id="ev" class="active">史料</button><button id="ch">地块和分期</button><select id="status" aria-label="核查状态"></select>
 <input id="q" placeholder="输入日期、地名、编号或几何地址" aria-label="检索">
-<button id="exam">看六次交接</button><button id="clear">重置</button></nav>
+<button id="review">逐项复核</button><button id="exam">已核交接</button><button id="clear">重置</button></nav>
+<aside id="note" hidden></aside>
 <footer><button id="prev">上一页</button><button id="next">下一页</button><span id="count"></span></footer>
 <main><table><thead id="head"></thead><tbody id="body"></tbody></table></main>
 <script type="application/json" id="data">__PAYLOAD__</script>
 <script>
 const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), E=D.events;
 const list=Object.values(E).sort((a,b)=>a.date.localeCompare(b.date)), rows=D.rows;
+const reviewed=rows.filter(r=>r[8][0]?.startsWith('review-')).sort((a,b)=>a[8][0].localeCompare(b[8][0]));
+$('review').textContent='逐项复核 · '+reviewed.length;
+const totals=['史实相符','制图变化','分期偏差','证据不足'].map(s=>s+' '+reviewed.filter(r=>r[7]===s).length);
+$('note').textContent=totals.join('　·　')+'。按原表编号排列，日期列为地图原分期。展开可看当地史料的时间、适用范围和来源。史实相符按资料精度判断，年份相符不代表元旦移交。';
 let mode=0,p=0,hits=[],limit=50;
 const tags={'treaty':'条约','occupation':'驻军与占领','withdrawal':'撤离和接收','administration':'行政','claim':'主张','independence':'独立','settlement':'定居'};
 const fmt=x=>x.toLocaleString('zh-CN');
@@ -60,18 +91,36 @@ function filter(){
  const t=$('q').value.toLowerCase().trim(),s=$('status').value;p=0;
  const has=r=>[r.id,r.title,r.detail,r.date,...r.sources].join(' ').toLowerCase().includes(t);
  const keys=new Set(t?list.filter(has).map(r=>r.id):[]);
- hits=mode?rows.filter(r=>(!s||r[7]===s)&&(!t||r.slice(0,8).join(' ').toLowerCase().includes(t)||r[8].some(x=>keys.has(x)))):
+ hits=mode?(mode===2?reviewed:rows).filter(r=>(!s||r[7]===s)&&(!t||r.slice(0,8).join(' ').toLowerCase().includes(t)||r[8].some(x=>keys.has(x)))):
  list.filter(r=>(!s||r.status===s)&&(!t||keys.has(r.id)));draw()
 }
 function tab(i,s=''){
- mode=i;$('ev').classList.toggle('active',!i);$('ch').classList.toggle('active',!!i);
+ mode=i;$('ev').classList.toggle('active',!i);$('ch').classList.toggle('active',i===1);
+ $('review').classList.toggle('active',i===2);$('note').hidden=i!==2;
  const drop=$('status');drop.replaceChildren(new Option('全部状态',''));
- for(const option of new Set(i?rows.map(r=>r[7]):list.map(r=>r.status)))drop.add(new Option(option,option));
+ for(const option of new Set(i?(i===2?reviewed:rows).map(r=>r[7]):list.map(r=>r.status)))drop.add(new Option(option,option));
  drop.value=s;filter()
 }
 $('ev').onclick=()=>tab(0);$('ch').onclick=()=>tab(1);
+$('review').onclick=()=>{$('q').value='';tab(2)};
 $('exam').onclick=()=>{$('q').value='';tab(1,'已核交接')};$('clear').onclick=()=>{$('q').value='';tab(mode)};
 $('prev').onclick=()=>{p--;draw()};$('next').onclick=()=>{p++;draw()};
 $('status').onchange=filter;let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,120)};
-tab(0)
+const {states,paths}=D.islands;
+const islands={632:'巴斯特尔',985:'格朗德特尔',1012:'玛丽加朗特',972:'马提尼克'};
+for(const [k,path] of Object.entries(paths))$('i'+k).setAttribute('d',path);
+$('steps').max=states.length-1;
+function showStep(index){
+ const s=states[index];$('date').textContent=s.date;$('steps').value=index;
+ $('earlier').disabled=index===0;$('later').disabled=index===states.length-1;
+ for(const k of Object.keys(paths))$('i'+k).classList.toggle('uk',s.british.includes(+k));
+ $('holders').textContent=s.british.length?'英方占领'+s.british.map(k=>islands[k]).join('、'):'四岛均由法方管辖';
+ $('story').replaceChildren();
+ if(s.event){item($('story'),E[s.event]);$('story').firstChild.open=true}
+ else $('story').textContent='核验时段的起始状态。';
+}
+$('earlier').onclick=()=>showStep(+$('steps').value-1);
+$('later').onclick=()=>showStep(+$('steps').value+1);
+$('steps').oninput=()=>showStep(+$('steps').value);
+showStep(4);tab(2)
 </script></html>

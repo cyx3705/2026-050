@@ -14,6 +14,7 @@ from pyproj import Transformer
 from north_america import atlantic_events as ae, atlantic_transfers as at, colonial_america as ca
 from north_america.canada_periods import SOURCE_NOTES
 from north_america.colonies_corrections import bp,ed,DATA,stamp,POL
+from north_america import atlantic_coasts as coasts, atlantic_review as review
 
 # Keep contested and Indigenous units visible in the audit. Never treat a
 # selection in those units as evidence of British possession.
@@ -51,7 +52,6 @@ NOTES = {
         'https://theses.gla.ac.uk/653/1/2001murrayphd.pdf#page=26'),
 }
 FRAME = {'1775-01-01','1776-07-04','1783-09-03','1784-01-01','1900-01-01','1901-01-01','2000-01-01'}
-IMPORTANT = {('1802-03-25',525):'martinique-out-1802',('1816-07-01',523):'guadeloupe-out-1816'}
 
 
 def archive():
@@ -126,7 +126,6 @@ def evidence(t,i,x,y,box,refs,calendar,neighbor):
     if i==524 and t in at.ISLANDS[0][2]:
         keys=[k for k in calendar[t] if k.startswith('north-saint-pierre-') and refs[k]['date']==t]
         if len(keys)==1:return '已核交接',keys
-    if (t,i) in IMPORTANT:return '拓扑待修',[IMPORTANT[t,i]]
     if {i,neighbor}=={419,477} and t=='1709-01-01':return '政权编号更替',['great-britain-1707']
     if i==neighbor:return '同面同主续期',[]
     if i==538 and t=='1776-12-01' and -74.92<x<-74.65 and 40.05<y<40.35:
@@ -219,11 +218,15 @@ def trace(refs,calendar,names,streams):
     for key,r,x,y in selection:
         box=(*LL(*r[8:10]),*LL(*r[10:12]))
         addr='/'.join(map(str,key))
+        island = next((k for k,v in coasts.ADDRESS.items() if key==('early-units.bin',*v)),None)
         for side in (0,1):
             d,i=r[side],r[3]
             t=stamp(d)
             other=neighbors.get((key,d,1-side))
             state,events=evidence(t,i,x,y,box,refs,calendar,other)
+            if island is not None and i in (523,525) and coasts.LO<d<coasts.HI:
+                event, = [k for k in coasts.TRANSFERS[island] if refs[k]['date']==t]
+                state,events='已核交接',[event]
             adjacent=names.get(other,'')
             if other is None and t!='2000-01-02':
                 probe=across(r,d if side else d-1)
@@ -296,13 +299,35 @@ def supplementary(refs,calendar,names,meta):
                        '','',r.get('evidence',''),'分级同期线索' if keys else '分级待核',keys]
 
 
+def island_view(refs):
+    # Read the active selection rows, including their actual interval endpoints.
+    # The SVG is a vector illustration of the four reviewed islands only.
+    from north_america.colonies_corrections import day
+    geometry=coasts.exterior()
+    addresses={v:k for k,v in coasts.ADDRESS.items()}
+    actual=[]
+    for r in bp.pu.ROW.iter_unpack((DATA/bp.ROWS).read_bytes()):
+        if r[2]==2 and coasts.active(r[3],*r[:2]):
+            actual.append((addresses[r[-2:]],*r[:2],r[3]))
+    if sorted(actual)!=sorted(coasts.periods(refs)):raise ValueError('Unexpected island periods')
+    events={refs[k]['date']:k for items in coasts.TRANSFERS.values() for k in items}
+    states=[]
+    for t in [stamp(coasts.LO),*sorted(events)]:
+        current={k:i for k,a,b,i in actual if a<=day(t)<b}
+        states.append(dict(date=t,event=events.get(t),british=[k for k,i in current.items() if i in (523,525)]))
+    return dict(states=states,paths={k:'M'+' '.join(f'{(x+6881000)/500+97:.3f},{(1865000-y)/500+14:.3f}'
+                for x,y in g.exterior.coords)+'Z' for k,g in geometry.items()})
+
+
 def report(output):
     parent=ed.mg.parent()
     refs,calendar,primary=sources()
     meta=ed.mg.read(POL+'.json')
     names={r['pointId']:r.get('zhName') or r['id'] for r in meta['polities']}
     records=list(parcels(refs,calendar,names))
+    reviewed=review.attach(records,refs)
     extra=list(supplementary(refs,calendar,names,meta))
+    islands=island_view(refs) if output else None
     if ed.mg.parent()!=parent:raise ValueError('Map changed during audit')
     counts=Counter(r[7]for r in records)
     print(parent,len(primary),len(refs),len(records),len(extra),dict(counts))
@@ -318,14 +343,16 @@ def report(output):
                          '证据编号','相关记载','来源'],
           ([*row[:-1],' | '.join(row[-1]),' | '.join(refs[k]['date']+' '+refs[k]['title']for k in row[-1]),
             ' | '.join(dict.fromkeys(u for k in row[-1] for u in refs[k]['sources']))] for row in combined))
+    write('reviewed-448.csv',['原序号','地图日期','区间端','几何地址','本期记录','经度','纬度','相邻记录',
+                              '位置','核查结果','史料时间','结论及范围限制','关联事件','逐条来源','原面拓扑'],reviewed)
     write('events.csv',['日期','事件','类型','说明及引文','状态','事件编号','原图对应日','来源'],
           ([r['date'],r['title'],r['kind'],r['detail'],r['status'],k,' | '.join(r['mapDates']),
             ' | '.join(r['sources'])] for k,r in sorted(refs.items(),key=lambda item:item[1]['date'])))
     pending=Counter((r[0],r[3],r[7]) for r in combined if '待' in r[7] or r[7] in
-                    {'仅核到图版','仅外框相交','授地与重现日期不同'})
+                    {'仅核到图版','仅外框相交','授地与重现日期不同','分期偏差','证据不足'})
     write('review.csv',['地图日期','归属或图层','待查类型','涉及起止记录数'],
           ([*key,n]for key,n in sorted(pending.items())))
-    payload = json.dumps(dict(revision=parent,events=refs,rows=combined,changes=len(records),counts=counts),
+    payload = json.dumps(dict(revision=parent,events=refs,rows=combined,changes=len(records),counts=counts,islands=islands),
                          ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     page = Path(__file__).with_name('atlantic_ledger.html').read_text('utf8')
     (output/'index.html').write_text(page.replace('__PAYLOAD__',payload),encoding='utf8')

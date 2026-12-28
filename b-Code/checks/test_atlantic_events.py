@@ -3,10 +3,47 @@ from unittest import TestCase,main
 import numpy as np
 from north_america import atlantic_events as ae, atlantic_transfers as at
 from north_america.atlantic_ledger import evidence
+from north_america import atlantic_coasts as ac, atlantic_review as review
 from storage.point_migration import POINT_V2
 
 
 class Atlantic(TestCase):
+    def test_four_separate_islands(self):
+        refs=ae.evidence()
+        periods=list(ac.periods(refs))
+        self.assertEqual(len(periods),26)
+        for k in ac.ADDRESS:
+            cursor=ac.LO
+            for key,a,b,i in periods:
+                if k!=key:continue
+                self.assertEqual(cursor,a)
+                self.assertLess(a,b)
+                cursor=b
+            self.assertEqual(cursor,ac.HI)
+        def british(d):
+            return {k for k,a,b,i in periods if a<=ac.day(d)<b and i in (523,525)}
+        self.assertEqual(british('1794-07-05'),{ac.MARIE,ac.BASSE,ac.MARTIN})
+        self.assertEqual(british('1794-11-27'),{ac.BASSE,ac.MARTIN})
+        self.assertEqual(british('1802-09-13'),{ac.MARTIN})
+        self.assertFalse(british('1802-09-14'))
+        self.assertEqual(british('1808-03-02'),{ac.MARIE})
+        self.assertEqual(british('1814-12-08'),{ac.MARIE})
+        self.assertFalse(british('1814-12-09'))
+        self.assertEqual(british('1815-07-18'),{ac.MARIE})
+        self.assertFalse(british('1816-07-25'))
+        refs['guadeloupe-out-1816']['date']='1816-07'
+        with self.assertRaises(ValueError):list(ac.periods(refs))
+
+    def test_endpoint_identities(self):
+        refs=ae.evidence()
+        rows=list(review.load(refs).values())
+        self.assertEqual(len(rows),448)
+        self.assertEqual(len({r['face'] for r in rows}),289)
+        self.assertEqual(len({r['finding'] for r in rows}),448)
+        for change in (dict(face=rows[0]['face']+'0'),dict(n=2),dict(sources=[]),
+                       dict(refs=['unknown']),dict(when='1720-02-30')):
+            with self.assertRaises(ValueError):review.checked([dict(rows[0],**change),*rows[1:]],refs)
+
     def test_separate_occupation_and_treaty(self):
         refs=ae.evidence()
         self.assertEqual(refs['north-saint-pierre-1783']['date'],'1783-09-03')

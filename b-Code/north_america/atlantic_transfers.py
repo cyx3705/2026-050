@@ -6,11 +6,6 @@ from north_america.colonies_corrections import (
 
 # Source intervals and replacement intervals are half open. No other British
 # holdings, including the earlier separate occupation of Marie-Galante, move.
-DEFERRED = (
-    ((525,259), ('1794-03-24','1802-03-25','1809-02-24'), ('1802-09-14',)),
-    ((523,255), ('1810-02-05','1816-07-01','1900-01-01'),
-     ('1814-12-07','1815-08-10','1816-07-25')),
-)
 ISLANDS = (
     ((269,524), ('1775-01-01','1778-09-01','1783-09-03','1793-01-01','1816-03-20','1900-01-01'),
      ('1778-09-14','1783-07-28','1793-05-14','1802-08-20','1803-03-20','1816-06-22')),
