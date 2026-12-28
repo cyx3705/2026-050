@@ -1,0 +1,2936 @@
+[
+  {
+    "id": "north-cabot-1497",
+    "date": "1497-06",
+    "title": "卡博特船队抵达西北大西洋沿岸",
+    "detail": "卡博特受英格兰王室支持横渡大西洋。登陆地点有争议，坐标仅指示航行区域，不能据此绘出殖民统治范围。",
+    "kind": "claim",
+    "coordinates": [
+      -54,
+      48
+    ],
+    "bounds": [
+      -62,
+      45,
+      -52,
+      52
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/exploration/cabot-1497.php",
+      "https://www.heritage.nf.ca/articles/exploration/french-presence-newfoundland.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-gilbert-1583",
+    "date": "1583",
+    "title": "吉尔伯特为英格兰宣称纽芬兰",
+    "detail": "吉尔伯特在圣约翰斯代表英格兰王室提出领土主张。沿海渔场仍有多国船队往来，内陆并未建立英方行政网。",
+    "kind": "claim",
+    "coordinates": [
+      -52.71,
+      47.57
+    ],
+    "bounds": [
+      -59.5,
+      46.5,
+      -52.5,
+      51.7
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/exploration/french-presence-newfoundland.php",
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary-dispute-documents.pdf#page=14"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-cupids-1610",
+    "date": "1610",
+    "title": "盖伊在丘皮兹设立英格兰殖民点",
+    "detail": "约翰·盖伊带领移民在康塞普申湾西岸落脚，以渔业经营支持越冬定居，范围限于当地海湾。",
+    "kind": "settlement",
+    "coordinates": [
+      -53.23,
+      47.55
+    ],
+    "bounds": [
+      -53.4,
+      47.4,
+      -53.05,
+      47.7
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/governorship-1610-present.php",
+      "https://www.heritage.nf.ca/articles/exploration/sponsored-settlement.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-argall-1613",
+    "date": "1613",
+    "title": "弗吉尼亚远征队焚毁皇家港旧据点",
+    "detail": "阿加尔从詹姆斯敦出航，袭击皇家港的法国聚落。远征队撤走后，当地未建立长期英方驻防。",
+    "kind": "occupation",
+    "coordinates": [
+      -65.61,
+      44.71
+    ],
+    "bounds": [
+      -65.8,
+      44.56,
+      -65.3,
+      44.9
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/visit/carte-map/guidedevisiteur-visitorguide",
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/~/link.aspx?_id=F02635C9D0124AA3A4BC39BEEC8189DA&_z=z"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-avalon-1621",
+    "date": "1621",
+    "title": "英格兰移民在费里兰建立据点",
+    "detail": "乔治·卡尔弗特组织的殖民事业在纽芬兰阿瓦隆半岛东岸落脚。当地聚落与北面的丘皮兹分别发展。",
+    "kind": "settlement",
+    "coordinates": [
+      -52.89,
+      47.02
+    ],
+    "bounds": [
+      -53.1,
+      46.85,
+      -52.75,
+      47.18
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/exploration/sponsored-settlement.php",
+      "https://www.heritage.nf.ca/articles/exploration/calvert-avalon-colony.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-nova-scotia-grant-1621",
+    "date": "1621",
+    "title": "亚历山大获新斯科舍殖民特许",
+    "detail": "詹姆斯授予威廉·亚历山大在今加拿大海洋诸省及加斯佩一带设殖民地的权利。苏格兰移民此后才在皇家港立足。",
+    "kind": "claim",
+    "coordinates": [
+      -65.51,
+      44.74
+    ],
+    "bounds": [
+      -68.4,
+      43.3,
+      -59.7,
+      49.35
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/histoire-history",
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-charles-fort-1629",
+    "date": "1629",
+    "title": "苏格兰移民在皇家港修筑查尔斯堡",
+    "detail": "亚历山大之子带领约七十名移民在安纳波利斯河与阿兰河交汇处设堡，使用米克马克人原有交通线旁的营地。",
+    "kind": "settlement",
+    "coordinates": [
+      -65.519,
+      44.742
+    ],
+    "bounds": [
+      -65.76,
+      44.6,
+      -65.25,
+      44.95
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/histoire-history",
+      "https://parks.canada.ca/lhn-nhs/ns/portroyal/info/plan/gestion-management-2017"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-kirke-1629",
+    "date": "1629-07-19",
+    "title": "柯克兄弟夺取魁北克",
+    "detail": "英方远征队控制魁北克据点，法国传教人员被遣回。军事占领集中在圣劳伦斯河畔的聚落。",
+    "kind": "occupation",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -71.55,
+      46.62,
+      -70.98,
+      47
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/bio/368",
+      "https://parks.canada.ca/lhn-nhs/qc/cartierbrebeuf/culture/histoire-history/evenement-event/brebeuf/jesuite-jesuit",
+      "https://www.parks.canada.ca/culture/designation/lieu-site/monastere-hopital-monastery"
+    ],
+    "mapDates": [
+      "1629-01-01"
+    ]
+  },
+  {
+    "id": "north-port-royal-restored-1632",
+    "date": "1632",
+    "title": "苏格兰殖民者撤出皇家港",
+    "detail": "和约将阿卡迪亚交还法国，查尔斯堡的苏格兰殖民计划结束。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -65.519,
+      44.742
+    ],
+    "bounds": [
+      -65.76,
+      44.6,
+      -65.25,
+      44.95
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/histoire-history",
+      "https://parks.canada.ca/lhn-nhs/ns/portroyal/info/plan/gestion-management-2017"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-quebec-restored-1632",
+    "date": "1632-07",
+    "title": "英方交还魁北克",
+    "detail": "圣日耳曼昂莱和约恢复法国对魁北克的管辖，早先离开的法国传教人员得以返回。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -71.55,
+      46.62,
+      -70.98,
+      47
+    ],
+    "sources": [
+      "https://parks.canada.ca/culture/designation/personnage-person/olivier-le-jeune",
+      "https://parks.canada.ca/lhn-nhs/qc/cartierbrebeuf/culture/histoire-history/evenement-event/brebeuf/jesuite-jesuit",
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/histoire-history"
+    ],
+    "mapDates": [
+      "1632-01-01"
+    ]
+  },
+  {
+    "id": "north-sedgwick-1654",
+    "date": "1654",
+    "title": "塞奇威克远征队攻占阿卡迪亚据点",
+    "detail": "英方夺取皇家港等据点，阿卡迪亚北部仍有法方势力。英方业主并未在整个地区建立密集聚落。",
+    "kind": "occupation",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -67.2,
+      43.3,
+      -63,
+      46.3
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/theme_essais.html?p=9",
+      "https://publications.gc.ca/collections/collection_2018/aanc-inac/R32-470-1974-eng.pdf#page=3"
+    ],
+    "mapDates": [
+      "1654-01-01"
+    ]
+  },
+  {
+    "id": "north-breda-1667",
+    "date": "1667",
+    "title": "布雷达条约确认法国取得阿卡迪亚",
+    "detail": "英荷战争结束时，英法协议将阿卡迪亚归还法国。皇家港的驻地交接另行办理。",
+    "kind": "treaty",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -67.2,
+      43.3,
+      -63,
+      46.3
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/theme_essais.html?p=9",
+      "https://publications.gc.ca/collections/collection_2019/pc/R61-2-7-10-eng.pdf#page=14"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-hbc-charter-1670",
+    "date": "1670-05-02",
+    "title": "哈德孙湾公司取得王室特许状",
+    "detail": "查理二世向商人团体颁发贸易特许状，鲁珀特领地由此得名。公司的领地要求与沿岸贸易站分开表达，内陆原住民族仍自行治理。",
+    "kind": "claim",
+    "coordinates": [
+      -78.75,
+      51.48
+    ],
+    "bounds": [
+      -116,
+      45,
+      -65,
+      65
+    ],
+    "sources": [
+      "https://www.gov.mb.ca/chc/archives/hbca/glossaries.html?print=",
+      "https://www.gov.mb.ca/chc/archives/about/index.html",
+      "https://justice.canada.ca/eng/rp-pr/csj-sjc/harmonization/gaudr/territories/p1.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-port-royal-1670",
+    "date": "1670-09-02",
+    "title": "法国重新接管皇家港",
+    "detail": "布雷达条约签订三年后，法方接收皇家港，结束当地自英方远征以来的管辖。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -65.75,
+      44.57,
+      -65.29,
+      44.95
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/bio/361?revision_id=24225",
+      "https://publications.gc.ca/collections/collection_2019/pc/R61-2-7-10-eng.pdf#page=14",
+      "https://www.biographi.ca/en/theme_essais.html?p=9"
+    ],
+    "mapDates": [
+      "1670-01-01"
+    ]
+  },
+  {
+    "id": "north-york-factory-1684",
+    "date": "1684",
+    "title": "哈德孙湾公司设立约克堡",
+    "detail": "公司在海斯河下游筑堡，作为哈德孙湾西岸与内陆毛皮贸易的转运点。",
+    "kind": "settlement",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -92.8,
+      56.7,
+      -91.7,
+      57.3
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/culture/histoire-history",
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/info/gestion-management"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-phips-1690",
+    "date": "1690",
+    "title": "菲普斯率新英格兰船队夺取皇家港",
+    "detail": "新英格兰远征军夺取皇家港，英方未能据此在阿卡迪亚全境建立稳定管辖。",
+    "kind": "occupation",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -65.76,
+      44.59,
+      -65.25,
+      44.95
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/theme_essais.html?p=9",
+      "https://publications.gc.ca/collections/collection_2018/aanc-inac/R32-470-1974-eng.pdf#page=3"
+    ],
+    "mapDates": [
+      "1690-01-01"
+    ]
+  },
+  {
+    "id": "north-york-1694",
+    "date": "1694",
+    "title": "法军夺取约克堡",
+    "detail": "伊贝维尔率军攻下哈德孙湾公司的约克堡，贸易站转由法方驻守。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -92.8,
+      56.7,
+      -91.7,
+      57.3
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/culture/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-york-1696",
+    "date": "1696",
+    "title": "英军收复约克堡",
+    "detail": "英军从法国手中夺回海斯河下游的贸易站，控制只延续到次年。",
+    "kind": "occupation",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -92.8,
+      56.7,
+      -91.7,
+      57.3
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/culture/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-york-1697",
+    "date": "1697",
+    "title": "法国再度控制约克堡",
+    "detail": "伊贝维尔再次夺取约克堡，改称波旁堡。法方在此驻守至乌得勒支和约前后。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -92.8,
+      56.7,
+      -91.7,
+      57.3
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/culture/histoire-history",
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/info/gestion-management"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-st-johns-1709",
+    "date": "1709-01",
+    "title": "法军袭取圣约翰斯",
+    "detail": "法方从纽芬兰南岸发动攻击，攻入圣约翰斯并俘虏守军。此次袭击未使英方永久退出纽芬兰。",
+    "kind": "occupation",
+    "coordinates": [
+      -52.71,
+      47.57
+    ],
+    "bounds": [
+      -53.15,
+      47.3,
+      -52.5,
+      47.8
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/exploration/wartime.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-annapolis-1710",
+    "date": "1710-10-16",
+    "title": "英军攻占皇家港并改称安纳波利斯皇家城",
+    "detail": "尼科尔森率英国及新英格兰军队攻下阿卡迪亚首府。法方交出要塞和周边约五公里范围，未交出整个大陆腹地。",
+    "kind": "occupation",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -65.8,
+      44.53,
+      -65.2,
+      45
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/fortanne/culture/histoire-history",
+      "https://www.parks.canada.ca/lhn-nhs/ns/bloodycreek/culture"
+    ],
+    "mapDates": [
+      "1710-10-01"
+    ]
+  },
+  {
+    "id": "north-utrecht-acadia-1713",
+    "date": "1713-04-11",
+    "title": "乌得勒支和约确认阿卡迪亚转属英国",
+    "detail": "法国让出阿卡迪亚，英国主要控制新斯科舍半岛。法国保留皇家岛和圣让岛，双方对阿卡迪亚大陆边界仍有争议。",
+    "kind": "treaty",
+    "coordinates": [
+      -65.52,
+      44.74
+    ],
+    "bounds": [
+      -66.5,
+      43.3,
+      -60.7,
+      46.1
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/general/book-1993-military-heritage-1-en.pdf#page=161",
+      "https://parks.canada.ca/lhn-nhs/ns/louisbourg/decouvrir-discover/histoire-history",
+      "https://parks.canada.ca/lhn-nhs/nb/beausejour/culture/histoire-history",
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html"
+    ],
+    "mapDates": [
+      "1713-04-11"
+    ]
+  },
+  {
+    "id": "north-utrecht-newfoundland-1713",
+    "date": "1713-04-11",
+    "title": "法国让出纽芬兰并保留季节性捕鱼权",
+    "detail": "法国撤去在纽芬兰的殖民据点，英国取得全岛的条约权利。法国渔民仍获准在指定岸段季节性作业。",
+    "kind": "treaty",
+    "coordinates": [
+      -53.97,
+      47.25
+    ],
+    "bounds": [
+      -59.6,
+      46.5,
+      -52.5,
+      51.8
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/general/book-1993-military-heritage-1-en.pdf#page=161",
+      "https://parks.canada.ca/lhn-nhs/ns/louisbourg/decouvrir-discover/histoire-history",
+      "https://www.heritage.nf.ca/articles/exploration/treaty-paris-1763.php",
+      "https://www.heritage.nf.ca/articles/exploration/wartime.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-utrecht-hudson-1713",
+    "date": "1713-04-11",
+    "title": "乌得勒支和约恢复英方在哈德孙湾的贸易地位",
+    "detail": "法国同意让出哈德孙湾一带的据点，约克堡次年才实际交接。哈德孙湾公司的独占贸易权无法证明每条内陆支流均已有英方驻点。",
+    "kind": "treaty",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -95,
+      50,
+      -76,
+      60
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/general/book-1993-military-heritage-1-en.pdf#page=161",
+      "https://parks.canada.ca/lhn-nhs/mb/yorkfactory/culture/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1713",
+    "date": "1713-04-11",
+    "title": "乌得勒支和约将圣皮埃尔和密克隆划归英国",
+    "detail": "法国在和约中让出纽芬兰及其邻近岛屿。群岛此后在英国管辖范围内，直到1763年英方将它们交还法国。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/themes/defence/caf/militaryhistory/dhh/general/book-1993-military-heritage-1-en.pdf#page=161",
+      "https://www.grandcolombier.pm/wp-content/uploads/pdf/Aubert_de_la_rue-1944.pdf#page=74",
+      "https://www.persee.fr/doc/noroi_0029-182x_1981_num_110_1_3957"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-placentia-1714",
+    "date": "1714",
+    "title": "法军撤出普拉桑斯据点",
+    "detail": "乌得勒支和约后，法国驻纽芬兰的政府和驻军奉命撤往布雷顿角岛，英国接管普拉桑斯。此地后通称普拉森舍。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -53.97,
+      47.25
+    ],
+    "bounds": [
+      -54.15,
+      47.11,
+      -53.81,
+      47.38
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/french-philippe-costebelle.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-churchill-1717",
+    "date": "1717",
+    "title": "哈德孙湾公司在丘吉尔河口设站",
+    "detail": "公司在约克堡以北开设另一处毛皮贸易站，商船可从哈德孙湾接近内陆河道。",
+    "kind": "settlement",
+    "coordinates": [
+      -94.2,
+      58.78
+    ],
+    "bounds": [
+      -94.6,
+      58.5,
+      -93.8,
+      59.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/prince/visit/~/link.aspx?_id=3AACC2C643C04CCA955DC5C6E351933E&_z=z"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-prince-wales-1731",
+    "date": "1731",
+    "title": "威尔士亲王堡开工",
+    "detail": "哈德孙湾公司选定丘吉尔河口西岸兴建石砌要塞，防卫先前建立的贸易站。",
+    "kind": "administration",
+    "coordinates": [
+      -94.21,
+      58.8
+    ],
+    "bounds": [
+      -94.6,
+      58.5,
+      -93.8,
+      59.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/prince/info/gestion-management/plan-2024"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-ile-saint-jean-1745",
+    "date": "1745",
+    "title": "新英格兰军队进攻圣让岛",
+    "detail": "路易堡陷落后，英方部队向北袭击圣让岛，焚毁欢乐港和三河聚落。此次攻占没有永久改变岛屿归属。",
+    "kind": "occupation",
+    "coordinates": [
+      -63.14,
+      46.19
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/pe/skmaqn/culture"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-louisbourg-1745",
+    "date": "1745-06",
+    "title": "新英格兰军队首次攻下路易堡",
+    "detail": "新英格兰军队在英国海军支援下夺取皇家岛要塞，一度控制通往圣劳伦斯湾的海上门户。",
+    "kind": "occupation",
+    "coordinates": [
+      -59.99,
+      45.89
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.65,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/pe/skmaqn/culture",
+      "https://www.biographi.ca/en/bio/1197?revision_id=34333",
+      "https://parks.canada.ca/lhn-nhs/ns/louisbourg/decouvrir-discover/histoire-history",
+      "https://parks.canada.ca/culture/designation/lieu-site/louisbourg"
+    ],
+    "mapDates": [
+      "1745-06-01"
+    ]
+  },
+  {
+    "id": "north-aix-1748",
+    "date": "1748",
+    "title": "亚琛和约议定交还路易堡",
+    "detail": "英国同意将路易堡交还法国。法方重新利用这一要塞保护圣劳伦斯湾入口。",
+    "kind": "treaty",
+    "coordinates": [
+      -59.99,
+      45.89
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.65,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/georges/culture/histoire-history?wbdisable=true",
+      "https://parks.canada.ca/lhn-nhs/ns/louisbourg/decouvrir-discover/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-ile-saint-jean-1748",
+    "date": "1748",
+    "title": "亚琛和约将圣让岛交还法国",
+    "detail": "圣让岛随和约重归法方管辖，此后移入当地的阿卡迪亚人数量增加。",
+    "kind": "treaty",
+    "coordinates": [
+      -63.14,
+      46.19
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/pe/skmaqn/culture"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-halifax-1749",
+    "date": "1749-06-21",
+    "title": "康沃利斯率移民抵达哈利法克斯港",
+    "detail": "英国在切布克托港建立军事与移民基地，用以牵制法国重新控制的路易堡。",
+    "kind": "settlement",
+    "coordinates": [
+      -63.58,
+      44.65
+    ],
+    "bounds": [
+      -63.85,
+      44.4,
+      -63.3,
+      44.95
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/ns/halifax/culture/histoire-history/citadelles-4-citadels",
+      "https://www.parks.canada.ca/lhn-nhs/nb/beausejour/culture/histoire-history/construction"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-louisbourg-1749",
+    "date": "1749-07",
+    "title": "英国驻军交还路易堡",
+    "detail": "英法代表在六月底开始谈判交接，至七月底完成路易堡和布雷顿角岛的移交。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -59.99,
+      45.89
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.65,
+      47.1
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/bio/hopson_peregrine_thomas_3E.html",
+      "https://parks.canada.ca/lhn-nhs/ns/louisbourg/decouvrir-discover/histoire-history"
+    ],
+    "mapDates": [
+      "1749-01-01"
+    ]
+  },
+  {
+    "id": "north-gaspareaux-1755",
+    "date": "1755-06",
+    "title": "英军接收加斯帕罗堡",
+    "detail": "博塞茹尔堡失守后，奇格内克托地峡东端的法军亦投降，英方将这处要塞改称蒙克顿堡。",
+    "kind": "occupation",
+    "coordinates": [
+      -64.06,
+      46.04
+    ],
+    "bounds": [
+      -64.23,
+      45.86,
+      -63.93,
+      46.19
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/nb/gaspareaux/culture",
+      "https://www.parks.canada.ca/lhn-nhs/nb/beausejour/culture/histoire-history/siege-1755"
+    ],
+    "mapDates": [
+      "1755-06-17"
+    ]
+  },
+  {
+    "id": "north-beausejour-1755",
+    "date": "1755-06-16",
+    "title": "英军接收博塞茹尔堡",
+    "detail": "英军在奇格内克托地峡围攻法军堡垒，法军投降后堡内升起英国旗帜，随后改称坎伯兰堡。",
+    "kind": "occupation",
+    "coordinates": [
+      -64.29,
+      45.87
+    ],
+    "bounds": [
+      -64.65,
+      45.6,
+      -63.86,
+      46.16
+    ],
+    "sources": [
+      "https://www.parks.canada.ca/lhn-nhs/nb/beausejour/culture/histoire-history/siege-1755",
+      "https://parks.canada.ca/lhn-nhs/nb/beausejour/culture/histoire-history"
+    ],
+    "mapDates": [
+      "1755-06-17"
+    ]
+  },
+  {
+    "id": "north-ile-saint-jean-1758",
+    "date": "1758",
+    "title": "英军接管圣让岛",
+    "detail": "路易堡失守后，圣让岛的欢乐港守军投降。英军在附近修筑阿默斯特堡，并驱逐岛上大批法国和阿卡迪亚居民。",
+    "kind": "occupation",
+    "coordinates": [
+      -63.14,
+      46.2
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/culture/designation/lieu-site/skmaqn"
+    ],
+    "mapDates": [
+      "1758-07-26"
+    ]
+  },
+  {
+    "id": "north-louisbourg-1758",
+    "date": "1758-07-26",
+    "title": "路易堡再次向英军投降",
+    "detail": "英军围攻七周后接收路易堡，法国在皇家岛的防御体系瓦解，英国舰队得以继续深入圣劳伦斯湾。",
+    "kind": "occupation",
+    "coordinates": [
+      -59.986,
+      45.892
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.6,
+      47.1
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/qc/ristigouche/culture/histoire-history/contexte",
+      "https://parks.canada.ca/culture/designation/lieu-site/louisbourg"
+    ],
+    "mapDates": [
+      "1758-07-26"
+    ]
+  },
+  {
+    "id": "north-quebec-1759",
+    "date": "1759-09-18",
+    "title": "英军接收魁北克城",
+    "detail": "亚伯拉罕平原战役后，魁北克城投降。英军由此控制圣劳伦斯河下游的要塞，蒙特利尔仍在法国手中。",
+    "kind": "occupation",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -72.2,
+      46.1,
+      -69.9,
+      47.7
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/qc/fortchambly/culture/histoire-history/site/conquete-conquest",
+      "https://parks.canada.ca/lhn-nhs/qc/ristigouche/culture/histoire-history/contexte"
+    ],
+    "mapDates": [
+      "1759-09-18"
+    ]
+  },
+  {
+    "id": "north-chambly-1760",
+    "date": "1760-09-01",
+    "title": "英军夺取尚布利堡",
+    "detail": "英军沿黎塞留河进军，攻下尚布利堡，法军失去蒙特利尔东南侧的重要防守据点。",
+    "kind": "occupation",
+    "coordinates": [
+      -73.276,
+      45.448
+    ],
+    "bounds": [
+      -73.5,
+      45.02,
+      -73.01,
+      45.8
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/qc/fortchambly/culture/histoire-history/site/conquete-conquest"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-montreal-1760",
+    "date": "1760-09-08",
+    "title": "蒙特利尔投降后英军实施军管",
+    "detail": "法方在蒙特利尔签署投降书。英军接收加拿大主要沿河聚落和要塞，正式割让则由后来的巴黎和约处理。",
+    "kind": "occupation",
+    "coordinates": [
+      -73.56,
+      45.51
+    ],
+    "bounds": [
+      -79.9,
+      44,
+      -70.7,
+      47.8
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/qc/fortchambly/culture/histoire-history/site/conquete-conquest",
+      "https://parks.canada.ca/lhn-nhs/qc/ristigouche/culture/histoire-history/contexte"
+    ],
+    "mapDates": [
+      "1760-09-08"
+    ]
+  },
+  {
+    "id": "north-st-johns-1762",
+    "date": "1762-06",
+    "title": "法军占领圣约翰斯",
+    "detail": "七年战争末期，法国远征队攻入纽芬兰的圣约翰斯并袭击附近渔业聚落。",
+    "kind": "occupation",
+    "coordinates": [
+      -52.71,
+      47.57
+    ],
+    "bounds": [
+      -53.25,
+      47.12,
+      -52.51,
+      47.86
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/lawfoundation/essay/law_french.html",
+      "https://www.heritage.nf.ca/articles/exploration/7-years-war.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-signal-hill-1762",
+    "date": "1762-09",
+    "title": "英军收复圣约翰斯",
+    "detail": "威廉·阿默斯特指挥英军夺回圣约翰斯，结束法军在当地持续数月的占领。",
+    "kind": "occupation",
+    "coordinates": [
+      -52.68,
+      47.57
+    ],
+    "bounds": [
+      -53.25,
+      47.12,
+      -52.51,
+      47.86
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/lawfoundation/essay/law_french.html",
+      "https://www.heritage.nf.ca/articles/exploration/7-years-war.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-paris-canada-1763",
+    "date": "1763-02-10",
+    "title": "巴黎和约确认法国割让加拿大",
+    "detail": "和约第四条将加拿大、布雷顿角岛及相关属地让与英国。魁北克城、蒙特利尔和路易堡此前已由英军接收。",
+    "kind": "treaty",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -83.4,
+      41.65,
+      -59.6,
+      51.7
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/18th_Century/paris763.asp",
+      "https://parks.canada.ca/lhn-nhs/qc/fortchambly/culture/histoire-history/site/conquete-conquest"
+    ],
+    "mapDates": [
+      "1763-02-10"
+    ]
+  },
+  {
+    "id": "north-paris-saint-pierre-1763",
+    "date": "1763-02-10",
+    "title": "法国取得圣皮埃尔和密克隆群岛",
+    "detail": "和约第六条将群岛交给法国，为法国渔民提供避风港，并限制设防。附近纽芬兰海岸的捕鱼权另有约定。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/18th_Century/paris763.asp",
+      "https://www.heritage.nf.ca/articles/exploration/treaty-paris-1763.php",
+      "https://archives-nationales-outre-mer.culture.gouv.fr/faire-une-recherche/saint-pierre-et-miquelon"
+    ],
+    "mapDates": [
+      "1763-02-10"
+    ]
+  },
+  {
+    "id": "north-quebec-proclamation-1763",
+    "date": "1763-10-07",
+    "title": "英国王室公告设立魁北克省",
+    "detail": "公告依河流、分水岭与纬线界定魁北克省，将圣劳伦斯河谷纳入新设民政辖区。较远的内陆另受原住民土地与移民限制条款约束。",
+    "kind": "administration",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -75.9,
+      44.9,
+      -62.8,
+      51.6
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/18th_century/proc1763.asp",
+      "https://avalon.law.yale.edu/18th_century/quebec_act_1774.asp"
+    ],
+    "mapDates": [
+      "1763-10-07"
+    ]
+  },
+  {
+    "id": "north-labrador-proclamation-1763",
+    "date": "1763-10-07",
+    "title": "拉布拉多沿岸划入纽芬兰总督管辖",
+    "detail": "公告将拉布拉多沿岸及有关岛屿交由纽芬兰总督管理，以监督渔业。英方沿岸管辖的内陆纵深长期存在争议。",
+    "kind": "administration",
+    "coordinates": [
+      -60.2,
+      53.5
+    ],
+    "bounds": [
+      -65.5,
+      49.9,
+      -55.2,
+      60.6
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/18th_century/proc1763.asp",
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php"
+    ],
+    "mapDates": [
+      "1763-10-07"
+    ]
+  },
+  {
+    "id": "north-st-john-island-1769",
+    "date": "1769",
+    "title": "圣约翰岛从新斯科舍分出",
+    "detail": "英国将圣约翰岛划为单独殖民地，结束它在新斯科舍之下的行政隶属关系。该岛后来改称爱德华王子岛。",
+    "kind": "administration",
+    "coordinates": [
+      -63.13,
+      46.24
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html",
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/prince-edward-island.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-nain-1771",
+    "date": "1771",
+    "title": "摩拉维亚传教士在奈恩定居",
+    "detail": "传教士在拉布拉多北岸建立常驻点，奈恩成为摩拉维亚教会在当地的中心。这处沿海聚落不能证明英方在整个半岛驻军。",
+    "kind": "settlement",
+    "coordinates": [
+      -61.68,
+      56.54
+    ],
+    "bounds": [
+      -63,
+      55.6,
+      -60.5,
+      57.8
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php",
+      "https://www.heritage.nf.ca/articles/society/moravian-church.php"
+    ],
+    "mapDates": [
+      "1772-01-01",
+      "1775-01-01"
+    ]
+  },
+  {
+    "id": "north-quebec-act-1775",
+    "date": "1775-05-01",
+    "title": "魁北克法案扩大魁北克省管辖范围",
+    "detail": "英国议会在1774年通过的法案于翌年生效，扩展魁北克省的法定范围，并将先前划归纽芬兰的拉布拉多沿岸并入魁北克。法定管辖范围远大于实际驻防地。",
+    "kind": "administration",
+    "coordinates": [
+      -71.21,
+      46.81
+    ],
+    "bounds": [
+      -90,
+      37,
+      -55,
+      60.5
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/18th_century/quebec_act_1774.asp",
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php"
+    ],
+    "mapDates": [
+      "1775-01-01"
+    ]
+  },
+  {
+    "id": "north-saint-pierre-1778",
+    "date": "1778-09-14",
+    "title": "英军占领圣皮埃尔和密克隆",
+    "detail": "埃文斯率英舰抵达后要求守军投降，随即派海军陆战队和炮兵接收据点。居民此后被迫离开。",
+    "kind": "occupation",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://grandcolombier.com/2008/09/20/the-london-chronicle-17111778/",
+      "https://www.arche-musee-et-archives.net/files/file/Archives/Michel%20Lecarduner/Racines%2035%20bul%20146%20juin%202023%20Jacques%20de%20BON.pdf#page=2",
+      "https://www.grandcolombier.pm/wp-content/uploads/pdf/Aubert_de_la_rue-1944.pdf#page=74"
+    ],
+    "mapDates": [
+      "1778-09-01"
+    ]
+  },
+  {
+    "id": "north-churchill-1782",
+    "date": "1782",
+    "title": "法国舰队攻破威尔士亲王堡",
+    "detail": "法军抵达丘吉尔河口，哈德孙湾公司守军投降，石堡受损并弃置。此次突袭没有将整个内陆流域划给法国。",
+    "kind": "occupation",
+    "coordinates": [
+      -94.21,
+      58.79
+    ],
+    "bounds": [
+      -94.46,
+      58.56,
+      -94.01,
+      58.92
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/mb/prince/info/gestion-management/plan-2024",
+      "https://parks.canada.ca/lhn-nhs/mb/prince/visit/~/link.aspx?_id=3AACC2C643C04CCA955DC5C6E351933E&_z=z"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-return-1783",
+    "date": "1783-07-28",
+    "title": "法方代总督接收圣皮埃尔和密克隆",
+    "detail": "英国五月同意提前交还群岛。法方代总督杜梅尼尔·昂贝尔七月二十六日抵岛，二十八日从英舰舰长手中正式接收殖民地。总督另于三十日到任。",
+    "kind": "administration",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=34",
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=29"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1783",
+    "date": "1783-09-03",
+    "title": "凡尔赛和约确认法国对圣皮埃尔和密克隆的主权",
+    "detail": "和约第四条确认群岛归法国，取消1763年和约的建防限制。军政交接已在七月完成。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=29",
+      "https://www.persee.fr/doc/noroi_0029-182x_1981_num_110_1_3957",
+      "https://cnum.cnam.fr/pgi/redir.php?ident=8XA213.2&onglet=c"
+    ],
+    "mapDates": [
+      "1783-09-03"
+    ]
+  },
+  {
+    "id": "north-new-brunswick-1784",
+    "date": "1784",
+    "title": "英国从新斯科舍分设新不伦瑞克",
+    "detail": "美国独立后，保皇派移民大量迁入圣约翰河沿线。英国将芬迪湾以北的地区另设新不伦瑞克殖民地。",
+    "kind": "administration",
+    "coordinates": [
+      -66.64,
+      45.96
+    ],
+    "bounds": [
+      -69.1,
+      44.5,
+      -63.7,
+      48.15
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html"
+    ],
+    "mapDates": [
+      "1784-01-01"
+    ]
+  },
+  {
+    "id": "north-cape-breton-1784",
+    "date": "1784",
+    "title": "布雷顿角岛另设殖民政府",
+    "detail": "英国将布雷顿角岛从新斯科舍划出，岛上行政事务改由单独的殖民政府处理。",
+    "kind": "administration",
+    "coordinates": [
+      -60.19,
+      46.14
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.6,
+      47.1
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html"
+    ],
+    "mapDates": [
+      "1784-01-01"
+    ]
+  },
+  {
+    "id": "north-canada-division-1791",
+    "date": "1791-12-26",
+    "title": "魁北克省分为上加拿大和下加拿大",
+    "detail": "英国以宪法法案将魁北克省一分为二。上加拿大沿五大湖与圣劳伦斯河上游展开，下加拿大保留蒙特利尔和魁北克城。",
+    "kind": "administration",
+    "coordinates": [
+      -74.45,
+      45.52
+    ],
+    "bounds": [
+      -90,
+      41.5,
+      -57,
+      60.6
+    ],
+    "sources": [
+      "https://www.biographi.ca/en/bio/carleton_guy_5F.html",
+      "https://www.canada.ca/en/canadian-heritage/services/origin-name-canada.html",
+      "https://library-biblio.parl.ca/sites/PublicWebsite/default/en_CA/About/Spotlight/RareBooks"
+    ],
+    "mapDates": [
+      "1791-01-01"
+    ]
+  },
+  {
+    "id": "north-saint-pierre-1793",
+    "date": "1793-05-14",
+    "title": "英军再次占领圣皮埃尔和密克隆",
+    "detail": "奥吉尔维率军从哈利法克斯出发，在圣皮埃尔西侧登陆。法方当日交出两岛，居民随后被迫离开。",
+    "kind": "occupation",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://grandcolombier.com/2010/10/09/1793-letters-from-brigadier-general-ogilvie-and-captain-william-affleck-about-the-surrender-of-st-pierre-and-miquelon/",
+      "https://www.arche-musee-et-archives.net/files/file/Archives/Roger%20Etcheberrry/un%20peu%20de%20notre%20histoire%20pour%20l%27arche.pdf#page=76",
+      "https://www.heritage.nf.ca/articles/exploration/restoration-france.php"
+    ],
+    "mapDates": [
+      "1793-01-01"
+    ]
+  },
+  {
+    "id": "north-st-croix-1798",
+    "date": "1798-10-25",
+    "title": "英美委员裁定圣克罗伊河及源头",
+    "detail": "依据杰伊条约第五条，委员认定界河及源头，为向北勘界提供起点。缅因与新不伦瑞克之间的高地走向仍待议定。",
+    "kind": "treaty",
+    "coordinates": [
+      -67.78,
+      45.94
+    ],
+    "bounds": [
+      -70.44,
+      45.3,
+      -66.8,
+      48.15
+    ],
+    "sources": [
+      "https://legal.un.org/riaa/cases/vol_XXVIII/1-4.pdf#page=4",
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": [
+      "1798-10-25"
+    ]
+  },
+  {
+    "id": "north-pei-name-1799",
+    "date": "1799",
+    "title": "圣约翰岛更名为爱德华王子岛",
+    "detail": "殖民地采用新名称以纪念肯特公爵爱德华王子。岛界和政府隶属关系均未因此改变。",
+    "kind": "administration",
+    "coordinates": [
+      -63.13,
+      46.24
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/prince-edward-island.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-amiens-1802",
+    "date": "1802-03",
+    "title": "亚眠和约议定交还圣皮埃尔和密克隆",
+    "detail": "英法同意恢复法国对群岛的管辖，实际接收在同年八月。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/081008/X2ChrEd3_XIX.pdf#page=6",
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=54"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1802",
+    "date": "1802-08-20",
+    "title": "法国在圣皮埃尔接收群岛",
+    "detail": "英国舰长与法方代表在圣皮埃尔交接。法国临时行政官和小队驻军随后到达，聚落尚待重建。",
+    "kind": "administration",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/081008/X2ChrEd3_XIX.pdf#page=6",
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=54"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1803",
+    "date": "1803-03-20",
+    "title": "法国对圣皮埃尔和密克隆的短期管辖中断",
+    "detail": "法方年表和研究记载群岛于三月二十日转归英方。法方自行撤离还是英军强行接管，史料尚无定论。此时殖民地尚未大规模恢复定居。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/081008/X2ChrEd3_XIX.pdf#page=6",
+      "https://www.persee.fr/doc/noroi_0029-182x_1981_num_110_1_3957",
+      "https://cnum.cnam.fr/pgi/redir.php?ident=8XA213.1&onglet=c",
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=55"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-labrador-1809",
+    "date": "1809-03-30",
+    "title": "拉布拉多沿岸复归纽芬兰管辖",
+    "detail": "英国议会将1763年公告所指的拉布拉多海岸与相关岛屿交还纽芬兰管辖。奈恩等沿岸据点随之转隶，内陆边界仍未定。",
+    "kind": "administration",
+    "coordinates": [
+      -60.2,
+      53.5
+    ],
+    "bounds": [
+      -65.5,
+      49.9,
+      -55.2,
+      60.6
+    ],
+    "sources": [
+      "https://history.state.gov/historicaldocuments/frus1870/d257",
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php"
+    ],
+    "mapDates": [
+      "1809-03-30"
+    ]
+  },
+  {
+    "id": "north-detroit-1812",
+    "date": "1812-08-16",
+    "title": "英军及原住民盟军攻占底特律",
+    "detail": "美军从上加拿大撤回后，布罗克率英军、加拿大民兵和原住民盟军进入密歇根，赫尔交出底特律堡。军事占领没有改变战后国界。",
+    "kind": "occupation",
+    "coordinates": [
+      -83.05,
+      42.33
+    ],
+    "bounds": [
+      -83.24,
+      42.21,
+      -82.92,
+      42.45
+    ],
+    "sources": [
+      "https://www.canada.ca/en/department-national-defence/services/military-history/history-heritage/battle-honours-honorary-distinctions/detroit.html",
+      "https://www.archives.gov/milestone-documents/treaty-of-ghent"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-amherstburg-1813",
+    "date": "1813-09",
+    "title": "英军撤离阿默斯特堡",
+    "detail": "英军撤离底特律河东岸要塞时焚毁工事，美军于十月进驻遗址。占领局限于据点及周边交通线。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -83.11,
+      42.1
+    ],
+    "bounds": [
+      -83.18,
+      42.01,
+      -83,
+      42.18
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/on/malden/culture/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-paris-saint-pierre-1814",
+    "date": "1814-05-30",
+    "title": "巴黎和约恢复法国纽芬兰渔业权利",
+    "detail": "英法议定恢复法国在纽芬兰及邻近岛屿的渔业权利。圣皮埃尔和密克隆群岛的实际交还延至1816年。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://hansard.parliament.uk/Commons/1814-06-23/debates/2320265c-567b-4302-97aa-716306c2da05/CopyOfTheTreatyOfPeaceAndAmityWithFrance",
+      "https://cnum.cnam.fr/pgi/redir.php?ident=8XA213.2&onglet=c"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-ghent-1814",
+    "date": "1814-12-24",
+    "title": "根特条约议定归还英美战争期间的占领地",
+    "detail": "英美议定归还战时夺取的领土和据点，帕萨马科迪湾争议岛屿暂按既有占有状态处理。条约批准后双方才陆续撤军。",
+    "kind": "treaty",
+    "coordinates": [
+      -67.02,
+      44.9
+    ],
+    "bounds": [
+      -95.3,
+      41.4,
+      -66.65,
+      49.5
+    ],
+    "sources": [
+      "https://www.archives.gov/milestone-documents/treaty-of-ghent",
+      "https://www.canada.ca/en/library-archives/collection/research-help/military-history/war-1812.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-amherstburg-1815",
+    "date": "1815-07",
+    "title": "美军结束对阿默斯特堡的占领",
+    "detail": "美军撤出上加拿大的阿默斯特堡，英方在战后恢复当地管辖，底特律河仍为两国界河。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -83.11,
+      42.1
+    ],
+    "bounds": [
+      -83.18,
+      42.01,
+      -83,
+      42.18
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/on/malden/culture/histoire-history",
+      "https://www.archives.gov/milestone-documents/treaty-of-ghent"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1815",
+    "date": "1815-08-26",
+    "title": "英国海军在圣皮埃尔重申占有",
+    "detail": "法国原定三月派船接收群岛，因欧洲战事而暂停。英国军官八月抵达时发现群岛无人定居。",
+    "kind": "occupation",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=55"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-paris-saint-pierre-1815",
+    "date": "1815-11-20",
+    "title": "第二次巴黎和约确认交还圣皮埃尔和密克隆",
+    "detail": "战争结束，英法再次确认群岛应归法国，实际交接推迟至1816年六月。",
+    "kind": "treaty",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/120909/Ribault_J-Y_les_iles_spm_1962.pdf#page=55",
+      "https://cnum.cnam.fr/pgi/redir.php?ident=8XA213.2&onglet=c"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-saint-pierre-1816",
+    "date": "1816-06-22",
+    "title": "法国正式收回圣皮埃尔和密克隆",
+    "detail": "英国军舰自哈利法克斯抵达，将群岛正式交给法方。部分居民和补给船在六月初已陆续抵岛，交接未涉及纽芬兰本岛。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -56.18,
+      46.78
+    ],
+    "bounds": [
+      -56.51,
+      46.68,
+      -56.05,
+      47.21
+    ],
+    "sources": [
+      "https://www.grandcolombier.com/wp-content/uploads/pdf/081008/X2ChrEd3_XIX.pdf#page=8",
+      "https://cnum.cnam.fr/pgi/redir.php?ident=8XA213.2&onglet=c",
+      "https://www.tourisme-saint-pierre-et-miquelon.com/fr/31-presentation-generale.html"
+    ],
+    "mapDates": [
+      "1816-03-20"
+    ]
+  },
+  {
+    "id": "north-london-prairies-1818",
+    "date": "1818-10-20",
+    "title": "英美议定从伍兹湖到落基山脉的边界",
+    "detail": "伦敦公约第二条规定从伍兹湖最西北点沿经线接到北纬49度，再向西沿纬线到落基山脉。",
+    "kind": "treaty",
+    "coordinates": [
+      -95.15,
+      49
+    ],
+    "bounds": [
+      -114.3,
+      48.85,
+      -94.2,
+      49.6
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/19th_century/conv1818.asp",
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": [
+      "1818-10-20"
+    ]
+  },
+  {
+    "id": "north-london-oregon-1818",
+    "date": "1818-10-20",
+    "title": "英美约定共同使用太平洋西北地区",
+    "detail": "伦敦公约第三条开放落基山以西双方所主张地区的港湾与河流，初定十年，保留各方权利主张。西段国界仍待谈判。",
+    "kind": "treaty",
+    "coordinates": [
+      -123.83,
+      46.19
+    ],
+    "bounds": [
+      -133.2,
+      42,
+      -113.8,
+      54.7
+    ],
+    "sources": [
+      "https://avalon.law.yale.edu/19th_century/conv1818.asp"
+    ],
+    "mapDates": [
+      "1818-10-20"
+    ]
+  },
+  {
+    "id": "north-cape-breton-1820",
+    "date": "1820",
+    "title": "布雷顿角岛并回新斯科舍",
+    "detail": "布雷顿角岛单设殖民政府的阶段结束，行政管辖重归新斯科舍。",
+    "kind": "administration",
+    "coordinates": [
+      -60.19,
+      46.14
+    ],
+    "bounds": [
+      -61.7,
+      45.4,
+      -59.6,
+      47.1
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nova-scotia.html"
+    ],
+    "mapDates": [
+      "1820-01-01"
+    ]
+  },
+  {
+    "id": "north-oregon-conference-1824",
+    "date": "1824-07",
+    "title": "英美西北边界谈判无果而终",
+    "detail": "英美重启落基山以西的划界谈判，七月会议结束时仍未取得一致。谈判中的分界提案不构成已生效的国界。",
+    "kind": "claim",
+    "coordinates": [
+      -122.69,
+      45.57
+    ],
+    "bounds": [
+      -133.2,
+      42,
+      -113.8,
+      54.7
+    ],
+    "sources": [
+      "https://history.state.gov/historicaldocuments/frus1872p2v5/d123"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-labrador-1825",
+    "date": "1825",
+    "title": "下加拿大收回圣劳伦斯湾北岸西段",
+    "detail": "英国议会将拉布拉多南界从圣约翰河向东移至布朗萨布隆，界线向内陆通往北纬52度，再折向圣约翰河源。",
+    "kind": "administration",
+    "coordinates": [
+      -57.13,
+      51.43
+    ],
+    "bounds": [
+      -64.7,
+      49.9,
+      -57,
+      52.1
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-anglo-russian-1825",
+    "date": "1825-02-28",
+    "title": "英俄签署圣彼得堡公约",
+    "detail": "公约划分俄属美洲沿太平洋的狭长地带与英方领地，以西经141度划定北段边界。东南部海峡、山脊和海岸距离的解释留下争议。",
+    "kind": "treaty",
+    "coordinates": [
+      -130.12,
+      54.78
+    ],
+    "bounds": [
+      -141.25,
+      54.6,
+      -129.6,
+      69.75
+    ],
+    "sources": [
+      "https://history.state.gov/historicaldocuments/frus1890/d293",
+      "https://www.internationalboundarycommission.org/uploads/special-reports/Special%20Report%20No%204%2C%201966.pdf#page=8",
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-fort-langley-1827",
+    "date": "1827",
+    "title": "哈德孙湾公司在弗雷泽河畔设兰利堡",
+    "detail": "该公司在弗雷泽河下游增设毛皮贸易站。贸易据点的位置可以确定，周围广大腹地的实际控制范围不能由此推出。",
+    "kind": "settlement",
+    "coordinates": [
+      -122.61,
+      49.18
+    ],
+    "bounds": [
+      -122.77,
+      49.12,
+      -122.53,
+      49.27
+    ],
+    "sources": [
+      "https://parks.canada.ca/lhn-nhs/bc/langley/culture/histoire-history"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-canada-union-1841",
+    "date": "1841-02-10",
+    "title": "上加拿大与下加拿大合为加拿大省",
+    "detail": "1840年《联合法案》公布施行，两地原有议会撤销，合设加拿大省议会。英国对外边界未随此次行政合并改变。",
+    "kind": "administration",
+    "coordinates": [
+      -76.49,
+      44.23
+    ],
+    "bounds": [
+      -94.9,
+      41.65,
+      -57,
+      53.2
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1841-02-10"
+    ]
+  },
+  {
+    "id": "north-ashburton-maine-1842",
+    "date": "1842-08-09",
+    "title": "韦伯斯特—阿什伯顿条约划定缅因州北界",
+    "detail": "英美以条约划分阿鲁斯图克争议区，确定圣克罗伊河源至圣劳伦斯河一带的界线，解决缅因州同新不伦瑞克和加拿大省相邻段的争议。",
+    "kind": "treaty",
+    "coordinates": [
+      -68.32,
+      47.35
+    ],
+    "bounds": [
+      -74.8,
+      44.9,
+      -66.85,
+      48.15
+    ],
+    "sources": [
+      "https://history.state.gov/milestones/1830-1860/webster-treaty",
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": [
+      "1842-08-09"
+    ]
+  },
+  {
+    "id": "north-ashburton-lakes-1842",
+    "date": "1842-08-09",
+    "title": "英美就苏必利尔湖至伍兹湖的未决界段达成协议",
+    "detail": "条约处理圣玛丽河沿苏必利尔湖至伍兹湖西北端的未决界段，与早先划定的北纬49度界线相接。",
+    "kind": "treaty",
+    "coordinates": [
+      -89.57,
+      48.01
+    ],
+    "bounds": [
+      -95.28,
+      46.2,
+      -84.04,
+      49.52
+    ],
+    "sources": [
+      "https://www.internationalboundarycommission.org/en/about/history.php",
+      "https://history.state.gov/milestones/1830-1860/webster-treaty"
+    ],
+    "mapDates": [
+      "1842-08-09"
+    ]
+  },
+  {
+    "id": "north-fort-victoria-1843",
+    "date": "1843-03",
+    "title": "哈德孙湾公司在温哥华岛南端选址建堡",
+    "detail": "詹姆斯·道格拉斯选定维多利亚港东岸建贸易站，当年十二月正式采用维多利亚堡之名。",
+    "kind": "settlement",
+    "coordinates": [
+      -123.37,
+      48.43
+    ],
+    "bounds": [
+      -123.5,
+      48.35,
+      -123.25,
+      48.53
+    ],
+    "sources": [
+      "https://apps.gov.bc.ca/pub/bcgnws/names/25709.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-calhoun-1844",
+    "date": "1844-09-20",
+    "title": "美国重申对哥伦比亚河全流域的主张",
+    "detail": "美国国务卿卡尔霍恩在答复英方时要求把哥伦比亚河全流域纳入美国权利范围，涉及河源及落基山西侧地区。英方没有接受，两国仍在谈判。",
+    "kind": "claim",
+    "coordinates": [
+      -116.26,
+      51.32
+    ],
+    "bounds": [
+      -124.2,
+      41.8,
+      -109.9,
+      52.9
+    ],
+    "sources": [
+      "https://history.state.gov/historicaldocuments/frus1872p2v5/d123"
+    ],
+    "mapDates": [
+      "1844-09-20"
+    ]
+  },
+  {
+    "id": "north-polk-oregon-1845",
+    "date": "1845-03-04",
+    "title": "波尔克就职演说宣称美国拥有整个俄勒冈地区",
+    "detail": "美国总统将领土诉求扩及整个争议区。此举提高了谈判要价，未使北部英方贸易站或温哥华岛实际易手。",
+    "kind": "claim",
+    "coordinates": [
+      -122.65,
+      49.1
+    ],
+    "bounds": [
+      -133.2,
+      42,
+      -113.8,
+      54.7
+    ],
+    "sources": [
+      "https://www.presidency.ucsb.edu/documents/inaugural-address-30",
+      "https://history.state.gov/milestones/1830-1860/oregon-territory"
+    ],
+    "mapDates": [
+      "1845-03-04"
+    ]
+  },
+  {
+    "id": "north-oregon-treaty-1846",
+    "date": "1846-06-15",
+    "title": "俄勒冈条约划定落基山以西的英美边界",
+    "detail": "自落基山沿北纬49度向西至大陆和温哥华岛之间，再循海峡南下入太平洋。温哥华岛全岛留在英方，圣胡安群岛所在水道尚有争议。",
+    "kind": "treaty",
+    "coordinates": [
+      -122.76,
+      49
+    ],
+    "bounds": [
+      -133.2,
+      42,
+      -113.8,
+      54.7
+    ],
+    "sources": [
+      "https://history.state.gov/historicaldocuments/frus1872p2v5/d2",
+      "https://www.internationalboundarycommission.org/en/about/history.php",
+      "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm"
+    ],
+    "mapDates": [
+      "1846-06-15"
+    ]
+  },
+  {
+    "id": "north-vancouver-1849",
+    "date": "1849",
+    "title": "英国设立温哥华岛殖民地",
+    "detail": "英国在温哥华岛设立殖民地，以维多利亚为行政中心。弗雷泽河流域的大陆部分当时另有管辖安排。",
+    "kind": "administration",
+    "coordinates": [
+      -123.37,
+      48.43
+    ],
+    "bounds": [
+      -128.6,
+      48.25,
+      -123.25,
+      50.95
+    ],
+    "sources": [
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/explanatory%20note%20pre-confederation%20bc%20statutes%201859#page=1",
+      "https://apps.gov.bc.ca/pub/bcgnws/names/25709.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-newfoundland-responsible-1855",
+    "date": "1855",
+    "title": "纽芬兰实行责任政府",
+    "detail": "殖民地行政权由议会多数派掌握，英国仍负责对外事务。纽芬兰与后来成立的加拿大联邦分立。",
+    "kind": "administration",
+    "coordinates": [
+      -52.71,
+      47.56
+    ],
+    "bounds": [
+      -65.5,
+      46.55,
+      -52.5,
+      60.5
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/colonial-governors.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-british-columbia-act-1858",
+    "date": "1858-08-02",
+    "title": "英国议会立法设不列颠哥伦比亚殖民地",
+    "detail": "弗雷泽河淘金潮期间，英国议会为落基山以西大陆地区设立殖民政府作出法律规定。温哥华岛继续单独管辖，当地宣布施行在十一月。",
+    "kind": "administration",
+    "coordinates": [
+      -122.58,
+      49.16
+    ],
+    "bounds": [
+      -133.9,
+      48.99,
+      -114,
+      57.5
+    ],
+    "sources": [
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/1177187653#page=2",
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/explanatory%20note%20pre-confederation%20bc%20statutes%201859#page=1",
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/371941253#page=1"
+    ],
+    "mapDates": [
+      "1858-08-02"
+    ]
+  },
+  {
+    "id": "north-fort-langley-1858",
+    "date": "1858-11-19",
+    "title": "道格拉斯在兰利堡颁布殖民政府公告",
+    "detail": "詹姆斯·道格拉斯在兰利堡宣布实施不列颠哥伦比亚建制及法律，标志着当地政府开始运作。",
+    "kind": "administration",
+    "coordinates": [
+      -122.58,
+      49.16
+    ],
+    "bounds": [
+      -133.9,
+      48.99,
+      -114,
+      57.5
+    ],
+    "sources": [
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/371941253#page=1",
+      "https://apps.gov.bc.ca/pub/bcgnws/names/39106.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-san-juan-garrison-1860",
+    "date": "1860-03-21",
+    "title": "英国海军陆战队进驻圣胡安岛",
+    "detail": "英军在岛西北部建立营地，与美军分别驻守。双方搁置归属争议，直至1872年仲裁。",
+    "kind": "occupation",
+    "coordinates": [
+      -123.15,
+      48.58
+    ],
+    "bounds": [
+      -123.24,
+      48.44,
+      -122.96,
+      48.69
+    ],
+    "sources": [
+      "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-stikine-1862",
+    "date": "1862-07-19",
+    "title": "英国设立斯蒂金领地",
+    "detail": "淘金潮扩展至纳斯河和芬利河以北，英国枢密院下令将斯蒂金地区从哈德孙湾公司管理下划出，单设领地。",
+    "kind": "administration",
+    "coordinates": [
+      -131.15,
+      57.9
+    ],
+    "bounds": [
+      -139.4,
+      55,
+      -120,
+      62.1
+    ],
+    "sources": [
+      "https://www.leg.bc.ca/index.php/learn/discover-your-legislature/1862-stikine-territories",
+      "https://bcgenesis.uvic.ca/stikine_territory.html?hi=british_columbia"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-stikine-1863",
+    "date": "1863-07-28",
+    "title": "不列颠哥伦比亚北界延至北纬60度",
+    "detail": "英国议会重新界定殖民地范围，将斯蒂金领地中北纬60度以南的部分并入不列颠哥伦比亚。",
+    "kind": "administration",
+    "coordinates": [
+      -131.18,
+      58
+    ],
+    "bounds": [
+      -139.4,
+      55,
+      -120,
+      60.04
+    ],
+    "sources": [
+      "https://www.leg.bc.ca/index.php/learn/discover-your-legislature/1862-stikine-territories",
+      "https://bcgenesis.uvic.ca/stikine_territory.html?hi=british_columbia"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-united-bc-1866",
+    "date": "1866-11-19",
+    "title": "温哥华岛与大陆殖民地合并",
+    "detail": "温哥华岛和不列颠哥伦比亚合署为一个英国殖民地，沿用不列颠哥伦比亚之名。",
+    "kind": "administration",
+    "coordinates": [
+      -123.37,
+      48.43
+    ],
+    "bounds": [
+      -139.4,
+      48.2,
+      -114,
+      60.04
+    ],
+    "sources": [
+      "https://apps.gov.bc.ca/pub/bcgnws/names/39106.html",
+      "https://www.bclaws.gov.bc.ca/civix/document/id/hstats/hstats/explanatory%20note%20pre-confederation%20bc%20statutes%201859#page=1"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-confederation-1867",
+    "date": "1867-07-01",
+    "title": "加拿大自治领成立",
+    "detail": "《英属北美法》生效，加拿大省分成安大略和魁北克，与新不伦瑞克、新斯科舍组成自治领。纽芬兰、爱德华王子岛和不列颠哥伦比亚仍在联邦之外。",
+    "kind": "administration",
+    "coordinates": [
+      -75.7,
+      45.42
+    ],
+    "bounds": [
+      -95.25,
+      41.6,
+      -57,
+      53.5
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/origin-name-canada.html",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1867-07-01"
+    ]
+  },
+  {
+    "id": "north-ruperts-land-1870",
+    "date": "1870-07-15",
+    "title": "加拿大接收鲁珀特领地和西北领地",
+    "detail": "英国枢密院令生效，原哈德孙湾公司特许范围和西北领地北美大陆部分转入加拿大管辖。行政交接未同时解决原住民族土地权利。",
+    "kind": "administration",
+    "coordinates": [
+      -94.25,
+      57
+    ],
+    "bounds": [
+      -141.2,
+      48.9,
+      -64,
+      72.2
+    ],
+    "sources": [
+      "https://natural-resources.canada.ca/sites/nrcan/files/earthsciences/pdf/land-surveys/SurveysParcelsTenureCanadaLands.pdf#page=107",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html",
+      "https://laws-lois.justice.gc.ca/eng/Const/FullText.html"
+    ],
+    "mapDates": [
+      "1870-07-15"
+    ]
+  },
+  {
+    "id": "north-manitoba-1870",
+    "date": "1870-07-15",
+    "title": "红河流域设曼尼托巴省",
+    "detail": "《曼尼托巴法》在红河聚落周围设省，最初范围约三万六千平方公里。向西、向北的大规模扩界发生在以后。",
+    "kind": "administration",
+    "coordinates": [
+      -97.14,
+      49.89
+    ],
+    "bounds": [
+      -99.1,
+      48.95,
+      -95.95,
+      50.6
+    ],
+    "sources": [
+      "https://natural-resources.canada.ca/sites/nrcan/files/earthsciences/pdf/land-surveys/SurveysParcelsTenureCanadaLands.pdf#page=107",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1870-07-15"
+    ]
+  },
+  {
+    "id": "north-british-columbia-1871",
+    "date": "1871-07-20",
+    "title": "不列颠哥伦比亚加入加拿大",
+    "detail": "入联条件生效，英国殖民地整体成为加拿大一省，包括温哥华岛和大陆部分。此前已经确定的美加陆界保持不变。",
+    "kind": "administration",
+    "coordinates": [
+      -123.37,
+      48.43
+    ],
+    "bounds": [
+      -139.4,
+      48.2,
+      -114,
+      60.04
+    ],
+    "sources": [
+      "https://apps.gov.bc.ca/pub/bcgnws/names/39106.html",
+      "https://laws-lois.justice.gc.ca/eng/Const/FullText.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1871-07-20"
+    ]
+  },
+  {
+    "id": "north-san-juan-award-1872",
+    "date": "1872-10-21",
+    "title": "圣胡安群岛仲裁确定哈罗海峡界线",
+    "detail": "德国皇帝威廉一世主持的仲裁采纳美方水道方案，圣胡安群岛归美国。国界经哈罗海峡穿过温哥华岛与群岛之间。",
+    "kind": "treaty",
+    "coordinates": [
+      -123.22,
+      48.59
+    ],
+    "bounds": [
+      -123.38,
+      48.41,
+      -122.72,
+      48.85
+    ],
+    "sources": [
+      "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm",
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-san-juan-withdrawal-1872",
+    "date": "1872-11-25",
+    "title": "英国海军陆战队撤出圣胡安岛",
+    "detail": "英国驻军离开英军营地，结束岛上英美两军分别驻守的状态。",
+    "kind": "withdrawal",
+    "coordinates": [
+      -123.15,
+      48.58
+    ],
+    "bounds": [
+      -123.24,
+      48.44,
+      -122.96,
+      48.69
+    ],
+    "sources": [
+      "https://www.nps.gov/sajh/learn/historyculture/the-pig-war.htm"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-prince-edward-1873",
+    "date": "1873-07-01",
+    "title": "爱德华王子岛加入加拿大",
+    "detail": "英国枢密院批准的入联条件生效，岛上殖民政府转为加拿大省政府。",
+    "kind": "administration",
+    "coordinates": [
+      -63.13,
+      46.24
+    ],
+    "bounds": [
+      -64.5,
+      45.9,
+      -61.91,
+      47.1
+    ],
+    "sources": [
+      "https://laws-lois.justice.gc.ca/eng/Const/FullText.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1873-07-01"
+    ]
+  },
+  {
+    "id": "north-ontario-provisional-1874",
+    "date": "1874",
+    "title": "安大略设定临时省界",
+    "detail": "安大略暂定向北、西扩展的界线。西部范围随后与曼尼托巴扩界主张重叠，双方继续交涉。",
+    "coordinates": [
+      -89,
+      49
+    ],
+    "bounds": [
+      -97,
+      44,
+      -74,
+      54
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "kind": "administration",
+    "mapDates": [
+      "1874-01-01"
+    ]
+  },
+  {
+    "id": "north-keewatin-act-1876",
+    "date": "1876",
+    "title": "加拿大立法划出基瓦廷区",
+    "detail": "加拿大通过基瓦廷区法案，涉及曼尼托巴以北地区。法案公布与实际行政安排需要分开看待。",
+    "coordinates": [
+      -95,
+      55
+    ],
+    "bounds": [
+      -102,
+      48,
+      -78,
+      70
+    ],
+    "sources": [
+      "https://www66.statcan.gc.ca/eng/1966/196600940072_p.%2072.pdf#page=1",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "kind": "administration",
+    "mapDates": [
+      "1876-01-01"
+    ]
+  },
+  {
+    "id": "north-arctic-1880",
+    "date": "1880-09-01",
+    "title": "英国把北极群岛等北美属地转交加拿大",
+    "detail": "英国枢密院令把尚未纳入加拿大的英属北美领地和岛屿并入加拿大，明确排除纽芬兰及其附属地。该命令没有逐岛确认实地驻守。",
+    "kind": "administration",
+    "coordinates": [
+      -85,
+      72
+    ],
+    "bounds": [
+      -126.5,
+      60,
+      -60,
+      83.3
+    ],
+    "sources": [
+      "https://justice.gc.ca/eng/rp-pr/csj-sjc/constitution/lawreg-loireg/p1t81.html?wbdisable=true",
+      "https://natural-resources.canada.ca/sites/nrcan/files/earthsciences/pdf/land-surveys/SurveysParcelsTenureCanadaLands.pdf#page=107"
+    ],
+    "mapDates": [
+      "1880-09-01"
+    ]
+  },
+  {
+    "id": "north-manitoba-1881",
+    "date": "1881-03-21",
+    "title": "曼尼托巴扩界法获御准",
+    "detail": "联邦扩界法获御准，另由总督公告指定实施时间。曼尼托巴与安大略之间的东部界线仍有争议。",
+    "kind": "administration",
+    "coordinates": [
+      -99.95,
+      49.85
+    ],
+    "bounds": [
+      -101.5,
+      48.95,
+      -89,
+      53.1
+    ],
+    "sources": [
+      "https://1e2733f0-61ee-4d97-b74b-25785500064d.filesusr.com/ugd/855ab7_976f66c399994c94ba54dd34300e8a68.pdf#page=1",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html",
+      "https://www.gov.mb.ca/legislature/hansard/40th_1st/hansardpdf/32b.pdf#page=5"
+    ],
+    "mapDates": [
+      "1881-01-01"
+    ]
+  },
+  {
+    "id": "north-nwt-districts-1882",
+    "date": "1882-05-08",
+    "title": "加拿大设立西北地区四个区",
+    "detail": "阿西尼博亚、萨斯喀彻温、艾伯塔和阿萨巴斯卡作为西北地区内部行政区设立，后来的两省尚未成立。",
+    "kind": "administration",
+    "coordinates": [
+      -104.62,
+      50.45
+    ],
+    "bounds": [
+      -120.1,
+      48.95,
+      -101.2,
+      60.1
+    ],
+    "sources": [
+      "https://www66.statcan.gc.ca/eng/1901/190100320016_p.%2016.pdf#page=1",
+      "https://www66.statcan.gc.ca/eng/1966/196600940072_p.%2072.pdf#page=1",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1882-01-01"
+    ]
+  },
+  {
+    "id": "north-keewatin-1886",
+    "date": "1886",
+    "title": "基瓦廷部分辖区划回西北地区",
+    "detail": "加拿大统计年鉴记载，基瓦廷部分辖区在这一年重新纳入西北地区。其余辖区的调整延续到一九〇五年。",
+    "coordinates": [
+      -97,
+      58
+    ],
+    "bounds": [
+      -104,
+      48,
+      -78,
+      70
+    ],
+    "sources": [
+      "https://www66.statcan.gc.ca/eng/1966/196600940072_p.%2072.pdf#page=1"
+    ],
+    "kind": "administration",
+    "mapDates": [
+      "1886-01-01"
+    ]
+  },
+  {
+    "id": "north-ontario-1889",
+    "date": "1889-08-12",
+    "title": "英国议会确认安大略省西界和北界",
+    "detail": "《加拿大安大略边界法》明确安大略西部与曼尼托巴的界线，并描述延至詹姆斯湾的北界。",
+    "kind": "administration",
+    "coordinates": [
+      -94.49,
+      49.77
+    ],
+    "bounds": [
+      -95.25,
+      47.8,
+      -79,
+      53.9
+    ],
+    "sources": [
+      "https://justice.canada.ca/eng/rp-pr/csj-sjc/constitution/lawreg-loireg/p1t101.html",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html"
+    ],
+    "mapDates": [
+      "1889-01-01"
+    ]
+  },
+  {
+    "id": "north-nwt-districts-1895",
+    "date": "1895-10-02",
+    "title": "加拿大增设四个北部临时区",
+    "detail": "枢密院令在西北地区内设昂加瓦、富兰克林、麦肯齐和育空四个临时区。育空当时仍属西北地区。",
+    "coordinates": [
+      -118,
+      63
+    ],
+    "bounds": [
+      -141.2,
+      48,
+      -56,
+      84
+    ],
+    "sources": [
+      "https://archives-ftp.gov.yk.ca/library/normal/Smyth_Yukon_Chronology_1897_1999.pdf#page=12",
+      "https://www66.statcan.gc.ca/eng/1926/192601220082_p.%2082.pdf#page=1"
+    ],
+    "kind": "administration",
+    "mapDates": [
+      "1895-01-01"
+    ]
+  },
+  {
+    "id": "north-nwt-revision-1897",
+    "date": "1897-12-18",
+    "title": "加拿大调整北部临时区界线",
+    "detail": "枢密院令重新界定西北地区临时区边界。次年育空另行建制，魁北克也向北扩界。",
+    "coordinates": [
+      -105,
+      63
+    ],
+    "bounds": [
+      -141.2,
+      48,
+      -56,
+      84
+    ],
+    "sources": [
+      "https://archives-ftp.gov.yk.ca/library/normal/Smyth_Yukon_Chronology_1897_1999.pdf#page=12",
+      "https://www66.statcan.gc.ca/eng/1926/192601220082_p.%2082.pdf#page=1"
+    ],
+    "kind": "administration",
+    "mapDates": [
+      "1897-01-01"
+    ]
+  },
+  {
+    "id": "north-quebec-1898",
+    "date": "1898-06-13",
+    "title": "加拿大批准魁北克北界扩展法",
+    "detail": "加拿大议会法案获御准，明确魁北克向北扩展至东梅因河一带。同日育空的建制变化发生在大陆另一端。",
+    "kind": "administration",
+    "coordinates": [
+      -78.52,
+      52.25
+    ],
+    "bounds": [
+      -79.8,
+      47.9,
+      -57,
+      53.8
+    ],
+    "sources": [
+      "https://publications.gc.ca/collections/collection_2017/aanc-inac/R5-158-1-1978-eng.pdf#page=180",
+      "https://open.canada.ca/data/dataset/cc131e8f-8893-11e0-a776-6cf049291510",
+      "https://central.bac-lac.canada.ca/.item/?app=Rcap&id=rcap-147&op=pdf#page=8",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html"
+    ],
+    "mapDates": [
+      "1898-06-13"
+    ]
+  },
+  {
+    "id": "north-yukon-1898",
+    "date": "1898-06-13",
+    "title": "加拿大划出育空地区",
+    "detail": "克朗代克淘金潮后，《育空法》将育空从西北地区分设，道森成为行政中心。",
+    "kind": "administration",
+    "coordinates": [
+      -139.43,
+      64.06
+    ],
+    "bounds": [
+      -141.15,
+      59.95,
+      -123.7,
+      69.75
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/yukon.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-yukon-1901",
+    "date": "1901-05-23",
+    "title": "修订《育空法》明确育空单设",
+    "detail": "修法确认育空独立于西北地区。加拿大自然资源部的1901年版地图反映育空边界调整，修法日期并不证明每一界段在同日完成勘界。",
+    "kind": "administration",
+    "coordinates": [
+      -135.06,
+      60.72
+    ],
+    "bounds": [
+      -141.1,
+      59.95,
+      -123.5,
+      69.8
+    ],
+    "sources": [
+      "https://archives-ftp.gov.yk.ca/library/normal/Smyth_Yukon_Chronology_1897_1999.pdf#page=14",
+      "https://open.canada.ca/data/en/dataset/cc282d30-8893-11e0-8dc0-6cf049291510"
+    ],
+    "mapDates": [
+      "1901-05-23"
+    ]
+  },
+  {
+    "id": "north-alaska-1903",
+    "date": "1903-10-20",
+    "title": "阿拉斯加边界仲裁确定东南狭长地带界线",
+    "detail": "边界法庭裁决涉及波特兰水道至西经141度间的争议界段。裁决后开展联合勘测和立标，沿岸港口的归属与内陆育空行政界需分别处理。",
+    "kind": "treaty",
+    "coordinates": [
+      -135.32,
+      59.46
+    ],
+    "bounds": [
+      -141.1,
+      54.6,
+      -129.6,
+      60.5
+    ],
+    "sources": [
+      "https://www.internationalboundarycommission.org/en/about/history.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-alberta-1905",
+    "date": "1905-09-01",
+    "title": "艾伯塔省成立",
+    "detail": "加拿大从西北地区划出西部草原和落基山东侧地区设省。新省的范围与先前同名行政区不同。",
+    "kind": "administration",
+    "coordinates": [
+      -113.49,
+      53.55
+    ],
+    "bounds": [
+      -120.1,
+      48.95,
+      -109.95,
+      60.05
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/alberta.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1905-09-01"
+    ]
+  },
+  {
+    "id": "north-saskatchewan-1905",
+    "date": "1905-09-01",
+    "title": "萨斯喀彻温省成立",
+    "detail": "加拿大将艾伯塔与曼尼托巴之间的草原和北部林区合为新省，原西北地区的临时行政区界线相应调整。",
+    "kind": "administration",
+    "coordinates": [
+      -104.62,
+      50.45
+    ],
+    "bounds": [
+      -110.1,
+      48.95,
+      -101.2,
+      60.05
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/saskatchewan.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1905-09-01"
+    ]
+  },
+  {
+    "id": "north-newfoundland-dominion-1907",
+    "date": "1907",
+    "title": "纽芬兰取得自治领地位",
+    "detail": "纽芬兰以自治领身份与加拿大并立。纽芬兰岛及其管辖下的拉布拉多在这一阶段仍在加拿大联邦之外。",
+    "kind": "administration",
+    "coordinates": [
+      -52.71,
+      47.56
+    ],
+    "bounds": [
+      -67.95,
+      46.55,
+      -52.5,
+      60.6
+    ],
+    "sources": [
+      "https://www.canada.ca/en/department-national-defence/services/military-history/history-heritage/official-military-history-lineages/military-history-research-papers/sacrifice-honoured-battle-of-monchy-le-preux-and-unknown-newfoundland-soldier.html",
+      "https://www.heritage.nf.ca/articles/politics/pdf/amulee-report-1933.pdf#page=21"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-manitoba-1912",
+    "date": "1912-05-15",
+    "title": "曼尼托巴省扩至哈德孙湾",
+    "detail": "扩界法经五月十日公告，于十五日施行。原西北地区南部的大片土地转归曼尼托巴，省界北抵北纬60度。",
+    "kind": "administration",
+    "coordinates": [
+      -94.17,
+      58.77
+    ],
+    "bounds": [
+      -102.1,
+      51.9,
+      -88.8,
+      60.08
+    ],
+    "sources": [
+      "https://publications.gc.ca/collections/collection_2017/statcan/11-202/CS11-202-1912-eng.pdf#page=467",
+      "https://publications.gc.ca/collections/collection_2007/icc-cri/RC31-37-2007E.pdf#page=18",
+      "https://www.gov.mb.ca/chc/hrb/plaques/red_deer_river.html"
+    ],
+    "mapDates": [
+      "1912-05-15"
+    ]
+  },
+  {
+    "id": "north-ontario-1912",
+    "date": "1912-05-15",
+    "title": "安大略省扩至哈德孙湾南岸",
+    "detail": "加拿大议会通过的安大略扩界法与另外两省的扩界法同日生效。安大略接收此前西北地区内位于詹姆斯湾以西的北部土地。",
+    "kind": "administration",
+    "coordinates": [
+      -89.61,
+      53.86
+    ],
+    "bounds": [
+      -95.3,
+      50,
+      -79.6,
+      56.95
+    ],
+    "sources": [
+      "https://publications.gc.ca/collections/collection_2017/statcan/11-202/CS11-202-1912-eng.pdf#page=467",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html"
+    ],
+    "mapDates": [
+      "1912-05-15"
+    ]
+  },
+  {
+    "id": "north-quebec-1912",
+    "date": "1912-05-15",
+    "title": "魁北克省向北并入昂加瓦地区",
+    "detail": "魁北克扩界法施行，北界延至哈德孙海峡。与当时仍在加拿大之外的纽芬兰所辖拉布拉多的界线，后由英国枢密院裁定。",
+    "kind": "administration",
+    "coordinates": [
+      -68.41,
+      58.1
+    ],
+    "bounds": [
+      -79.9,
+      51.7,
+      -63.5,
+      62.7
+    ],
+    "sources": [
+      "https://central.bac-lac.canada.ca/.item/?app=Rcap&id=rcap-147&op=pdf#page=8",
+      "https://publications.gc.ca/collections/collection_2017/statcan/11-202/CS11-202-1912-eng.pdf#page=467",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html",
+      "https://www.justice.gc.ca/eng/rp-pr/csj-sjc/constitution/lawreg-loireg/p1t212.html"
+    ],
+    "mapDates": [
+      "1912-05-15"
+    ]
+  },
+  {
+    "id": "north-nwt-1920",
+    "date": "1920-01-01",
+    "title": "西北地区重划三个临时行政区",
+    "detail": "1918年三月十六日的枢密院令生效，在西北地区内设置富兰克林、基瓦廷和麦肯齐三个临时区。此次变更仅涉及行政分区。",
+    "kind": "administration",
+    "coordinates": [
+      -114.37,
+      62.45
+    ],
+    "bounds": [
+      -136.6,
+      59.95,
+      -60,
+      83.3
+    ],
+    "sources": [
+      "https://archives-ftp.gov.yk.ca/library/normal/Smyth_Yukon_Chronology_1897_1999.pdf#page=18",
+      "https://emrlibrary.gov.yk.ca/gsc/Indexes/Index-to-reports-1906-1916.pdf#page=6"
+    ],
+    "mapDates": [
+      "1920-01-01"
+    ]
+  },
+  {
+    "id": "north-labrador-1927",
+    "date": "1927-03-22",
+    "title": "英国枢密院批准拉布拉多边界裁决",
+    "detail": "枢密院批准司法委员会三月一日的报告。界线结合南段纬线、河道和大西洋流域分水岭划定，拉布拉多当时由纽芬兰管辖。魁北克对部分线位仍有异议。",
+    "kind": "administration",
+    "coordinates": [
+      -66.86,
+      52.94
+    ],
+    "bounds": [
+      -67.95,
+      50.1,
+      -55.15,
+      60.6
+    ],
+    "sources": [
+      "https://www.justice.gc.ca/eng/rp-pr/csj-sjc/constitution/lawreg-loireg/p1t212.html",
+      "https://www.heritage.nf.ca/articles/politics/labrador-boundary.php"
+    ],
+    "mapDates": [
+      "1927-03-22"
+    ]
+  },
+  {
+    "id": "north-westminster-1931",
+    "date": "1931-12-11",
+    "title": "《威斯敏斯特法》确认加拿大立法自主",
+    "detail": "英国议会确认加拿大等自治领的立法自主。加拿大的对外政策自主权获确认，宪法修订程序问题则留待后续解决。",
+    "kind": "independence",
+    "coordinates": [
+      -75.7,
+      45.42
+    ],
+    "bounds": [
+      -141.2,
+      41.6,
+      -57,
+      83.3
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/pch/documents/services/royal-symbols-titles/crnMpls-eng.pdf#page=95",
+      "https://www.canada.ca/en/canadian-heritage/services/important-commemorative-days/anniversary-statute-westminster.html?wbdisable=true",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-newfoundland-commission-1934",
+    "date": "1934-02-16",
+    "title": "纽芬兰改由政府委员会治理",
+    "detail": "政府委员会宣誓就职，纽芬兰的责任政府暂停运作，委员会体制延续到1949年加入加拿大。",
+    "kind": "administration",
+    "coordinates": [
+      -52.71,
+      47.56
+    ],
+    "bounds": [
+      -67.95,
+      46.55,
+      -52.5,
+      60.6
+    ],
+    "sources": [
+      "https://www.heritage.nf.ca/articles/politics/commission-government.php"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-newfoundland-1949",
+    "date": "1949-03-31",
+    "title": "纽芬兰及拉布拉多加入加拿大",
+    "detail": "入联条款生效，纽芬兰成为加拿大第十个省。省域包括纽芬兰岛、按1927年裁决界定的拉布拉多及其邻近岛屿。",
+    "kind": "administration",
+    "coordinates": [
+      -52.71,
+      47.56
+    ],
+    "bounds": [
+      -67.95,
+      46.55,
+      -52.5,
+      60.6
+    ],
+    "sources": [
+      "https://laws.justice.gc.ca/PDF/CONST_E.pdf#page=92",
+      "https://www.justice.gc.ca/eng/rp-pr/csj-sjc/constitution/lawreg-loireg/p1t212.html",
+      "https://www.heritage.nf.ca/articles/politics/commission-government.php"
+    ],
+    "mapDates": [
+      "1949-03-31"
+    ]
+  },
+  {
+    "id": "north-patriation-1982",
+    "date": "1982-04-17",
+    "title": "加拿大完成宪法回归",
+    "detail": "《1982年宪法法》在渥太华宣布施行，加拿大确立本国修宪程序。此项宪制变化不涉及国界迁移。",
+    "kind": "independence",
+    "coordinates": [
+      -75.7,
+      45.42
+    ],
+    "bounds": [
+      -141.2,
+      41.6,
+      -52.5,
+      83.3
+    ],
+    "sources": [
+      "https://www.canada.ca/content/dam/pch/documents/services/royal-symbols-titles/crnMpls-eng.pdf#page=20",
+      "https://www.canada.ca/en/intergovernmental-affairs/services/provinces-territories.html"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "north-nunavut-1999",
+    "date": "1999-04-01",
+    "title": "努纳武特地区成立",
+    "detail": "《努纳武特法》生效，西北地区东部大陆和北极群岛中的大片区域划归努纳武特，伊魁特成为行政中心。",
+    "kind": "administration",
+    "coordinates": [
+      -68.52,
+      63.75
+    ],
+    "bounds": [
+      -121,
+      51.3,
+      -60,
+      83.3
+    ],
+    "sources": [
+      "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nunavut.html",
+      "https://www.canada.ca/en/canadian-heritage/services/anniversaries-significance/2024.html",
+      "https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html"
+    ],
+    "mapDates": [
+      "1999-04-01"
+    ]
+  }
+]

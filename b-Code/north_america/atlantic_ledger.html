@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英属美洲 · 地块与史料核查</title>
+<style>
+*{box-sizing:border-box}body{background:#f8f5ee;color:#19312f;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+header{background:#123936;color:white;padding:24px 5% 22px}h1{font:600 29px Georgia,"SimSun",serif;margin:6px 0 10px}small{color:#65716a}header small{color:#c2dbd2;letter-spacing:1px}header p{margin:4px 0;color:#d7e7de}
+aside,nav,main,footer{margin:16px 5%}nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;border:1px solid #bbcac1;background:white;padding:6px 12px;border-radius:5px;max-width:100%}
+input{flex:1;min-width:190px}button{cursor:pointer}button.active{background:#15554f;color:white}button:disabled{opacity:.4}summary{cursor:pointer}b{color:#893d23}
+main{background:#fff;border:1px solid #dee0d7;border-radius:6px;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:11px 16px;vertical-align:top;border-top:1px solid #eeefe9}th{background:#e5eee9}td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{min-width:265px}
+span{color:#15554f;font-weight:600}a{color:#15554f;overflow-wrap:anywhere}details p{font-size:14px;margin:5px 0}#count{margin-left:auto}code{overflow-wrap:anywhere}
+</style>
+<header><small>历史地理研究　/　英属美洲　　1497 — 2000</small>
+<h1>从地块变化追溯历史事件</h1><p id="overview"></p><small id="revision"></small></header>
+<aside>
+<details open><summary>如何读这份核查表</summary>
+<p>一块地的每段有效期分起、止两行，止日当天已经失效。地块以正式库选区几何地址标识。相邻记录优先取同面，标注“内点”时只核对该点在前后一天的归属。换面时同一内点仍可属于原政权。</p>
+<p>“已核交接”逐段核对点、面、选区和名称。其余同日、同区或邻近记录提供史料线索，无法单独证明因果。省界和控制等级另列同期记录。原住民缔约、英方主张、军事占领和移民拓殖各有不同含义。后继国家记录供对照。</p>
+<p>“分期衔接待核”包括换底图和版本接缝。“地方引文”取自纽伯里图书馆历史县界图集，保留档案中的行政行为和法律引文。年、月精度沿用原文。点击条目可展开出处。</p></details>
+</aside>
+<nav><button id="ev" class="active">史料</button><button id="ch">地块和分期</button><select id="status" aria-label="核查状态"></select>
+<input id="q" placeholder="输入日期、地名、编号或几何地址" aria-label="检索">
+<button id="exam">看六次交接</button><button id="clear">重置</button></nav>
+<footer><button id="prev">上一页</button><button id="next">下一页</button><span id="count"></span></footer>
+<main><table><thead id="head"></thead><tbody id="body"></tbody></table></main>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), E=D.events;
+const list=Object.values(E).sort((a,b)=>a.date.localeCompare(b.date)), rows=D.rows;
+let mode=0,p=0,hits=[],limit=50;
+const tags={'treaty':'条约','occupation':'驻军与占领','withdrawal':'撤离和接收','administration':'行政','claim':'主张','independence':'独立','settlement':'定居'};
+const fmt=x=>x.toLocaleString('zh-CN');
+$('overview').textContent=fmt(D.changes/2)+' 段选区有效期　·　'+fmt(rows.length-D.changes)+' 条省界和分级起止记录　·　'+fmt(list.length)+' 项史料与引文';
+$('revision').textContent='全球库版本　'+D.revision.slice(0,16);
+function cell(tr,s,tag='td'){const c=document.createElement(tag);c.textContent=s;tr.append(c);return c}
+function item(c,r){
+ const d=document.createElement('details');cell(d,r.date+'　'+r.title,'summary');cell(d,r.detail,'p');
+ cell(d,r.id+(r.mapDates.length?'　原图日期 '+r.mapDates.join('、'):''),'small');
+ const line=cell(d,'','p');
+ for(const u of r.sources){const url=new URL(u);if(url.protocol!=='https:')continue;
+ const a=cell(line,url.hostname+'　','a');a.href=u;a.target='_blank';a.rel='noopener noreferrer'}
+ c.append(d)
+}
+function draw(){
+ $('prev').disabled=p===0;$('next').disabled=(p+1)*limit>=hits.length;
+ $('count').textContent=fmt(hits.length)+' 条　'+(p+1)+' / '+Math.max(1,Math.ceil(hits.length/limit));
+ const tr=document.createElement('tr');for(const s of mode?['地图日期','本期与相邻记录','核查结果','相关史料']:['史料日期','类别','状态','事件及出处'])cell(tr,s,'th');
+ $('head').replaceChildren(tr);$('body').replaceChildren();
+ for(const r of hits.slice(p*limit,(p+1)*limit)){
+ const tr=document.createElement('tr');$('body').append(tr);
+ if(mode){cell(tr,r[0]+' '+r[1]);const c=cell(tr,r[3]+(r[6]?'　↔　'+r[6]:''));
+ cell(c,' '+r[2]+(r[4]!==''?'　('+r[4]+', '+r[5]+')':''),'small');
+ cell(tr,r[7]);const refs=cell(tr,r[8].length?'':'暂无可定位史料');for(const k of r[8])item(refs,E[k])}
+ else{cell(tr,r.date);cell(tr,tags[r.kind]||r.kind);cell(tr,r.status);item(cell(tr,''),r)}
+ }
+ if(!hits.length)cell($('body').insertRow(),'没有匹配项').colSpan=4;
+}
+function filter(){
+ const t=$('q').value.toLowerCase().trim(),s=$('status').value;p=0;
+ const has=r=>[r.id,r.title,r.detail,r.date,...r.sources].join(' ').toLowerCase().includes(t);
+ const keys=new Set(t?list.filter(has).map(r=>r.id):[]);
+ hits=mode?rows.filter(r=>(!s||r[7]===s)&&(!t||r.slice(0,8).join(' ').toLowerCase().includes(t)||r[8].some(x=>keys.has(x)))):
+ list.filter(r=>(!s||r.status===s)&&(!t||keys.has(r.id)));draw()
+}
+function tab(i,s=''){
+ mode=i;$('ev').classList.toggle('active',!i);$('ch').classList.toggle('active',!!i);
+ const drop=$('status');drop.replaceChildren(new Option('全部状态',''));
+ for(const option of new Set(i?rows.map(r=>r[7]):list.map(r=>r.status)))drop.add(new Option(option,option));
+ drop.value=s;filter()
+}
+$('ev').onclick=()=>tab(0);$('ch').onclick=()=>tab(1);
+$('exam').onclick=()=>{$('q').value='';tab(1,'已核交接')};$('clear').onclick=()=>{$('q').value='';tab(mode)};
+$('prev').onclick=()=>{p--;draw()};$('next').onclick=()=>{p++;draw()};
+$('status').onchange=filter;let timer;$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,120)};
+tab(0)
+</script></html>

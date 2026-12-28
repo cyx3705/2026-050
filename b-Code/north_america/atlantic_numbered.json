@@ -1,0 +1,696 @@
+[
+  {
+    "id": "numbered-1-lower-garry-1871",
+    "date": "1871-08-03",
+    "title": "下加里堡签订第1号条约",
+    "detail": "王室代表与奥吉布瓦、沼泽克里等第一民族代表在红河畔首签。条约范围从美加边界延至温尼伯湖南端和曼尼托巴湖一带，约定保留地和年金。范围表示条约关系，不能据此推定英军进驻。",
+    "kind": "treaty",
+    "coordinates": [
+      -96.93,
+      50.11
+    ],
+    "bounds": [
+      -99.93,
+      48.99,
+      -95.6,
+      50.88
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028664/1581294165927",
+      "https://parks.canada.ca/lhn-nhs/mb/fortgarry/activ/edu/ressources-resources/hist",
+      "https://trcm.ca/lets-talk-treaties/treaties-with-the-crown/",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1871-08-03"
+    ]
+  },
+  {
+    "id": "numbered-2-manitoba-post-1871",
+    "date": "1871-08-21",
+    "title": "曼尼托巴站签订第2号条约",
+    "detail": "王室代表和奥吉布瓦代表在曼尼托巴湖西岸签约。文字所述地区位于第1号条约以北和以西，涉及曼尼托巴湖、温尼伯戈西斯湖及西南草原。这是另一份原住民条约，未改变省界。",
+    "kind": "treaty",
+    "coordinates": [
+      -98.96,
+      50.98
+    ],
+    "bounds": [
+      -102.94,
+      48.99,
+      -96.25,
+      52.39
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028664/1581294165927",
+      "https://www.mhs.mb.ca/docs/sites/manitobahouse.shtml",
+      "https://trcm.ca/lets-talk-treaties/treaties-with-the-crown/",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1871-08-21"
+    ]
+  },
+  {
+    "id": "numbered-3-northwest-angle-1873",
+    "date": "1873-10-03",
+    "title": "伍兹湖西北角签订第3号条约",
+    "detail": "王室代表与索托奥吉布瓦代表首签，涉及今安大略西北部、曼尼托巴东部及雨河水系。阿尼希纳贝方面强调和平共处、继续使用与照护传统土地。其他社群另有附签。",
+    "kind": "treaty",
+    "coordinates": [
+      -95.12,
+      49.37
+    ],
+    "bounds": [
+      -96.37,
+      48.05,
+      -89.85,
+      52.24
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028675/1581294028469",
+      "https://gct3.ca/grand-council-treaty-3-celebrates-the-150th-anniversary-of-the-signing-of-treaty-3/",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1873-10-03"
+    ]
+  },
+  {
+    "id": "numbered-3-lac-seul-1874",
+    "date": "1874-06-09",
+    "title": "拉克瑟尔等湖区代表加入第3号条约",
+    "detail": "拉克瑟尔、特劳特湖和斯特金湖等地的首领及议员在拉克瑟尔签署加入文件，接受1873年伍兹湖西北角议定的条款。附签只对应具名社群。",
+    "kind": "treaty",
+    "coordinates": [
+      -92.16,
+      50.34
+    ],
+    "bounds": [
+      -93.35,
+      49.9,
+      -90.7,
+      51.72
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028675/1581294028469"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-4-quappelle-1874",
+    "date": "1874-09-15",
+    "title": "卡佩勒湖区签订第4号条约",
+    "detail": "王室代表与克里、索托等第一民族代表首签。条约范围主要在今萨斯喀彻温南部，向东进入曼尼托巴西部，南抵美加边界，西抵柏树丘陵一带。部分社群另行加入。",
+    "kind": "treaty",
+    "coordinates": [
+      -103.79,
+      50.77
+    ],
+    "bounds": [
+      -110.72,
+      48.99,
+      -99.76,
+      53.08
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028689/1581293019940",
+      "https://teaching.usask.ca/indigenoussk/import/treaty_4.php",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1874-09-15"
+    ]
+  },
+  {
+    "id": "numbered-4-fort-ellice-1874",
+    "date": "1874-09-21",
+    "title": "埃利斯堡的索托代表加入第4号条约",
+    "detail": "未参加卡佩勒湖区首签的索托代表在埃利斯堡签署加入文件，接受既定年金和保留地条款。这次附签未把整片条约范围重新划界。",
+    "kind": "treaty",
+    "coordinates": [
+      -101.15,
+      50.46
+    ],
+    "bounds": [
+      -101.53,
+      50.15,
+      -100.8,
+      50.75
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028689/1581293019940"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-3-rainy-river-1875",
+    "date": "1875-09-12",
+    "title": "雨河与雨湖梅蒂人代表签署第3号条约加入备忘录",
+    "detail": "尼古拉斯·沙特兰代表雨河和雨湖一带的梅蒂人与加拿大政府代表签字。备忘录涉及特定社群的土地权益，不能推及所有梅蒂人。",
+    "kind": "treaty",
+    "coordinates": [
+      -93.4,
+      48.61
+    ],
+    "bounds": [
+      -94.73,
+      48.35,
+      -92.39,
+      49.21
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028675/1581294028469"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-5-berens-river-1875",
+    "date": "1875-09-20",
+    "title": "贝伦斯河首签第5号条约",
+    "detail": "王室代表与索托、沼泽克里等第一民族分站签署。贝伦斯河是首站，原条约范围主要环绕温尼伯湖并及北部相邻水系。北至哈德孙湾的扩展涉及1908年以后的另批附签。",
+    "kind": "treaty",
+    "coordinates": [
+      -97.03,
+      52.36
+    ],
+    "bounds": [
+      -102.33,
+      50.66,
+      -93.71,
+      56.43
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320",
+      "https://nhcn.ca/history/",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1875-09-20"
+    ]
+  },
+  {
+    "id": "numbered-5-norway-house-1875",
+    "date": "1875-09-24",
+    "title": "挪威站签署第5号条约正文",
+    "detail": "温尼伯湖北面的挪威站举行第二场签署。条约正文列明贝伦斯河和挪威站两个签约地点及日期。1908年当地另有居民加入。",
+    "kind": "treaty",
+    "coordinates": [
+      -97.83,
+      53.98
+    ],
+    "bounds": [
+      -98.36,
+      53.6,
+      -97.3,
+      54.44
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320",
+      "https://nhcn.ca/history/"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-6-carlton-1876",
+    "date": "1876-08-23",
+    "title": "卡尔顿堡附近首签第6号条约",
+    "detail": "王室代表与平原克里、林地克里等第一民族分批缔约，涉及今萨斯喀彻温和艾伯塔中部，从坎伯兰湖一带向西延至落基山脉。正文另列八月二十八日及九月九日的签署。",
+    "kind": "treaty",
+    "coordinates": [
+      -106.48,
+      52.82
+    ],
+    "bounds": [
+      -118.12,
+      50.63,
+      -102.2,
+      55.27
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028710/1581292569426",
+      "https://parks.canada.ca/lhn-nhs/sk/battleford/culture/traite-6-treaty-6",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1876-08-23"
+    ]
+  },
+  {
+    "id": "numbered-6-carlton-following-1876",
+    "date": "1876-08-28",
+    "title": "第6号条约在卡尔顿堡一带续签",
+    "detail": "条约正文把卡尔顿堡附近两批签署分别列在八月二十三日和二十八日。此次续签属于同一份条约，不能据此另绘一条国界。",
+    "kind": "treaty",
+    "coordinates": [
+      -106.42,
+      52.82
+    ],
+    "bounds": [
+      -106.84,
+      52.58,
+      -106.04,
+      53.09
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028710/1581292569426",
+      "https://parks.canada.ca/lhn-nhs/sk/battleford/culture/traite-6-treaty-6"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-6-fort-pitt-1876",
+    "date": "1876-09-09",
+    "title": "皮特堡附近签署第6号条约",
+    "detail": "北萨斯喀彻温河沿岸的皮特堡是条约正文列明的另一处签约地点。当地签署晚于卡尔顿堡首签，次年还出现新的附签。",
+    "kind": "treaty",
+    "coordinates": [
+      -109.77,
+      53.64
+    ],
+    "bounds": [
+      -110.16,
+      53.43,
+      -109.35,
+      53.94
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028710/1581292569426",
+      "https://parks.canada.ca/lhn-nhs/sk/battleford/culture/traite-6-treaty-6"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-6-fort-pitt-adhesion-1877",
+    "date": "1877-08-09",
+    "title": "皮特堡克里代表附签第6号条约",
+    "detail": "克里代表在皮特堡另行加入前一年签订的条约，接受其中的条件和承诺。附签的适用对象限于所代表的社群。",
+    "kind": "treaty",
+    "coordinates": [
+      -109.77,
+      53.64
+    ],
+    "bounds": [
+      -110.16,
+      53.43,
+      -109.35,
+      53.94
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028710/1581292569426"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-7-blackfoot-crossing-1877",
+    "date": "1877-09-22",
+    "title": "弓河黑脚渡口签订第7号条约",
+    "detail": "王室代表与黑脚联盟、楚蒂纳和斯托尼纳科达等第一民族代表签约。文字范围在落基山脉以东、美国国界以北，与第4号和第6号条约范围相接，主要位于今艾伯塔南部。",
+    "kind": "treaty",
+    "coordinates": [
+      -112.87,
+      50.78
+    ],
+    "bounds": [
+      -116.57,
+      48.99,
+      -109.89,
+      52.37
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028793/1581292336658",
+      "https://www.canada.ca/en/prairies-economic-development/news/2026/07/government-of-canada-powering-long-term-sustainability-and-indigenous-knowledge-sharing-at-blackfoot-crossing-historical-park.html",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1877-09-22"
+    ]
+  },
+  {
+    "id": "numbered-6-blackfoot-crossing-1877",
+    "date": "1877-09-25",
+    "title": "克里代表在黑脚渡口附签第6号条约",
+    "detail": "同一渡口三天前举行了第7号条约首签。当天克里代表签署的文件明确加入第6号条约，签署地点不能用来推定有关社群的土地都在渡口周围。",
+    "kind": "treaty",
+    "coordinates": [
+      -112.87,
+      50.78
+    ],
+    "bounds": [
+      -113.06,
+      50.63,
+      -112.65,
+      50.94
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028710/1581292569426"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-7-fort-macleod-1877",
+    "date": "1877-12-04",
+    "title": "麦克劳德堡补签第7号条约",
+    "detail": "黑脚族部分代表在麦克劳德堡签署补充文件，加入九月在弓河黑脚渡口订立的条约。",
+    "kind": "treaty",
+    "coordinates": [
+      -113.41,
+      49.72
+    ],
+    "bounds": [
+      -113.74,
+      49.5,
+      -113.05,
+      49.91
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028793/1581292336658"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-lesser-slave-lake-1899",
+    "date": "1899-06-21",
+    "title": "小奴湖首签第8号条约",
+    "detail": "小奴湖及邻近地区的克里代表率先与王室代表签约。条约涉及今艾伯塔北部、不列颠哥伦比亚东北部、萨斯喀彻温西北部和大奴湖南岸一带。各地第一民族分批加入，不能把首签日当作全区军事占领日。",
+    "kind": "treaty",
+    "coordinates": [
+      -116.25,
+      55.52
+    ],
+    "bounds": [
+      -130.66,
+      51.64,
+      -104.92,
+      62.85
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572",
+      "https://treaty8.ca/wp-content/uploads/2015/11/Treaty8_1899.pdf#page=4",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1899-06-21"
+    ]
+  },
+  {
+    "id": "numbered-8-peace-river-1899",
+    "date": "1899-07-01",
+    "title": "皮斯河登陆点附签第8号条约",
+    "detail": "王室代表在皮斯河登陆点接收当地代表的加入文件。小奴湖首签之后，各支谈判队分别前往其他贸易站。",
+    "kind": "treaty",
+    "coordinates": [
+      -117.29,
+      56.23
+    ],
+    "bounds": [
+      -117.66,
+      55.92,
+      -116.85,
+      56.6
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-dunvegan-1899",
+    "date": "1899-07-06",
+    "title": "邓维根的达内扎代表加入第8号条约",
+    "detail": "皮斯河沿岸的达内扎代表在邓维根附签。此处采用有签名的加入文书所列七月六日，委员行程报告另记六月二十一日。",
+    "kind": "treaty",
+    "coordinates": [
+      -118.6,
+      55.92
+    ],
+    "bounds": [
+      -118.98,
+      55.71,
+      -118.22,
+      56.17
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-vermilion-1899",
+    "date": "1899-07-08",
+    "title": "弗米利恩堡附签第8号条约",
+    "detail": "沿皮斯河下行的谈判队在弗米利恩与当地第一民族代表签署加入文件，涉及当地社群在条约下的权利与义务。",
+    "kind": "treaty",
+    "coordinates": [
+      -116.02,
+      58.39
+    ],
+    "bounds": [
+      -116.48,
+      58.15,
+      -115.58,
+      58.65
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-fort-chipewyan-1899",
+    "date": "1899-07-13",
+    "title": "奇佩维安堡附签第8号条约",
+    "detail": "阿萨巴斯卡湖西端的奇佩维扬和克里代表在奇佩维安堡签署加入文件，湖东侧社群另有签署记录。",
+    "kind": "treaty",
+    "coordinates": [
+      -111.11,
+      58.72
+    ],
+    "bounds": [
+      -111.62,
+      58.47,
+      -110.6,
+      59.07
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-smiths-landing-1899",
+    "date": "1899-07-17",
+    "title": "史密斯登陆点附签第8号条约",
+    "detail": "奴河上游通往大奴湖的交通线上，奇佩维扬代表在史密斯登陆点签署加入文书。",
+    "kind": "treaty",
+    "coordinates": [
+      -111.58,
+      59.86
+    ],
+    "bounds": [
+      -111.94,
+      59.62,
+      -111.23,
+      60.06
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-fond-du-lac-1899",
+    "date": "1899-07-25",
+    "title": "阿萨巴斯卡湖东岸开始附签第8号条约",
+    "detail": "丰迪拉克的奇佩维扬代表分两批签署，文书分别记为七月二十五日和二十七日。两次签署涉及湖东岸的社群。",
+    "kind": "treaty",
+    "coordinates": [
+      -107.19,
+      59.32
+    ],
+    "bounds": [
+      -107.81,
+      59.08,
+      -106.61,
+      59.58
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-fort-mcmurray-1899",
+    "date": "1899-08-04",
+    "title": "麦克默里堡附签第8号条约",
+    "detail": "奇佩维扬和克里代表在阿萨巴斯卡河畔的麦克默里堡加入条约，签署日与当地以北的奇佩维安堡不同。",
+    "kind": "treaty",
+    "coordinates": [
+      -111.38,
+      56.73
+    ],
+    "bounds": [
+      -111.79,
+      56.45,
+      -110.97,
+      57.04
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-wapiscow-lake-1899",
+    "date": "1899-08-14",
+    "title": "瓦比斯卡湖附签第8号条约",
+    "detail": "当地第一民族首领在瓦比斯卡湖签署加入文件。小奴湖首签接近两个月后，北部社群仍在陆续缔约。",
+    "kind": "treaty",
+    "coordinates": [
+      -113.85,
+      55.96
+    ],
+    "bounds": [
+      -114.28,
+      55.63,
+      -113.36,
+      56.3
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-8-fort-st-john-1900",
+    "date": "1900-05-30",
+    "title": "圣约翰堡部分达内扎代表加入第8号条约",
+    "detail": "皮斯河上游圣约翰堡一带的部分达内扎代表签署加入文件。文书限于参与附签的社群，不能据此把东北不列颠哥伦比亚全部社群回溯到1899年。",
+    "kind": "treaty",
+    "coordinates": [
+      -120.84,
+      56.23
+    ],
+    "bounds": [
+      -121.41,
+      55.93,
+      -120.37,
+      56.59
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028813/1581293624572"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-5-split-lake-1908",
+    "date": "1908-06-26",
+    "title": "斯普利特湖附签第5号条约",
+    "detail": "联邦公布的附签文本记载了六月二十六日的签署。联邦研究另记载经办人误用了不含新增土地条款的表格，故不能按这一天确定整个北段的范围。",
+    "kind": "treaty",
+    "coordinates": [
+      -96.09,
+      56.24
+    ],
+    "bounds": [
+      -96.85,
+      55.97,
+      -95.51,
+      56.63
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320",
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028695/1564413402108"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-5-northern-house-1908",
+    "date": "1908-07-30",
+    "title": "纳尔逊站附签第5号条约",
+    "detail": "纳尔逊站代表加入条约。北段文书以原第5号条约北界及哈德孙湾西岸等地划定范围。正式图采用当日作为北段示意范围的起点，其他社群直到1910年仍在陆续附签。",
+    "kind": "treaty",
+    "coordinates": [
+      -98.86,
+      55.79
+    ],
+    "bounds": [
+      -102.01,
+      53.35,
+      -90.56,
+      60.02
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320",
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028695/1564413402108",
+      "https://open.canada.ca/data/en/dataset/f281b150-0645-48e4-9c30-01f55f93f78e"
+    ],
+    "mapDates": [
+      "1908-07-30"
+    ]
+  },
+  {
+    "id": "numbered-5-oxford-house-1909",
+    "date": "1909-07-29",
+    "title": "牛津站等地分批附签第5号条约",
+    "detail": "牛津站七月二十九日签署，戈兹湖八月六日、艾兰湖八月十三日接续附签。三地的加入过程延续了北段谈判。",
+    "kind": "treaty",
+    "coordinates": [
+      -95.27,
+      54.95
+    ],
+    "bounds": [
+      -95.68,
+      53.64,
+      -93.38,
+      55.17
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320",
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028695/1564413402108"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-5-churchill-1910",
+    "date": "1910-08-01",
+    "title": "丘吉尔堡附签第5号条约",
+    "detail": "哈德孙湾西岸丘吉尔堡的代表签署加入文件。此次附签属原住民与王室缔结的条约关系，和早期哈德孙湾公司建堡是两件事。",
+    "kind": "treaty",
+    "coordinates": [
+      -94.17,
+      58.77
+    ],
+    "bounds": [
+      -94.55,
+      58.41,
+      -93.76,
+      58.89
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320"
+    ],
+    "mapDates": []
+  },
+  {
+    "id": "numbered-5-york-factory-1910",
+    "date": "1910-08-10",
+    "title": "约克工厂附签第5号条约",
+    "detail": "海斯河口约克工厂的代表在丘吉尔堡附签后九日加入。北段各地附签延续多年，沿岸贸易站的设立不能代替原住民族的缔约记录。",
+    "kind": "treaty",
+    "coordinates": [
+      -92.31,
+      57
+    ],
+    "bounds": [
+      -92.9,
+      56.68,
+      -91.85,
+      57.23
+    ],
+    "sources": [
+      "https://www.rcaanc-cirnac.gc.ca/eng/1100100028699/1581292696320"
+    ],
+    "mapDates": []
+  }
+]
