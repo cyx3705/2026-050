@@ -294,11 +294,12 @@ def grades_at(index,sites):
     rings=np.searchsorted(end,i,side='right')
     j[j==end[rings]]-=counts[rings[j==end[rings]]].astype(int)
     result=[]
+    width=max(4,int(np.max(labels,initial=0))+1)
     for k,(px,py) in enumerate(points[order]):
         hit=(f[i]<=k)!=(g[i]<=k)
         a,b=i[hit],j[hit]
         xx=x[a]+(x[b].astype(float)-x[a])*(py-y[a])/(y[b].astype(float)-y[a])
-        result.append(np.bincount(labels[rings[hit][xx>px]],minlength=4)%2)
+        result.append(np.bincount(labels[rings[hit][xx>px]],minlength=width)%2)
     return np.asarray(result)[order.argsort()]
 
 

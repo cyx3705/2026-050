@@ -183,7 +183,7 @@ def compile_links(root,out,*,base=None,update=None,files=None):
                             if base and not any(intersects(bounds[pos,n],b) for b in boxes):continue
                             if pos&PROVINCE_SHAPE:
                                 address=pos^PROVINCE_SHAPE
-                                if early:raw=early[0].data.read(address,n)
+                                if early and address>=early[0].data.size:raw=early[0].data.read(address,n)
                                 else:
                                     local.seek(address)
                                     raw=local.read(n)
@@ -202,7 +202,7 @@ def compile_links(root,out,*,base=None,update=None,files=None):
                     for era,r,batch,revision in groups:
                         if base and not any(intersects(r[8:12],b) for b in boxes):continue
                         pos,n=r[-2:]
-                        if revision and not r[2]&8:
+                        if revision and not r[2]&8 and pos>=revision[0].data.size:
                             raw=revision[0].data.read(pos,n)
                         else:
                             f=banks[0 if r[2]&8 else era+1]

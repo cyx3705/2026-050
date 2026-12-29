@@ -399,19 +399,28 @@ def reassign(root,files,report,*,write,layers=None):
     if layers is None:layers={}
     bp.ed.load_points(layers)
     p=Points(POLITY,layers)
+    provinces=Points(PROVINCE,layers)
     owners={r['pointId'] for r in p.meta['polities']}
     if not report['points']:raise ValueError('Empty reassignment')
     for edit in report['points']:
         xy=point(edit['point'])
         a,b=map(bp.bf.day,(edit['start'],edit['until']))
         old,new=edit['before'],edit['after']
-        if (not bp.bf.MIN_DAY<=a<b<=bp.bf.POLITICAL_END or old==new
+        dest=point(edit.get('move',xy))
+        if (not bp.bf.MIN_DAY<=a<b<=bp.bf.POLITICAL_END or (old==new)!=(dest!=xy)
                 or any(type(v)!=int or v not in owners for v in (old,new))
                 or p.get(xy,a,b)!=old):
             raise ValueError('Invalid point assignment or predecessor')
         if any(lo<b and a<hi for i in p.matching(xy,a,b) for lo,hi in p.cuts[i]):
             raise ValueError('Overlapping point assignment')
-        p.set(xy,a,b,new)
+        if dest!=xy:
+            # A location correction cannot change an administrative parent or its owner.
+            if (len(provinces.matching(xy,a,b)) or len(provinces.matching(dest,a,b))
+                    or len(p.matching(dest,a,b)) or any(lo<b and a<hi
+                       for (q,_),runs in p.extra.items() if q==dest for lo,hi in runs)):
+                raise ValueError('Occupied or grouped witness location')
+            p.set(xy,a,b,None)
+        p.set(dest,a,b,new)
     check_overrides(layers,[p])
     key=POLITY+'/points.json'
     if write:(root/POLITY).mkdir(parents=True)
