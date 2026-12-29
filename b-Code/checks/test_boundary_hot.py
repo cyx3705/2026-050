@@ -15,6 +15,81 @@ from nomos_fields import FieldPath,physical_ranges
 
 
 class Hot(TestCase):
+    def test_projected_source_gate(self):
+        """NOMOS-BOUNDARY-HOT-008. Keep both old receipts and shared pages honest."""
+        import struct
+        from storage import boundary_links as bl,boundary_products as products,compile_display as cd
+        def page(folder,origin=bl.ZERO):
+            index=bl.HEADER.pack(bl.MAGIC,1,0,1,0,0)+bl.PAGE.pack(origin,0,8,1)
+            (folder/'index.bin').write_bytes(index)
+            (folder/'links.bin').write_bytes(struct.pack('<II',1,0) if origin==bl.ZERO else b'')
+        with cache.test_staging() as root:
+            live=root/'live'
+            live.mkdir()
+            work=cache.workspace(live)
+            stage=work/'boundary-publish-gate'
+            source=work/'source'
+            (source/'边界场').mkdir(parents=True)
+            key=bl.INPUTS[0]
+            updated=pub.encode(dict(pages=[dict(bounds=[0,0,1,1],offset=0,size=8)],exterior=dict(size=0)))
+            (source/key).write_bytes(updated)
+            with closing(sqlite3.connect(fs.catalog(live))) as db,db:
+                db.executescript(fs.SCHEMA)
+                files={name:fs.hash_bytes(name.encode()) for name in bl.INPUTS}
+                with fs.pack_path(live,'边界场').open('wb') as stream:
+                    files[key]=fs.intern(db,stream,io.BytesIO(b'old'))
+                parent=pub.revision(files)
+                db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(parent,'{}'))
+                db.execute('INSERT INTO active VALUES(1,?)',(parent,))
+                db.executemany('INSERT INTO files VALUES(?,?,?)',[(parent,k,v) for k,v in files.items()])
+                inputs,old,base=cd.display_revision(db,cd.LINKS)
+            with cache.publication('display.tiles',cd.LINKS,old) as folder:
+                page(folder)
+                checks={name:cd.digest(folder/name) for name in ('index.bin','links.bin')}
+                (folder/'manifest.json').write_bytes(pub.encode(dict(inputs=inputs,files=checks)))
+            overlay=dict(draft=object(),sections={},revisions={})
+            def compile_links(data,output,**args):
+                self.assertEqual((live,base),(data,args['base']))
+                self.assertIs(overlay,args['update'])
+                self.assertEqual(fs.hash_bytes(updated),args['files'][key])
+                page(output,old.encode())
+                return {old}
+            with patch.object(pub,'LIVE',live):
+                state,files,edits=pub.candidate(source,dict(parent=parent,changes={key:fs.hash_bytes(updated)},
+                                                             removed=[]),stage)
+                with self.assertRaisesRegex(ValueError,'overlay'):
+                    pub.seal(stage,parent,state,files,sources_only=True)
+                # Without a reusable parent, request a full compile. An error
+                # there must leave neither a product nor a finished receipt.
+                base.rename(base.with_name('unavailable'))
+                with patch.object(bl,'compile_links',side_effect=ValueError('failed compile')) as build:
+                    with self.assertRaisesRegex(ValueError,'failed compile'):
+                        pub.seal(stage,parent,state,files,overlay,sources_only=True)
+                    self.assertIsNone(build.call_args.kwargs['base'])
+                    self.assertIs(overlay,build.call_args.kwargs['update'])
+                base.with_name('unavailable').rename(base)
+                with patch.object(bl,'compile_links',side_effect=compile_links) as build:
+                    pub.seal(stage,parent,state,files,overlay,sources_only=True)
+                    build.assert_called_once()
+                with closing(fs.reader(stage)) as db:
+                    _,_,target=cd.display_revision(db,cd.LINKS)
+                    cd.build(db,cd.LINKS,True,root=stage)
+                with patch.object(edits,'install',side_effect=AssertionError('Early pack append')):
+                    target.rename(target.with_name('missing'))
+                    with self.assertRaisesRegex(ValueError,'Missing boundary-links'):
+                        pub.activate(stage,files,edits)
+                    target.with_name('missing').rename(target)
+                    (base/'links.bin').write_bytes(bytes(8))
+                    with self.assertRaisesRegex(ValueError,'origin digest'):
+                        pub.activate(stage,files,edits)
+                    page(base)
+                with patch.object(products,'smoke',side_effect=ValueError('failed window')):
+                    with self.assertRaisesRegex(ValueError,'failed window'):
+                        pub.activate(stage,files,edits)
+                with closing(fs.reader(live)) as db:
+                    self.assertEqual(parent,pub.head(db))
+                self.assertEqual('finished',cache.finished_job(live,stage)['status'])
+
     def test_history_index_follows_incremental_projection(self):
         with cache.temporary_directory(staging=True) as tmp:
             root=Path(tmp)

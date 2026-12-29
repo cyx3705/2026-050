@@ -441,6 +441,9 @@ def build(db, product, check, *, root=ROOT, boundary_root=None):
     if target.exists() or check:
         manifest = check_manifest(target, inputs)
         validate_files(product, target, manifest["files"], key, db=db)
+        if product == LINKS:
+            from storage.boundary_links import verify_origins
+            verify_origins(target, manifest)
         for name, checksum in manifest['files'].items():
             if digest(target/name) != checksum:
                 raise ValueError('Incorrect display digest '+name)

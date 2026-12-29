@@ -301,6 +301,7 @@ class Provinces:
         (root/HISTORY).write_bytes(bp.encode(history))
         files[HISTORY]=bp.fs.filehash(root/HISTORY)
         parts.sources(root,files.copy(),source,True)
+        self.province=parts.province
         self.counts={p.name:sum(len(bf.merged(v)) for v in p.extra.values()) for p in (parts.province,parts.polity)}
         print('Selection faces',len(known),'names',len(timeline),'points',self.counts,flush=True)
         return parts.sources(root,files,source,False)

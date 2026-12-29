@@ -34,6 +34,7 @@ def directory(base):
     entries=list(PAGE.iter_unpack(raw[pos+m*TERM.size:]))
     slots=set(shapes.values())
     if (magic!=MAGIC or len(entries)!=pages or len(shapes)!=n or len(slots)!=n or
+        any(not size or not count or size%4 or offset%4 for _,offset,size,count in entries) or
         any(i>=capacity for i in slots) or (count and ids.max()>=capacity) or
         len(terms)!=m or any(a>=b or i not in slots for a,b,owner,i in terms)):
         raise ValueError('Invalid incidence directory')
@@ -47,7 +48,9 @@ def validate(base,names):
         for origin,offset,size,count in entries:
             if origin!=ZERO:continue
             if stream.tell()!=offset:raise ValueError('Discontinuous incidence page')
-            words=np.frombuffer(stream.read(size),'<u4').tolist()
+            raw=stream.read(size)
+            if len(raw)!=size:raise ValueError('Truncated incidence page')
+            words=np.frombuffer(raw,'<u4').tolist()
             i=end=0
             while i<len(words):
                 until,n=words[i:i+2]
@@ -57,6 +60,31 @@ def validate(base,names):
                 end=until
             if i!=len(words) or end!=count:raise ValueError('Incomplete incidence page')
         if stream.read(1):raise ValueError('Excess incidence bytes')
+
+
+def verify_origins(base,manifest):
+    """Every shared page must identify a local page of its original product."""
+    from storage import compile_display as cd
+    origins={}
+    for origin,offset,size,count in directory(base)[3]:
+        if origin==ZERO:continue
+        key=origin.decode('ascii')
+        if any(c not in '0123456789abcdef' for c in key) or key==base.name:
+            raise ValueError('Invalid incidence origin')
+        origins.setdefault(key,set()).add((ZERO,offset,size,count))
+    if sorted(origins)!=sorted(manifest.get('requires',())):
+        raise ValueError('Incorrect incidence dependencies')
+    for key,needed in origins.items():
+        parent=cache.asset('display.tiles',cd.LINKS,key)
+        inputs=cd.logical_keys(json.loads((parent/'manifest.json').read_bytes())['inputs'])
+        if set(inputs)!=set(INPUTS) or sha256(''.join(inputs[k] for k in INPUTS).encode()).hexdigest()!=key:
+            raise ValueError('Incorrect incidence origin revision')
+        files=cd.check_manifest(parent,inputs)['files']
+        if files!={name:cd.digest(parent/name) for name in ('index.bin','links.bin')}:
+            raise ValueError('Incorrect incidence origin digest')
+        length=(parent/'links.bin').stat().st_size
+        if not needed.issubset(directory(parent)[3]) or any(o+n>length for _,o,n,_ in needed):
+            raise ValueError('Missing original incidence page')
 
 
 def intersects(a,b):
@@ -90,7 +118,15 @@ def compile_links(root,out,*,base=None,update=None,files=None):
     data=FieldPath(root)
     original=ed.Draft(data/'边界场',None)
     draft=update['draft'] if update else original
-    spec=json.loads((cache.point_object(files[INPUTS[2]]) if files else data/INPUTS[2]).read_bytes())
+    plan=data/INPUTS[2]
+    if files:
+        # Routine source edits keep the packed projection. An offline point
+        # object is only necessary when the candidate changes that projection.
+        candidate=cache.point_object(files[INPUTS[2]])
+        if candidate.is_file():plan=candidate
+    raw=plan.read_bytes()
+    if files and sha256(raw).hexdigest()!=files[INPUTS[2]]:raise ValueError('Stale projection')
+    spec=json.loads(raw)
     records=spec['history']['records']
     if files and spec['history']['binSha256']!=files[INPUTS[3]]:raise ValueError('Stale point geometry')
     previous=(data/arcs.KEY).read_bytes()

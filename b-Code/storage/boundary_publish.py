@@ -202,17 +202,28 @@ def candidate(root,projection,stage,*,reindex=False):
 
 
 def activate(stage,files,edits):
+    from storage.boundary_products import dependencies,verify,smoke
     report=cache.finished_job(LIVE,stage)
     parent,rev=report['parent'],report['rev']
+    # A receipt can predate the gate, or a referenced page can disappear
+    # between sealing and activation. Check before appending any pack bytes.
+    required=tuple(dependencies(files))
+    with closing(fs.reader(stage)) as candidate:
+        if head(candidate)!=rev or logical_files(candidate)!=files:raise ValueError('Incorrect candidate')
+        for product in required:verify(candidate,product)
     with closing(sqlite3.connect(fs.catalog(LIVE).as_uri()+'?mode=rw',uri=True,timeout=30)) as db:
         with db:
             db.execute('BEGIN IMMEDIATE')
             if pack_gc.state(LIVE)!=report['source'] or pack_gc.state(stage)!=report['candidate'] or head(db)!=parent:
                 raise ValueError('Candidate expired')
+            if set(dependencies(logical_files(db)))-set(required):
+                raise ValueError('Removed boundary dependencies')
             edits.install(db)
             if switch(db,parent,files)!=rev:raise ValueError('Incorrect head')
         try:
             db.execute('BEGIN IMMEDIATE')
+            if head(db)!=rev:raise ValueError('Active revision moved')
+            smoke(LIVE,required)
             cache.promote_bindings(LIVE,stage,report)
         except BaseException:
             with db:
@@ -229,10 +240,8 @@ def seal(stage,parent,source,files,incidence=None,*,sources_only=False):
     with closing(fs.reader(stage)) as db:
         if head(db)!=rev or logical_files(db)!=files or db.execute('PRAGMA quick_check').fetchone()!=('ok',):
             raise ValueError('Catalog verification failed')
-    if not sources_only:
-        # Explicit legacy projection maintenance, never invoked by a source edit.
-        from storage.boundary_products import products
-        products(stage,incidence)
+    from storage.boundary_products import products
+    products(LIVE,stage,incidence,sources_only=sources_only)
     if pack_gc.state(LIVE)!=source:raise ValueError('Source moved during verification')
     cache.finish_job(LIVE,stage,source=source,candidate=pack_gc.state(stage),parent=parent,rev=rev)
 
@@ -274,7 +283,7 @@ def publish(root,install=False,*,refinement=None,administration=None):
             parent=head(db)
             base=logical_files(db)
         files=base.copy()
-        stats=bp.bind_sources(root,parent,files,refinement=refinement,administration=administration)
+        stats,incidence=bp.bind_sources(root,parent,files,refinement=refinement,administration=administration)
         if administration:administration.verify(root,base,files)
         bind_name_headers(root,base,files,getattr(administration,'append_names',None))
         changes={k:v for k,v in files.items() if base.get(k)!=v}
@@ -282,7 +291,7 @@ def publish(root,install=False,*,refinement=None,administration=None):
         if not changes or any(k.split('/')[0] not in ('边界场',*bp.pu.LAYERS) for k in (*changes,*removed)):
             raise ValueError('Expected only boundary and point sources')
         source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=removed),stage)
-        seal(stage,parent,source,files,sources_only=True)
+        seal(stage,parent,source,files,incidence,sources_only=True)
         if install:activate(stage,files,edits)
         return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
 

@@ -1,8 +1,8 @@
 """Materialize changed display directories without re-solving unaffected graphs."""
 from contextlib import closing
-import json,struct
+import json,os,struct,subprocess
 from pathlib import Path
-from storage import boundary_projection as bp, compile_display as cd,field_store as fs
+from storage import boundary_links as bl,boundary_projection as bp,compile_display as cd,field_store as fs
 from storage.field_sources import DATA,cache
 from regions import compile_topology as ct
 
@@ -62,25 +62,68 @@ def mesh(after,base,output,key,inputs):
     return required
 
 
-def build_product(stage,before,after,product,incidence):
+def dependencies(files):
+    # Source-only catalogs have no projected faces or contact tables.
+    if any(k in files for k in (bl.arcs.KEY,bp.PLAN,bp.SHAPES,bp.ROWS)):
+        missing=set(bl.INPUTS)-files.keys()
+        if missing:raise ValueError('Incomplete boundary inputs '+str(sorted(missing)))
+        yield cd.LINKS
+    if bp.P+'units.idx' in files:
+        yield ct.PRODUCTS['units']
+
+
+def verify(db,product):
+    inputs,key,target=cd.display_revision(db,product)
+    if not target.is_dir():raise ValueError('Missing '+product+' '+key)
+    manifest=cd.check_manifest(target,inputs)
+    if product==cd.LINKS:
+        names=['index.bin','links.bin']
+        bl.verify_origins(target,manifest)
+    else:
+        path=target/'topology.bin'
+        names=['topology.bin']
+        if (target/'ranges.txt').exists():names.append('ranges.txt')
+        ct.verify(path,key,'units')
+        for origin,length in ct.inherited_ranges(path):
+            if origin not in manifest.get('requires',()):raise ValueError('Unregistered topology origin')
+            parent=cache.asset('display.tiles',product,origin)
+            expected=json.loads((parent/'manifest.json').read_bytes())['files']['topology.bin']
+            if (parent/'topology.bin').stat().st_size<length or cd.digest(parent/'topology.bin')!=expected:
+                raise ValueError('Invalid topology origin')
+    if manifest['files']!={name:cd.digest(target/name) for name in names}:
+        raise ValueError('Incorrect display digest '+product)
+
+
+def build_product(live,before,after,product,incidence):
     inputs,key,target=cd.display_revision(after,product)
     previous,old,base=cd.display_revision(before,product)
-    if key==old:return
+    if key==old and (target.exists() or product!=cd.LINKS):return
     part=cd.TOPOLOGY.get(product)
     if not target.exists():
         print('Updating',product,flush=True)
         with cache.publication('display.tiles',product,key) as output:
             required=set()
-            if product!=cd.LINKS or incidence is not None:cd.check_manifest(base,previous)
             if product==cd.LINKS:
-                from storage.boundary_links import compile_links
-                required=compile_links(LIVE,output,base=base if incidence is not None else None,
-                                       update=incidence,files=fs.logical_files(after))
+                changed={k for k in inputs if inputs[k]!=previous[k]}
+                if changed-{bp.PLAN} and not incidence:
+                    raise ValueError('Missing candidate boundary overlay')
+                if '省份归属场/points.bin' in changed and incidence.get('province') is None:
+                    raise ValueError('Missing candidate province overlay')
+                if bl.arcs.KEY in changed and not incidence['sections']:
+                    raise ValueError('Missing candidate arcs')
+                if bp.ROWS in changed and bp.ROWS not in incidence['revisions']:
+                    raise ValueError('Missing candidate early units')
+                if base.exists():verify(before,product)
+                else:base=None
+                required=bl.compile_links(live,output,base=base,
+                                          update=incidence,files=fs.logical_files(after))
             elif part=='units':
+                verify(before,product)
                 if set(k for k in inputs if inputs[k]!=previous[k])!={'政权归属场/points.json'}:
                     raise ValueError('Changed static unit inputs')
                 required=inherit(base,output,part,old,key)
             elif product==cd.POLITY:
+                cd.check_manifest(base,previous)
                 required=mesh(after,base,output,key,inputs)
             else:raise ValueError('Unknown dependency '+product)
             checks={f.name:cd.digest(f) for f in output.iterdir()}
@@ -90,7 +133,41 @@ def build_product(stage,before,after,product,incidence):
     print('Verified',product,sum((target/k).stat().st_size for k in current),'new bytes',flush=True)
 
 
-def products(stage,incidence):
-    with closing(fs.reader(LIVE)) as before,closing(fs.reader(stage)) as after:
-        for product in cd.PRODUCTS:
-            build_product(stage,before,after,product,incidence)
+def products(live,stage,incidence,*,sources_only):
+    with closing(fs.reader(live)) as before,closing(fs.reader(stage)) as after:
+        before.execute('BEGIN')
+        required=tuple(dependencies(fs.logical_files(after)))
+        if set(dependencies(fs.logical_files(before)))-set(required):
+            raise ValueError('Removed boundary dependencies')
+        for product in required if sources_only else cd.PRODUCTS:
+            build_product(live,before,after,product,incidence)
+        for product in required:
+            verify(after,product)
+            if product==cd.LINKS:
+                _,_,target=cd.display_revision(after,product)
+                bl.validate(target,{'index.bin','links.bin'})
+
+
+def smoke(live,required):
+    """Read the switched packs with a fresh 052 reader, before recording promotion."""
+    if cd.LINKS not in required:return
+    def window(kind,payload=b'',**params):
+        params=dict(kind=kind,date='2000-01-01',**{k:str(v) for k,v in params.items()})
+        request=bp.encode(dict(version=1,id=1,operation='vector.window',params=params,payloadBytes=len(payload)))
+        data=subprocess.run([ct.KERNEL/'build/NomosCompute.exe',live],
+            input=struct.pack('<I',len(request))+request+payload,stdout=subprocess.PIPE,
+            check=True,timeout=60,env=dict(os.environ,NOMOS_CPP_THREADS='2')).stdout
+        size,=struct.unpack_from('<I',data)
+        header=json.loads(data[4:4+size])
+        body=data[4+size:]
+        if header['outcome'] or not body or header['payloadBytes']!=len(body):
+            raise ValueError(f'Failed {kind} boundary probe: {header} {body[:120]!r}')
+        return body
+    # Nonempty Balkan windows in Web Mercator metres and geographic radians.
+    lines=window('boundary',west=2000000,south=5100000,east=2180000,north=5300000)
+    # One temporary (arc word offset, tier) override exercises the edited path.
+    regions=window('regions',struct.pack('<III',1,2,1),year=2000,lon=.341,lat=.754,
+                   radius=.017,scale=120,format='bin')
+    magic,version,_,count=struct.unpack_from('<4I',regions)
+    if len(lines)%32 or magic!=0x4e4d5247 or version!=1 or not count or 32+24*count>len(regions):
+        raise ValueError('Invalid boundary probe output')

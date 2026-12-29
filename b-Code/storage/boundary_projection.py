@@ -614,7 +614,7 @@ def bind_sources(root,parent,files,*,refinement=None,administration=None):
             raise ValueError('Mixed point and line operation')
         from storage.boundary_partition import reassign
         reassign(root,files,report,write=False)
-        return []
+        return [],None
     draft=ed.Draft.staged(root/'边界场',live)
     if report['source']!=draft.meta['sha256']:raise ValueError('Stale source candidate')
     stats=[]
@@ -639,12 +639,16 @@ def bind_sources(root,parent,files,*,refinement=None,administration=None):
         jobs=list(windows(live,draft,report,layers))
     verify_source(live,draft,jobs)
     revised={}
+    province=None
     if administration:
         revised=administration.point_sources(root,files,report['source'])
+        province=getattr(administration,'province',None)
     elif not refinement:
         from storage.boundary_partition import partitions
         parts=partitions(jobs,report,layers)
-        if parts:revised=parts.sources(root,files,report['source'],write=False)
+        if parts:
+            revised=parts.sources(root,files,report['source'],write=False)
+            province=parts.province
         for job,edit in zip(jobs,report['edits'],strict=True):
             a,b,removed,added,periods,*_=job
             stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([removed,added])),
@@ -661,4 +665,6 @@ def bind_sources(root,parent,files,*,refinement=None,administration=None):
         if header!=json.loads(raw) or header['sha256']!=files[name+'/points.bin']:
             raise ValueError('Unexpected point change '+name)
         files[key]=fs.hash_bytes(raw)
-    return stats
+    # The candidate catalog has no packs. Pass the verified overlay to the
+    # compiler so a new revision cannot be built from the previous live lines.
+    return stats,dict(draft=draft,province=province,revisions={},sections={})
