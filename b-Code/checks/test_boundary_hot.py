@@ -15,6 +15,48 @@ from nomos_fields import FieldPath,physical_ranges
 
 
 class Hot(TestCase):
+    def test_history_index_follows_incremental_projection(self):
+        with cache.temporary_directory(staging=True) as tmp:
+            root=Path(tmp)
+            live=root/'live'
+            live.mkdir()
+            key=pub.HISTORY_INDEX
+            old=dict(version=2,count=1,geometry='point',regions=bp.PLAN)
+            row=dict(bounds=[0,0,1,1],byteOffset=0,byteLength=4)
+            plan=dict(version=1,plan='polities',history=dict(records=[row,row],recordCount=2),
+                      periods=[dict(count=1),dict(count=1)],inputs={})
+            with closing(sqlite3.connect(fs.catalog(live))) as db,db:
+                db.executescript(fs.SCHEMA)
+                with fs.pack_path(live,'政权归属场').open('wb') as stream:
+                    base=fs.intern(db,stream,io.BytesIO(pub.encode(old)))
+                parent=pub.revision({key:base})
+                db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(parent,'{}'))
+                db.execute('INSERT INTO active VALUES(1,?)',(parent,))
+                db.execute('INSERT INTO files VALUES(?,?,?)',(parent,key,base))
+            def build(name):
+                data=pub.encode(plan)
+                (root/'projection').write_bytes(data)
+                change=dict(parent=parent,changes={bp.PLAN:fs.hash_bytes(data)},removed=[])
+                return pub.candidate(root/'source',change,root/name)
+            with patch.object(pub,'LIVE',live),patch.object(cache,'point_object',return_value=root/'projection'):
+                _,files,edits=build('valid')
+                expected=pub.encode(dict(old,count=2))
+                self.assertEqual((root/'source'/key).read_bytes(),expected)
+                self.assertEqual(files[key],fs.hash_bytes(expected))
+                self.assertEqual(edits.tails['政权归属场'].getvalue(),expected)
+                self.assertEqual((FieldPath(live)/key).read_bytes(),pub.encode(old))
+                plan['periods'][0]['count']=2
+                with self.assertRaisesRegex(ValueError,'Inconsistent polity history counts'):
+                    build('wrong-period')
+                plan['periods'][0]['count']=1
+                plan['history']['recordCount']=1
+                with self.assertRaisesRegex(ValueError,'Inconsistent polity history counts'):
+                    build('wrong-count')
+                plan['history']['recordCount']=2
+                plan['inputs']={'unknown':'unbound'}
+                with self.assertRaisesRegex(ValueError,'Stale polity history inputs'):
+                    build('wrong-input')
+
     def test_split_merge_partition(self):
         from storage.boundary_partition import Partition, PROVINCE, POLITY
         from storage.point_migration import POINT, POINT_V2

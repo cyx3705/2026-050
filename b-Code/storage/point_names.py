@@ -7,6 +7,7 @@ PROVINCE = '省份归属场/points.json'
 MEMBERSHIP = '政权归属场/points.json'
 DENSITY = '人口密度场/field.json'
 COMPOSITION = POINT_PREFIX+'composition.json'
+HISTORY_INDEX = '政权归属场/index.json'
 
 
 def polity_projection(plan):
@@ -22,6 +23,20 @@ def polity_projection(plan):
 
 def encode(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()
+
+
+def history_index(index, plan):
+    """The membership index counts projected records, including repeated historical spans."""
+    history = plan['history']
+    count = len(history['records'])
+    if (index['version'] != 2 or index['geometry'] != 'point' or index['regions'] != COMPOSITION
+            or type(index['count']) is not int or index['count'] < 0):
+        raise ValueError('Invalid polity history index')
+    if (type(history['recordCount']) is not int or history['recordCount'] != count
+            or any(type(p['count']) is not int or p['count'] < 0 for p in plan['periods'])
+            or sum(p['count'] for p in plan['periods']) != count):
+        raise ValueError('Inconsistent polity history counts')
+    return dict(index, count=count)
 
 
 def bind_admin(province, density, units):
@@ -117,6 +132,9 @@ def check_calendar(root):
                for r in read(POINT_PREFIX+key)['chunks']):
             raise ValueError('Invalid administrative calendar '+key)
     plan = polity_projection(read(COMPOSITION))
+    index = read(HISTORY_INDEX)
+    if index != history_index(index, plan):
+        raise ValueError('Stale polity history index')
     if 'pointUnits' in plan:
         from storage.point_units import ROW, WORLD
         for era, lower, upper in [('world', WORLD, POLITICAL_END), ('early', plan['periods'][0]['start'], WORLD)]:

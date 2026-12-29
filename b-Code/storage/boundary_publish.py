@@ -8,7 +8,7 @@ import argparse,io,json,os,sqlite3
 from storage import boundary_projection as bp, field_store as fs,pack_gc
 from storage.field_sources import DATA,cache,logical_files
 from storage.publish_point_delta import head
-from storage.point_names import encode
+from storage.point_names import HISTORY_INDEX, encode, history_index, polity_projection
 
 LIVE=Path(DATA).resolve()
 
@@ -135,7 +135,32 @@ def switch(db,parent,files):
     return rev
 
 
-def candidate(root,projection,stage):
+def bind_history_index(db,root,files,changes):
+    """Compile the directory pointer together with each incremental history revision."""
+    key=HISTORY_INDEX
+    raw=b''.join(fs.chunks(db,LIVE,files[key],layer=key.split('/')[0]))
+    payload=cache.point_object(files[bp.PLAN]).read_bytes()
+    if fs.hash_bytes(raw)!=files[key] or fs.hash_bytes(payload)!=files[bp.PLAN]:
+        raise ValueError('Corrupt polity history input')
+    plan=polity_projection(json.loads(payload))
+    pins=fs.logical_keys(plan['inputs'])
+    if key in pins or any(files.get(k)!=v for k,v in pins.items()):
+        raise ValueError('Stale polity history inputs')
+    previous=json.loads(raw)
+    index=history_index(previous,plan)
+    if index!=previous:
+        data=encode(index)
+        target=root/key
+        with cache.write_space(len(data)):
+            target.parent.mkdir(parents=True,exist_ok=True)
+            if target.exists():
+                if target.read_bytes()!=data:raise ValueError('Conflicting staged history index')
+            else:
+                with target.open('xb') as stream:stream.write(data)
+        changes[key]=files[key]=fs.hash_bytes(data)
+
+
+def candidate(root,projection,stage,*,reindex=False):
     parent=projection['parent']
     source=pack_gc.state(LIVE)
     with closing(fs.reader(LIVE)) as db:
@@ -144,7 +169,14 @@ def candidate(root,projection,stage):
             raise ValueError('Stale source or unexpected journal mode')
         files=logical_files(db)
         for key in projection['removed']:del files[key]
-        files.update(projection['changes'])
+        changes=projection['changes'].copy()
+        if HISTORY_INDEX in changes:
+            raise ValueError('The polity history index is generated from the projection')
+        files.update(changes)
+        if bp.PLAN in changes or reindex:
+            bind_history_index(db,root,files,changes)
+        if reindex and set(changes)!={HISTORY_INDEX}:
+            raise ValueError('Expected a single polity history index change')
         with cache.write_space(160<<20):
             stage.mkdir()
             with closing(sqlite3.connect(fs.catalog(stage))) as out:
@@ -161,8 +193,8 @@ def candidate(root,projection,stage):
                     out.executemany('INSERT OR IGNORE INTO pieces VALUES(?,?,?)',db.execute(
                         'SELECT p.* FROM pieces p JOIN files f ON f.object=p.object '
                         'WHERE f.rev=? AND f.path GLOB ?',(parent,bp.P+'*')))
-                    edits.collect(root,projection['changes'])
-                    edits.spatial(root,projection['changes'],files)
+                    edits.collect(root,changes)
+                    edits.spatial(root,changes,files)
                     rev=switch(out,parent,files)
                 if out.execute('PRAGMA quick_check').fetchone()!=('ok',):raise ValueError('Invalid catalog')
     print('Candidate',stage,rev,{k:len(v.getbuffer()) for k,v in edits.tails.items()},flush=True)
@@ -223,9 +255,37 @@ def publish(root,install=False,*,refinement=None,administration=None):
         return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
 
 
+def repair_index(approved=None):
+    """Prepare a count-only correction, preserving all source and projection objects."""
+    with cache.job_lease('boundary-local'):
+        with closing(fs.reader(LIVE)) as db:
+            db.execute('BEGIN')
+            parent,before=head(db),logical_files(db)
+        work=cache.workspace(LIVE)
+        root=cache.require_staging(work/('boundary-edit-'+uuid4().hex))
+        stage=cache.require_staging(work/('boundary-publish-'+uuid4().hex))
+        source,after,edits=candidate(root,dict(parent=parent,changes={},removed=[]),stage,reindex=True)
+        if after!={**before,HISTORY_INDEX:after[HISTORY_INDEX]}:
+            raise ValueError('Unexpected catalog delta')
+        seal(stage,parent,source,after,None)
+        rev=revision(after)
+        if approved is not None:
+            if approved!=rev:raise ValueError('Candidate changed after audit')
+            activate(stage,after,edits)
+        return dict(parent=parent,revision=rev,stage=str(stage),source=str(root),activated=approved is not None,
+                    previous=before[HISTORY_INDEX],index=after[HISTORY_INDEX])
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('source',type=Path)
+    mode=p.add_mutually_exclusive_group(required=True)
+    mode.add_argument('source',type=Path,nargs='?')
+    mode.add_argument('--repair-index',action='store_true')
+    p.add_argument('--verified-revision')
     p.add_argument('--activate',action='store_true')
     args=p.parse_args()
-    print(json.dumps(publish(args.source,args.activate)))
+    if args.repair_index:
+        if args.activate!=bool(args.verified_revision):p.error('Activation requires the audited revision')
+        print(json.dumps(repair_index(args.verified_revision)))
+    else:
+        print(json.dumps(publish(args.source,args.activate)))
