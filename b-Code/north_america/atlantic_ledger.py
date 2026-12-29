@@ -15,6 +15,7 @@ from north_america import atlantic_events as ae, atlantic_transfers as at, colon
 from north_america.canada_periods import SOURCE_NOTES
 from north_america.colonies_corrections import bp,ed,DATA,stamp,POL
 from north_america import atlantic_coasts as coasts, atlantic_review as review
+from north_america import atlantic_revision as revision
 
 # Keep contested and Indigenous units visible in the audit. Never treat a
 # selection in those units as evidence of British possession.
@@ -107,9 +108,10 @@ def sources():
     return refs,calendar,primary
 
 
-def rows():
+def rows(prior=None):
     for index,body in ((bp.ROWS,bp.UNITS),(bp.P+'world-units.idx',bp.P+'world-units.bin')):
-        for r in bp.pu.ROW.iter_unpack((DATA/index).read_bytes()):
+        source=prior if prior is not None and index==bp.ROWS else bp.pu.ROW.iter_unpack((DATA/index).read_bytes())
+        for r in source:
             if r[2]&3!=2:continue
             ref = bp.P+'units.bin' if r[2]&8 else body
             yield (ref.split('/')[-1],*r[-2:]),r
@@ -181,18 +183,18 @@ def evidence(t,i,x,y,box,refs,calendar,neighbor):
     return '待查',[]
 
 
-def parcels(refs,calendar,names):
+def parcels(refs,calendar,names,prior=None,only=None):
     with ExitStack() as handles:
         streams={name:handles.enter_context((DATA/(bp.P+name)).open('rb'))
                  for name in ('units.bin','early-units.bin','world-units.bin')}
-        yield from trace(refs,calendar,names,streams)
+        yield from trace(refs,calendar,names,streams,prior,only)
 
 
-def trace(refs,calendar,names,streams):
+def trace(refs,calendar,names,streams,prior=None,only=None):
     neighbors = {}
     selection = []
     local = []
-    for key,r in rows():
+    for key,r in rows(prior):
         if r[8]>-3000000 or r[10]<-19000000:continue
         local.append((key,r))
         i=r[3]
@@ -222,6 +224,7 @@ def trace(refs,calendar,names,streams):
         for side in (0,1):
             d,i=r[side],r[3]
             t=stamp(d)
+            if only is not None and (t,'止' if side else '起',addr) not in only:continue
             other=neighbors.get((key,d,1-side))
             state,events=evidence(t,i,x,y,box,refs,calendar,other)
             if island is not None and i in (523,525) and coasts.LO<d<coasts.HI:
@@ -319,13 +322,90 @@ def island_view(refs):
                 for x,y in g.exterior.coords)+'Z' for k,g in geometry.items()})
 
 
+def link_replacements(records,refs,names,prior):
+    """Keep the original evidence when the date, address or interior point moves."""
+    job=revision.Revision(refs,prior)
+    buf=bp.Product(bp.UNITS,{})
+    buf.end=revision.baseline()[1][bp.UNITS][1]
+    job.selections(buf.append)
+    origins={job.target(n):n for n in revision.ACTIONS}
+    lookup={}
+    for old,replacements in job.updated.items():
+        n=origins.get(old)
+        if old[-2:]==job.target(58)[-2:]:n=58
+        if old[4:6]==job.target(6)[4:6]:n=6
+        if n:
+            for q in replacements:lookup[q]=n
+    for q in job.new:
+        n,=[n for n in (1,8,338) if job.target(n)[-2:]==q[-2:]]
+        lookup[q]=n
+    current={tuple(r[:4]):r for r in records}
+    def attach(row,n,state):
+        links=[f'review-{n:03}',f'follow-{n}']
+        row[8]=list(dict.fromkeys([k for k in links if k in refs]+row[8]))
+        row[7]=state
+    for q in bp.pu.ROW.iter_unpack((DATA/bp.ROWS).read_bytes()):
+        if q not in lookup:continue
+        n=lookup[q]
+        addr='early-units.bin/%d/%d'%q[-2:]
+        for date,side in zip(q[:2],('起','止')):
+            row=current.get((stamp(date),side,addr,names[q[3]]))
+            if row is not None:
+                state='分期修订'
+                if n in revision.CROSS:state='轮廓修复'
+                if n==5:state='轮廓修复，史实待核'
+                attach(row,n,state)
+    # Existing successor faces now follow an unallocated interval. The
+    # parent evidence explains the gap only, not the successor's date.
+    borders={('1642-01-01','early-units.bin/81754236/37616'):79,
+             ('1670-01-01','early-units.bin/73677880/104'):67,
+             ('1670-01-01','early-units.bin/75070652/176'):124}
+    refs['greenwich-jurisdictions']=dict(id='greenwich-jurisdictions',title='格林尼治与斯坦福的不同隶属',
+        date='1642',kind='补查',status='后续范围待核',mapDates=['1642-01-01'],
+        detail='格林尼治的签约者在该年转向新尼德兰，斯坦福仍接受纽黑文管辖。现存后继面横跨两处，不能据此将整面改给任何一方。',
+        sources=['https://www.greenwichct.gov/DocumentCenter/View/59438/4-618-Lake-Avenue_Redacted#page=100'])
+    for row in records:
+        n=borders.get((row[0],row[2]))
+        if n and row[1]=='起' and row[7]=='待查':
+            attach(row,n,'前期撤色，后续范围待核')
+            row[8].insert(0,'greenwich-jurisdictions' if n==79 else 'jadwin-deed-1672')
+
+
 def report(output):
     parent=ed.mg.parent()
     refs,calendar,primary=sources()
     meta=ed.mg.read(POL+'.json')
     names={r['pointId']:r.get('zhName') or r['id'] for r in meta['polities']}
     records=list(parcels(refs,calendar,names))
-    reviewed=review.attach(records,refs)
+    original=review.load(refs)
+    prior=revision.prior_rows()
+    observed=list(parcels(refs,calendar,names,prior,set(original)))
+    reviewed=review.attach(observed,refs)
+    following={r['n']:r for r in revision.follow(refs)}
+    keys={tuple(r[:3]):r for r in observed}
+    for entry in reviewed:
+        n=entry[0]
+        row=keys[tuple(entry[1:4])]
+        result=following.get(n)
+        fix=revision.ACTIONS.get(n,'')
+        entry.extend([result['status'],result['when'],result['finding'],' | '.join(result['sources'])]
+                     if result else ['']*4)
+        entry.append(fix)
+        if result:
+            mark='follow-'+str(n)
+            refs[mark]=dict(id=mark,title='补查 · '+entry[8],date=result['when'] or '未定',
+                kind='补查',status=result['status'],sources=result['sources'],mapDates=[row[0]],
+                detail=result['finding'])
+            row[8].insert(1,mark)
+            row[7]=result['status']
+        if fix:
+            refs[row[8][0]]['detail']+='　本次处理为'+fix
+            row[7]='已处理'
+    observed.sort(key=lambda r:original[tuple(r[:3])]['n'])
+    for row in records:
+        matches=keys.get(tuple(row[:3]))
+        if matches and matches[3]==row[3]:row[7:]=matches[7:]
+    link_replacements(records,refs,names,prior)
     extra=list(supplementary(refs,calendar,names,meta))
     islands=island_view(refs) if output else None
     if ed.mg.parent()!=parent:raise ValueError('Map changed during audit')
@@ -343,8 +423,13 @@ def report(output):
                          '证据编号','相关记载','来源'],
           ([*row[:-1],' | '.join(row[-1]),' | '.join(refs[k]['date']+' '+refs[k]['title']for k in row[-1]),
             ' | '.join(dict.fromkeys(u for k in row[-1] for u in refs[k]['sources']))] for row in combined))
-    write('reviewed-448.csv',['原序号','地图日期','区间端','几何地址','本期记录','经度','纬度','相邻记录',
-                              '位置','核查结果','史料时间','结论及范围限制','关联事件','逐条来源','原面拓扑'],reviewed)
+    header=['原序号','原地图日期','区间端','原几何地址','原记录','经度','纬度','原相邻记录',
+            '位置','原核查结果','史料时间','结论及范围限制','关联事件','逐条来源','原面拓扑',
+            '复核判断','复核时间','补查依据','新增来源','修改说明']
+    write('reviewed-448.csv',header,reviewed)
+    write('evidence-225.csv',header,(r for r in reviewed if r[9]=='证据不足'))
+    write('unresolved-165.csv',header,(r for r in reviewed if r[9]==r[15]=='证据不足'))
+    write('repairs.csv',header,(r for r in reviewed if r[-1]))
     write('events.csv',['日期','事件','类型','说明及引文','状态','事件编号','原图对应日','来源'],
           ([r['date'],r['title'],r['kind'],r['detail'],r['status'],k,' | '.join(r['mapDates']),
             ' | '.join(r['sources'])] for k,r in sorted(refs.items(),key=lambda item:item[1]['date'])))
@@ -352,7 +437,7 @@ def report(output):
                     {'仅核到图版','仅外框相交','授地与重现日期不同','分期偏差','证据不足'})
     write('review.csv',['地图日期','归属或图层','待查类型','涉及起止记录数'],
           ([*key,n]for key,n in sorted(pending.items())))
-    payload = json.dumps(dict(revision=parent,events=refs,rows=combined,changes=len(records),counts=counts,islands=islands),
+    payload = json.dumps(dict(revision=parent,events=refs,rows=combined,observed=observed,changes=len(records),counts=counts,islands=islands),
                          ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     page = Path(__file__).with_name('atlantic_ledger.html').read_text('utf8')
     (output/'index.html').write_text(page.replace('__PAYLOAD__',payload),encoding='utf8')

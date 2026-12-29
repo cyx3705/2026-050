@@ -4,10 +4,33 @@ import numpy as np
 from north_america import atlantic_events as ae, atlantic_transfers as at
 from north_america.atlantic_ledger import evidence
 from north_america import atlantic_coasts as ac, atlantic_review as review
+from north_america import atlantic_revision as revision
 from storage.point_migration import POINT_V2
 
 
 class Atlantic(TestCase):
+    def test_review_coverage(self):
+        refs=ae.evidence()
+        old=review.load(refs).values()
+        pending={r['n'] for r in old if r['status']=='证据不足'}
+        dates={r['n'] for r in old if r['status']=='分期偏差'}
+        self.assertEqual((len(pending),len(dates)),(225,44))
+        results=revision.follow(refs)
+        self.assertEqual({r['n'] for r in results},pending|dates)
+        more={r['n'] for r in results if r['n'] in pending and r['status']=='分期偏差'}
+        self.assertEqual(more,{67,124})
+        damaged=set(revision.ZERO+revision.CROSS)
+        self.assertEqual(dates&damaged,{79})
+        self.assertEqual(set(revision.ACTIONS),damaged|dates|more)
+        self.assertEqual(len(revision.ACTIONS),73)
+
+    def test_crossing_on_storage_grid(self):
+        g=revision.sh.Polygon([(0,0),(4,4),(0,4),(4,0)])
+        fixed=revision.grid(g)
+        self.assertTrue(fixed.is_valid)
+        self.assertEqual(fixed.area,8)
+        self.assertTrue(revision.grid(fixed).equals(fixed))
+
     def test_four_separate_islands(self):
         refs=ae.evidence()
         periods=list(ac.periods(refs))

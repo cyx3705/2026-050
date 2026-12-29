@@ -12,6 +12,7 @@ from north_america.colonies_corrections import (
     bp,cc,ed,fs,cache,pub,restore,logical_files,day,stamp,POL,EDGES,POINTS,POINT_V2,DATA)
 from storage import boundary_arcs as arcs
 from north_america import atlantic_review as review
+from north_america import atlantic_revision as revision
 
 
 def check_calendar(meta,plan,units,points,refs):
@@ -74,14 +75,16 @@ def check_events(doc,refs):
 def evidence_hash(refs,repair):
     source = [refs]
     if repair:source.append(list(review.load(refs).values()))
+    if repair=='review':source.append(revision.follow(refs))
     return fs.hash_bytes(bp.encode(source))
 
 
-def stage(events_only,repair=False):
+def stage(events_only,repair=False,checkpoints=()):
     refs = ae.evidence()
     with cache.job_lease('boundary-local'):
         work = cache.workspace(pub.LIVE)
         root = cache.require_staging(work/('boundary-edit-'+uuid4().hex))
+        print('Source',root.name,flush=True)
         candidate = cache.require_staging(work/('boundary-publish-'+uuid4().hex))
         with closing(fs.reader(pub.LIVE)) as db:
             db.execute('BEGIN')
@@ -101,7 +104,13 @@ def stage(events_only,repair=False):
             incidence = {}
             check_current(refs)
         else:
-            if repair:
+            if repair=='review':
+                prior=[cache.require_staging(work/key) for key in checkpoints]
+                if any(p.parent!=work or not p.name.startswith('boundary-edit-') or
+                       json.loads((p/'verified-source.json').read_bytes())['parent']!=parent
+                       for p in prior):raise ValueError('Different control baseline')
+                incidence,pts = revision.prepare(root,base,files,refs,prior)
+            elif repair:
                 incidence,pts = coasts.prepare(root,base,files,refs)
             else:
                 incidence = at.prepare(root,base,files)
@@ -145,6 +154,7 @@ def verify_live(repair=True):
     if repair:
         with closing(fs.reader(pub.LIVE)) as db:files=logical_files(db)
         coasts.verify_live(refs,files)
+        if repair=='review':revision.verify_live(refs,files)
     print(ed.mg.parent(),ae.statistics(refs,doc))
 
 
@@ -154,10 +164,13 @@ if __name__=='__main__':
     action.add_argument('--stage-events',action='store_true')
     action.add_argument('--stage',action='store_true')
     action.add_argument('--stage-coasts',action='store_true')
+    action.add_argument('--stage-review',action='store_true')
+    parser.add_argument('--reuse-controls',action='append',default=[])
     action.add_argument('--activate',nargs=3,metavar=('SOURCE','CANDIDATE','REVISION'))
     action.add_argument('--live',action='store_true')
     args = parser.parse_args()
     if args.activate:promote(*args.activate)
+    elif args.stage_review:stage(False,'review',args.reuse_controls)
     elif args.stage_coasts:stage(False,True)
     elif args.stage or args.stage_events:stage(args.stage_events)
     else:verify_live()

@@ -55,10 +55,12 @@ span{color:#15554f;font-weight:600}a{color:#15554f;overflow-wrap:anywhere}detail
 <script>
 const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), E=D.events;
 const list=Object.values(E).sort((a,b)=>a.date.localeCompare(b.date)), rows=D.rows;
-const reviewed=rows.filter(r=>r[8][0]?.startsWith('review-')).sort((a,b)=>a[8][0].localeCompare(b[8][0]));
+const reviewed=D.observed;
+const pending=r=>E[r[8][0]].status==='证据不足';
+const unresolved=r=>pending(r)&&E[r[8][1]].status==='证据不足';
 $('review').textContent='逐项复核 · '+reviewed.length;
-const totals=['史实相符','制图变化','分期偏差','证据不足'].map(s=>s+' '+reviewed.filter(r=>r[7]===s).length);
-$('note').textContent=totals.join('　·　')+'。按原表编号排列，日期列为地图原分期。展开可看当地史料的时间、适用范围和来源。史实相符按资料精度判断，年份相符不代表元旦移交。';
+const totals=['已处理','史实相符','制图变化','分期偏差','证据不足'].map(s=>s+' '+reviewed.filter(r=>r[7]===s).length);
+$('note').textContent=totals.join('　·　')+'。日期列按原表。已处理包括单纯修复几何，不代表已核实交接。原 225 条中，58 条为制图变化，2 条更正分期，165 条仍缺交接证据（含只修自交的第 5 条）。展开可查看资料精度、适用范围和来源。';
 let mode=0,p=0,hits=[],limit=50;
 const tags={'treaty':'条约','occupation':'驻军与占领','withdrawal':'撤离和接收','administration':'行政','claim':'主张','independence':'独立','settlement':'定居'};
 const fmt=x=>x.toLocaleString('zh-CN');
@@ -82,7 +84,8 @@ function draw(){
  const tr=document.createElement('tr');$('body').append(tr);
  if(mode){cell(tr,r[0]+' '+r[1]);const c=cell(tr,r[3]+(r[6]?'　↔　'+r[6]:''));
  cell(c,' '+r[2]+(r[4]!==''?'　('+r[4]+', '+r[5]+')':''),'small');
- cell(tr,r[7]);const refs=cell(tr,r[8].length?'':'暂无可定位史料');for(const k of r[8])item(refs,E[k])}
+ cell(tr,r[7]);const refs=cell(tr,r[8].length?'':'暂无可定位史料');for(const k of r[8])item(refs,E[k]);
+ if(mode===2&&r[7]==='已处理')refs.firstChild.open=true}
  else{cell(tr,r.date);cell(tr,tags[r.kind]||r.kind);cell(tr,r.status);item(cell(tr,''),r)}
  }
  if(!hits.length)cell($('body').insertRow(),'没有匹配项').colSpan=4;
@@ -91,13 +94,18 @@ function filter(){
  const t=$('q').value.toLowerCase().trim(),s=$('status').value;p=0;
  const has=r=>[r.id,r.title,r.detail,r.date,...r.sources].join(' ').toLowerCase().includes(t);
  const keys=new Set(t?list.filter(has).map(r=>r.id):[]);
- hits=mode?(mode===2?reviewed:rows).filter(r=>(!s||r[7]===s)&&(!t||r.slice(0,8).join(' ').toLowerCase().includes(t)||r[8].some(x=>keys.has(x)))):
+ const match=r=>s==='original'?pending(r):s==='remaining'?unresolved(r):!s||r[7]===s;
+ hits=mode?(mode===2?reviewed:rows).filter(r=>match(r)&&(!t||r.slice(0,8).join(' ').toLowerCase().includes(t)||r[8].some(x=>keys.has(x)))):
  list.filter(r=>(!s||r.status===s)&&(!t||keys.has(r.id)));draw()
 }
 function tab(i,s=''){
  mode=i;$('ev').classList.toggle('active',!i);$('ch').classList.toggle('active',i===1);
  $('review').classList.toggle('active',i===2);$('note').hidden=i!==2;
  const drop=$('status');drop.replaceChildren(new Option('全部状态',''));
+ if(i===2){
+  drop.add(new Option('原待查 · '+reviewed.filter(pending).length,'original'));
+  drop.add(new Option('补查后仍待考 · '+reviewed.filter(unresolved).length,'remaining'))
+ }
  for(const option of new Set(i?(i===2?reviewed:rows).map(r=>r[7]):list.map(r=>r.status)))drop.add(new Option(option,option));
  drop.value=s;filter()
 }
