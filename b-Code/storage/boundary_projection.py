@@ -45,7 +45,7 @@ def windows(live,draft,report,layers):
         added=cur[~np.isin(ed.keys(cur),ed.keys(base))]
         if (len(removed),len(added))!=(job['remove'],job['add']):
             raise ValueError('Edits must describe disjoint source windows')
-        checked=ed.validate(before,after,removed,added,role,a,b,box,points,locked,job.get('partition'))
+        checked=ed.validate(before,after,removed,added,role,a,b,box,points,locked,job.get('partition'),frontier=job.get('frontier',False))
         yield a,b,removed,added,checked['periods'],before,after,points,role
 
 
@@ -597,24 +597,26 @@ def directory_for(directories,files,day):
     return directories[key]
 
 
-def compile_local(root,files,*,incidence=None,refinement=None,administration=None):
+def bind_sources(root,parent,files,*,refinement=None,administration=None):
+    """NOMOS-BOUNDARY-HOT-007. Recheck the dated source delta against the pinned catalog."""
     report=json.loads((root/'verified-source.json').read_bytes())
     live=ed.active()
-    draft=ed.Draft.staged(root/'边界场',live)
-    if report['parent']!=live.parent or report['base']!=live.meta['sha256'] or report['source']!=draft.meta['sha256']:
+    if (report['parent']!=parent or live.parent!=parent or report['base']!=live.meta['sha256']
+            or files['边界场/edges.bin']!=report['base'] or files[bf.COAST]!=live.meta['exterior']['sha256']):
         raise ValueError('Stale source candidate')
-    plan=mg.read(PLAN)
-    plan['boundaryUpdate']=dict(previous=files[PLAN],source=report['source'],priorEdges=report['base'])
-    if any(files[k]!=v for k,v in plan['inputs'].items()):raise ValueError('Stale composition')
-    owners=mg.read('政权归属场/points.json')['polities']
-    levels=mg.read(LEVEL)
-    adm=mg.read(ADMIN)
-    segments=Product(SEG,files)
-    from storage import boundary_modern as modern, boundary_grades, boundary_arcs
-    source=files.copy()
-    directories={}
-    changes=defaultdict(list)
-    tiles=defaultdict(list)
+    for name in pu.LAYERS:
+        header=mg.read(name+'/points.json')
+        if (header['boundary']!=dict(edges=report['base'],exterior=files[bf.COAST])
+                or header['sha256']!=files[name+'/points.bin']):
+            raise ValueError('Stale point binding '+name)
+    if 'points' in report:
+        if administration or refinement or report.get('edits') or report['source']!=report['base']:
+            raise ValueError('Mixed point and line operation')
+        from storage.boundary_partition import reassign
+        reassign(root,files,report,write=False)
+        return []
+    draft=ed.Draft.staged(root/'边界场',live)
+    if report['source']!=draft.meta['sha256']:raise ValueError('Stale source candidate')
     stats=[]
     layers={}
     if administration:
@@ -625,7 +627,7 @@ def compile_local(root,files,*,incidence=None,refinement=None,administration=Non
                               administrative=True,chunks=int(role&1 and not len(cut)),periods=1,
                               remove=len(cut),add=len(add)))
     elif refinement:
-        jobs,binding=refinement
+        jobs,_=refinement
         if len(jobs)!=len(report['edits']):raise ValueError('Missing refinement window')
         for (a,b,cut,add,role),record in zip(jobs,report['edits']):
             if not record.get('refinement') or (a,b,role)!=(bf.day(record['start']),bf.day(record['until']),record['role']):
@@ -636,105 +638,27 @@ def compile_local(root,files,*,incidence=None,refinement=None,administration=Non
         if any(e.get('refinement') for e in report['edits']):raise ValueError('Missing dated ring bindings')
         jobs=list(windows(live,draft,report,layers))
     verify_source(live,draft,jobs)
-    from storage.boundary_partition import Partition
-    partition=None
-    contour_jobs=[]
+    revised={}
     if administration:
-        partition=administration.project(root,source.copy(),files,directories,adm,segments,report['source'])
-    for job,edit in (() if refinement or administration else zip(jobs,report['edits'],strict=True)):
-        a,b,removed,added,periods,*_=job
-        formal=job[-1]&1
-        key=ROWS if a<pu.WORLD else modern.KEY
-        if formal:directory_for(directories,files,a)
-        kind=None
-        if edit.get('partition'):
-            if not partition:partition=Partition(directories[key],layers)
-            partition.bind(directories[key])
-            kind=partition.apply(job,edit['partition'])
-        else:
-            contour_jobs.append(job)
-            if formal and key==modern.KEY:directories[key].change(job)
-        count=admin(adm,segments,job,kind) if formal else 0
-        for t,u,prior,after,witnesses in local_faces(job) if formal and key==ROWS and not kind else ():
-            units=directories[key]
-            units.change(t,u,prior,after,witnesses)
-            for owner,gain,loss in history_change(prior,after):
-                changes[owner].append((t,u,gain,loss))
-                tiles[owner,t]=[f for f,o,_ in after if o==owner]
-        stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([removed,added])),
-                          administrative=bool(kind or a>=pu.WORLD and formal),chunks=count,periods=len(periods),remove=len(removed),add=len(added)))
-    revisions={}
-    for key,units in directories.items():
-        idx,origins=units.finish()
-        revisions[key]=units,idx,origins
-        br.directory(files,key,units.rows,idx,origins)
-        units.data.publish(files)
-    print('Local topology',len(stats) if refinement or administration else stats,flush=True)
-    changed=update_shapes(plan,files,changes,owners,levels,tiles) if changes else set()
-    if not refinement:print('Changed political windows',len(changed),flush=True)
-    if directories or administration:
-        adm['segmentSha256']=segments.publish(files)
-        cache_json(ADMIN,adm,files)
-    grade_changes=boundary_grades.update(plan,files,levels,contour_jobs,layers,directories.get(modern.KEY)) if contour_jobs else set()
-    if administration:grade_changes=administration.grades(files,levels)
-    if refinement:
-        from storage import boundary_refinement
-        changed,grade_changes=boundary_refinement.project(plan,files,levels,adm,segments,owners,binding)
-        print('Refined political and control windows',len(changed),len(grade_changes),flush=True)
-    plan['boundaryUpdate']['grades']=sorted(grade_changes)
-    sources=['边界场/edges.bin','边界场/field.json',*(layer+'/points.json' for layer in pu.LAYERS)]
-    br.bind(files,sources[0],draft.parts,draft.delta)
-    for k in sources[1:]:files[k]=fs.filehash(root/k)
-    if files[sources[0]]!=report['source']:raise ValueError('Invalid source digest')
-    sections=boundary_arcs.revise(root,files,source,revisions)
-    if incidence is not None:incidence.update(sections=sections,draft=draft,revisions=revisions,
-                                               province=partition.province if isinstance(partition,Partition) else None)
-    revised=partition.sources(root,files,report['source'],write=False) if partition else {}
-    for layer in pu.LAYERS:
-        p=layer+'/points.json'
-        base=revised[layer] if layer in revised else mg.read(p)
-        base['boundary']['edges']=files[sources[0]]
-        if base!=json.loads((root/p).read_bytes()):raise ValueError('Unexpected point change')
-    levels['edges']=files[sources[0]]
-    levels['points']=files['政权归属场/points.bin']
-    cache_json(LEVEL,levels,files)
-    plan['inputs']={k:files[k] for k in plan['inputs']}
-    # A touched early period invalidates the offline reuse key. Never scan binary prefixes here.
-    if any(j[0]<pu.WORLD and j[-1]&1 for j in jobs):
-        spec=plan['pointUnits']
-        spec['earlySource']=fs.hash_bytes(encode([spec['earlySource'],files[ROWS],files[SEG],files[SHAPES]]))
-    pu.validate_mapping(plan,files)
-    from storage.ownership_faces import validate_header
-    validate_header(levels,files,plan,json.loads((root/'政权归属场/points.json').read_bytes()))
-    plan['boundaryUpdate']['windows']=stats
-    cache_json(PLAN,plan,files)
-    from storage.publish_point_delta import KEY as edits_key
-    if edits_key in source:
-        release=rebase_edits(mg.read(edits_key),source[PLAN],files[PLAN],revisions)
-        cache_json(edits_key,release,files)
-    for key in pu.IMPRINTS:
-        meta=mg.read(key)
-        meta['sources']={k:files[k] for k in meta['sources']}
-        if 'periods' in meta:
-            by_date={(r['fromDate'],owners[r['polityIndex']]['id']):r for r in plan['history']['records']}
-            memo={}
-            for date,rows in meta['periods']:
-                for i,j in enumerate(rows):
-                    entry=meta['rows'][j]
-                    if (date,entry[0]) not in changed:continue
-                    r=by_date[date,entry[0]]
-                    token=j,r['byteOffset']
-                    if token not in memo:
-                        memo[token]=len(meta['rows'])
-                        meta['rows'].append([entry[0],r['area'],*entry[2:]])
-                        if refinement:
-                            # No anchor intersects the swept hull of a revised side.
-                            meta['children'].append(meta['children'][j])
-                    rows[i]=memo[token]
-            label_children(meta,plan,owners,files)
-        if administration:administration.imprints(root,files,meta,owners)
-        raw=encode(meta)
+        revised=administration.point_sources(root,files,report['source'])
+    elif not refinement:
+        from storage.boundary_partition import partitions
+        parts=partitions(jobs,report,layers)
+        if parts:revised=parts.sources(root,files,report['source'],write=False)
+        for job,edit in zip(jobs,report['edits'],strict=True):
+            a,b,removed,added,periods,*_=job
+            stats.append(dict(start=a,end=b,bounds=boxes(np.vstack([removed,added])),
+                              administrative=bool(edit.get('partition')),periods=len(periods),
+                              remove=len(removed),add=len(added)))
+    br.bind(files,'边界场/edges.bin',draft.parts,draft.delta)
+    files['边界场/field.json']=fs.filehash(root/'边界场/field.json')
+    if files['边界场/edges.bin']!=report['source']:raise ValueError('Invalid source digest')
+    for name in pu.LAYERS:
+        key=name+'/points.json'
+        header=revised[name] if name in revised else mg.read(key)
+        header['boundary']['edges']=report['source']
+        raw=(root/key).read_bytes()
+        if header!=json.loads(raw) or header['sha256']!=files[name+'/points.bin']:
+            raise ValueError('Unexpected point change '+name)
         files[key]=fs.hash_bytes(raw)
-        with cache.write_space(len(raw)):(root/key).write_bytes(raw)
-    check_labels(root,files)
     return stats

@@ -276,6 +276,104 @@ class Hot(TestCase):
         check(block,[2,2,3,2])
         check(out,[2,3,3,2])
 
+    def test_live_sources(self):
+        """One running reader, two source switches, no installed or generated projection."""
+        from contextlib import ExitStack
+        import json,struct,subprocess
+        from storage import boundary_edit as ed, boundary_field as bf
+        from storage.field_sources import CORE
+        from storage.point_migration import POINT,POINT_V2,ENCODING_V2
+        with cache.temporary_directory(staging=True) as tmp,ExitStack() as stack:
+            root=Path(tmp)
+            live=root/'live'
+            live.mkdir()
+            path=FieldPath(live)
+            for module in (ed,ed.mg,bp,br):
+                stack.enter_context(patch.object(module,'DATA',path))
+            stack.enter_context(patch.object(pub,'LIVE',live))
+            stack.enter_context(patch.object(cache,'workspace',return_value=root))
+            stack.enter_context(patch.object(bp,'directory_for',side_effect=AssertionError('Old selection')))
+            files={}
+            with closing(sqlite3.connect(fs.catalog(live))) as db,db:
+                db.executescript(fs.SCHEMA)
+                def save(key,data):
+                    with fs.pack_path(live,key.split('/')[0]).open('ab') as stream:
+                        files[key]=fs.intern(db,stream,io.BytesIO(data))
+                    return files[key]
+                shore=struct.pack('<II10d',1,5,0,0,10,0,10,10,0,10,0,0)
+                coast=save(bf.COAST,shore)
+                edge=[5,0,5,10]
+                shell=[[0,0,5,0],[5,0,10,0],[10,0,10,10],[5,10,10,10],[0,10,5,10],[0,0,0,10]]
+                (raw,page),=ed.encode_pages(np.array([(s,-10,20,1) for s in [edge,*shell]],bf.ROLE_RAW))
+                lines=save('边界场/edges.bin',raw)
+                save('边界场/field.json',pub.encode(dict(version=2,encoding=bf.ROLE_ENCODING,
+                    historicalBefore='1900-01-01',crs='EPSG:3857',pages=[dict(page,offset=0)],
+                    sha256=lines,exterior=dict(sha256=coast,size=len(shore)))))
+                for name,dtype in zip(bp.pu.LAYERS,(POINT,POINT_V2)):
+                    rows=np.zeros(2,dtype)
+                    rows['xy']=[[2,5],[8,5]]
+                    rows['start'],rows['end']=-10,20
+                    rows['id']=[1,2]
+                    header=dict(boundary=dict(edges=lines,exterior=coast),crs='EPSG:3857',
+                                count=2,version=1,encoding='f64x2-u32-i32x2-le',coverage=[-719528,10958])
+                    if dtype==POINT_V2:
+                        rows['flags']=1
+                        polities=[dict(pointId=i,id=n,name=n,names=[dict(name=n,start=-10,end=20)])
+                                  for i,n in enumerate('AB',1)]
+                        header.update(version=2,baseCount=2,levels=['base'],levelMeta=dict(groups=[]),
+                                      polities=polities,codes={},aliases={},territories={},encoding=ENCODING_V2)
+                    header['sha256']=save(name+'/points.bin',rows.tobytes())
+                    save(name+'/points.json',pub.encode(header))
+                parent=pub.revision(files)
+                db.execute('INSERT INTO revisions VALUES(?,NULL,1,?)',(parent,'{}'))
+                db.execute('INSERT INTO active VALUES(1,?)',(parent,))
+                db.executemany('INSERT INTO files VALUES(?,?,?)',[(parent,k,v) for k,v in files.items()])
+            code="""
+              const {buildSync}=require('esbuild');
+              const source=`
+                import {HistoricalRegionStore} from './b-code-图引擎/server/historical-regions.ts';
+                import {createInterface} from 'node:readline';
+                const store=new HistoricalRegionStore(process.argv[1]);
+                createInterface({input:process.stdin}).on('line',date=>{
+                  store.getYearNmcc(1970,undefined,date);
+                  console.log(JSON.stringify(store.drawableRecords(date).map(r=>[r.polityIndex,r.area]).sort()));
+                }).on('close',()=>store.close());
+              `;
+              eval(buildSync({stdin:{contents:source,resolveDir:process.cwd(),loader:'ts'},
+                define:{'import.meta.url':JSON.stringify('')},bundle:true,write:false,platform:'node',format:'cjs',logLevel:'silent'}).outputFiles[0].text);
+            """
+            reader=stack.enter_context(subprocess.Popen(['node','-e',code,str(live/'政权归属场')],
+                cwd=CORE,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True))
+            def check(expected,date='1970-01-03'):
+                print(date,file=reader.stdin,flush=True)
+                self.assertEqual(json.loads(reader.stdout.readline()),expected)
+            check([[0,50],[1,50]])
+            d=ed.active()
+            args=dict(parent=parent,source=lines,bounds=[-1,-1,11,11],start='1970-01-01',until='1970-01-10',
+                      remove=[edge],add=[[5,0,7,5],[7,5,5,10]],role=1)
+            with self.assertRaisesRegex(ValueError,'Protected'):ed.command(d,dict(action='replace',**args))
+            ed.command(d,dict(action='frontier',**args))
+            folder=Path(ed.stage(d)['folder'])
+            pub.publish(folder,install=True)
+            check([[0,60],[1,40]])
+            with self.assertRaisesRegex(ValueError,'Stale'):pub.publish(folder)
+            d=ed.active()
+            change=dict(point=[8,5],before=2,after=1,start='1970-01-02',until='1970-01-05')
+            op=dict(action='reassign',source=d.meta['sha256'],parent=d.parent,points=[change])
+            with self.assertRaisesRegex(ValueError,'predecessor'):
+                ed.command(d,dict(op,points=[dict(change,before=3)]))
+            staged=ed.command(d,op)
+            pub.publish(Path(staged['folder']),install=True)
+            check([[0,100]])
+            check([[0,60],[1,40]],'1970-01-05')
+            check([[0,50],[1,50]],'1970-01-10')
+            check([[0,100]])
+            reader.stdin.close()
+            self.assertEqual(reader.wait(timeout=10),0)
+            with closing(fs.reader(live)) as db:
+                self.assertFalse(any(k.startswith(bp.P) for k in pub.logical_files(db)))
+                fs.validate(db,live,pub.head(db))
+
     def test_successive_splices(self):
         with cache.temporary_directory(staging=True) as tmp:
             root=Path(tmp)

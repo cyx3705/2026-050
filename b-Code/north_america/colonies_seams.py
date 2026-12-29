@@ -311,67 +311,18 @@ class Chartered:
         if write:(root/(POL+'.json')).write_bytes(bp.encode(meta))
         return {POL.split('/')[0]:meta}
 
-    def project(self,root,base,files,directories,adm,segments,source):
-        self.sources(root,base,source,True)
-        for a,b,cut,add,role in self.jobs:
-            if not role&1 or len(cut) or not len(add):continue
-            chunk=bp.split_chunk(dict(iso='USA',level=1,early=False,count=len(add),
-                                      offset=segments.append(add.tobytes()),bounds=bp.boxes(add)),a,b)
-            adm['chunks'].extend(dict(chunk,lod=i) for i in (0,1))
-        return self
-
-    def grades(self,files,levels):
-        out=bp.Product(bp.INDEX,files)
-        updates=defaultdict(list)
-        dirty=set()
-        for (a,b,w,cells),(start,end,idx,h,n) in zip(cc.placements(),self.summary['rows'],strict=True):
-            if (start,end,idx)!=(a,b,w['index']):raise ValueError('Changed period')
-            key=w['owner'],w['start']
-            raw=(self.root/h).read_bytes()
-            if sha256(raw).hexdigest()!=h:raise ValueError('Changed control payload')
-            pos=w['index']
-            if h!=w['hash']:
-                pos=out.append(raw)
-                dirty.add((w['owner'],a,b))
-            entry=dict(w,start=a,end=b,index=pos,size=len(raw),hash=h)
-            rows=updates[key]
-            if rows and rows[-1]['end']!=a:raise ValueError('Gap in control windows')
-            if rows and rows[-1]['hash']==h:rows[-1]['end']=b
-            else:rows.append(entry)
-        result=[]
-        for w in levels['windows']:
-            revised=updates.pop((w['owner'],w['start']),[w])
-            if (revised[0]['start'],revised[-1]['end'])!=(w['start'],w['end']):
-                raise ValueError('Changed control interval')
-            result.extend(revised)
-        if updates or not dirty:raise ValueError('Unmatched grade changes')
-        self.dirty=dirty
-        print('Updated',len(dirty),'control windows, new bytes',out.end-out.size,flush=True)
-        levels.update(index=out.publish(files),size=out.end,windows=result)
-        return dirty
-
-    def imprints(self,root,files,meta,owners):
-        # Province and polity names, outlines and label positions are unchanged.
-        pass
+    def point_sources(self,root,files,source):
+        self.sources(root,files.copy(),source,True)
+        return self.sources(root,files,source,False)
 
     def verify(self,root,base,files):
         for key in [bp.ROWS,bp.UNITS,bp.SHAPES,'边界场/exterior.bin',PROV+'.bin',
                     bp.P+'world-units.idx',bp.P+'world-units.bin']:
             if files[key]!=base[key]:raise ValueError('Changed protected input '+key)
-        current=json.loads(bp.cache.point_object(files[bp.LEVEL]).read_bytes())
-        old=ed.mg.read(bp.LEVEL)
-        for w in old['windows']:
-            if not any(o==w['owner'] and a<w['end'] and w['start']<b for o,a,b in self.dirty):
-                if w not in current['windows']:raise ValueError('Changed unrelated grade')
-        checked=set()
-        for w in current['windows']:
-            if w['index']<old['size'] or w['index'] in checked:continue
-            data=bp.br.piece(files,bp.INDEX,w['index'],w['size'])
-            if sha256(data).hexdigest()!=w['hash']:raise ValueError('Changed dissolved grade')
-            checked.add(w['index'])
-        if not checked:raise ValueError('Missing grade extents')
-        result=dict(parent=self.parent,review=self.summary['checks'],windows=len(self.dirty),
-                    points=self.counts,gradeBlocks=len(checked),topologyPeriods=self.periods,openEnds=0,bridges=0)
+        if files[bp.LEVEL]!=base[bp.LEVEL] or files[bp.INDEX]!=base[bp.INDEX]:
+            raise ValueError('Changed compiled grades')
+        result=dict(parent=self.parent,review=self.summary['checks'],windows=len(self.jobs),
+                    points=self.counts,topologyPeriods=self.periods,openEnds=0,bridges=0)
         (root/'chartered-checks.json').write_bytes(bp.encode(result))
         print('Verified',result,flush=True)
 

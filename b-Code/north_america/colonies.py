@@ -219,7 +219,6 @@ class Provinces:
         self.root=root
         self.rows=spec['rows']
         self.calendar=sha256((root/'calendar.json').read_bytes()).hexdigest()
-        self.superseded=spec['superseded']
         if set(self.rows[-1][-1])!=set('nh ma ri ct ny nj pa de md va nc sc ga'.split()):
             raise ValueError('Missing province at the handover')
         self.arcs,lines=stored(root,self.rows)
@@ -227,28 +226,10 @@ class Provinces:
         from north_america.colonies_nodes import insert
         self.jobs,self.edits=insert(draft,lines)
 
-    def project(self,root,base,files,directories,adm,segments,source):
+    def point_sources(self,root,files,source):
         layers={}
         (points,prov),_=ed.context(bf.day(FIRST),bf.day(LAST),BOX,layers)
         parts=part.Partition(None,layers)
-        units=bp.directory_for(directories,files,bf.day(FIRST))
-        # Retire only the ungrouped selection records now contained
-        # in a named district. Keep their sovereign source witnesses.
-        for key,periods in self.superseded.items():
-            i=int(key)
-            row=units.rows[i]
-            if row[2]!=2 or row[4:6]!=row[6:8]:raise ValueError('Grouped selection')
-            for a,b in periods:
-                for level in (1,2):
-                    covered=[]
-                    for j in units.by_point[row[4:6]]:
-                        r=units.rows[j]
-                        if r[2]!=level or r[0]>=b or r[1]<=a:continue
-                        if r[3]!=row[3] or r[6:8]!=row[6:8]:raise ValueError('Changed administrative parent')
-                        span=max(a,r[0]),min(b,r[1])
-                        covered.append(span)
-                        units.cuts[j].append(span)
-                    if bf.merged(covered)!=[(a,b)]:raise ValueError(('Missing old unit',i,level,a,b))
         history=ed.mg.read(HISTORY)
         if history['first']!=LAST:raise ValueError('Occupied province period')
         header=parts.province.meta['history']['province-history.json']
@@ -276,8 +257,8 @@ class Provinces:
             if digest not in known:
                 raw=(self.root/digest).read_bytes()
                 if sha256(raw).hexdigest()!=digest:raise ValueError('Stale selection face')
-                known[digest]=(*detail(raw),units.data.append(raw),len(raw))
-            xy,footprint,bounds,at,size=known[digest]
+                known[digest]=(*detail(raw),sh.MultiPolygon(bp.gl.polygons(raw)))
+            xy,footprint,bounds,land=known[digest]
             group=groups.setdefault(code,parts.next_id+len(groups))
             for a,b in bf.merged(times):
                 point=xy
@@ -286,13 +267,11 @@ class Provinces:
                 donors=points[(points['id']==owner)&(points['start']<=a)&(b<=points['end'])&
                               (west<x)&(x<east)&(south<y)&(y<north)]
                 if len(donors):
-                    land=sh.MultiPolygon(bp.gl.polygons(units.data.read(at,size)))
                     valid=donors[sh.contains_xy(land,*donors['xy'].T)]
                     if len(valid)>1:valid=valid[np.argsort(np.linalg.norm(valid['xy']-xy,axis=1))]
                     for candidate in valid:
                         pt=tuple(map(float,candidate['xy']))
-                        if any(lo<b and a<hi for j in units.by_point[pt]
-                               for lo,hi in bf.subtract(units.rows[j][:2],units.cuts.get(j,()))):continue
+                        if len(parts.province.matching(pt,a,b)):continue
                         point=pt
                         break
                 if parts.province.get(point,a,b) is not None:raise ValueError('Assigned province')
@@ -300,11 +279,8 @@ class Provinces:
                 if prior is None:parts.polity.extra[point,owner].append((a,b))
                 elif prior!=owner:raise ValueError('Inherited wrong government')
                 parts.province.extra[point,group].append((a,b))
-                for tier in (1,2):
-                    units.insert[tier,owner,*point,*point,*bounds,at,size].append((a,b))
                 updated.setdefault(code,[]).append(dict(code=code,start=ed.stamp(a),until=ed.stamp(b),
                                                         label=footprint,names=list(names),owner=owner))
-        units.contacts=[(known[l][-2],known[r][-2],i,n) for l,r,i,n in self.arcs]
         for code,rows in sorted(updated.items()):
             prev=None
             for row in sorted(rows,key=lambda x:x['start']):
@@ -324,20 +300,12 @@ class Provinces:
         history['administrations']=timeline+history['administrations']
         (root/HISTORY).write_bytes(bp.encode(history))
         files[HISTORY]=bp.fs.filehash(root/HISTORY)
-        parts.sources(root,base,source,True)
+        parts.sources(root,files.copy(),source,True)
         self.counts={p.name:sum(len(bf.merged(v)) for v in p.extra.values()) for p in (parts.province,parts.polity)}
         print('Selection faces',len(known),'names',len(timeline),'points',self.counts,flush=True)
-        for a,b,cut,add,role in self.jobs:
-            if not role&1 or len(cut) or not len(add):continue
-            chunk=bp.split_chunk(dict(iso='USA',level=1,early=False,count=len(add),
-                                      offset=segments.append(add.tobytes()),bounds=bp.boxes(add)),a,b)
-            adm['chunks'].extend(dict(chunk,lod=i) for i in (0,1))
-        return parts
+        return parts.sources(root,files,source,False)
 
-    def grades(self,files,levels):
-        return set()
-
-    def imprints(self,root,files,meta,owners):
+    def append_names(self,root,files,meta,owners):
         from north_america.colonies_labels import imprints
         imprints(root,files,meta,self.records,owners)
 
@@ -360,9 +328,7 @@ class Provinces:
             raise ValueError(('Review failed',report['issues']))
         for name in (bp.SHAPES,bp.INDEX,'边界场/exterior.bin',bp.P+'world-units.idx',bp.P+'world-units.bin'):
             if base[name]!=files[name]:raise ValueError('Changed inherited data '+name)
-        previous=ed.mg.read(bp.LEVEL)
-        current=json.loads(bp.cache.point_object(files[bp.LEVEL]).read_bytes())
-        if current!=dict(previous,points=current['points'],edges=current['edges']):raise ValueError('Changed grades')
+        if files[bp.LEVEL]!=base[bp.LEVEL]:raise ValueError('Changed grades')
         for name,n in self.counts.items():
             k=name+'/points.json'
             prior=ed.mg.read(k)

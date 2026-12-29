@@ -224,15 +224,44 @@ def activate(stage,files,edits):
             db.rollback()
 
 
-def seal(stage,parent,source,files,incidence):
-    from storage.boundary_products import products
+def seal(stage,parent,source,files,incidence=None,*,sources_only=False):
     rev=revision(files)
     with closing(fs.reader(stage)) as db:
         if head(db)!=rev or logical_files(db)!=files or db.execute('PRAGMA quick_check').fetchone()!=('ok',):
             raise ValueError('Catalog verification failed')
-    products(stage,incidence)
+    if not sources_only:
+        # Explicit legacy projection maintenance, never invoked by a source edit.
+        from storage.boundary_products import products
+        products(stage,incidence)
     if pack_gc.state(LIVE)!=source:raise ValueError('Source moved during verification')
     cache.finish_job(LIVE,stage,source=source,candidate=pack_gc.state(stage),parent=parent,rev=rev)
+
+
+def bind_name_headers(root,base,files,append_names=None):
+    """Point headers carry both text and geometry bindings. Reuse unchanged text only."""
+    from storage import admin_imprint as ai
+    if not bp.pu.IMPRINTS.intersection(base):return
+    prior=bp.mg.read(ai.PROVINCE+'/points.json')
+    old=ai.sources(base,prior)
+    fields=('labels',) if append_names else ('labels','history')
+    for layer,fields in ((ai.PROVINCE,fields),(ai.POLITY,('polities','territoryNames','historicalNames'))):
+        key=layer+'/points.json'
+        if base[key]==files[key]:continue
+        before=bp.mg.read(key)
+        after=json.loads((root/key).read_bytes())
+        if any(before.get(k)!=after.get(k) for k in fields):raise ValueError('Changed name source '+key)
+    current=ai.sources(files,json.loads((root/ai.PROVINCE/'points.json').read_bytes()) if append_names else prior)
+    for key in sorted(bp.pu.IMPRINTS):
+        layer=key.split('/')[0]
+        meta=bp.mg.read(key)
+        if meta['sources']!=old or meta['sha256']!=files[layer+'/'+ai.INK]:
+            raise ValueError('Stale name source '+key)
+        if append_names:append_names(root,files,meta,bp.mg.read(ai.POLITY+'/points.json')['polities'])
+        raw=encode(dict(meta,sources=current))
+        with cache.write_space(len(raw)):
+            (root/key).parent.mkdir(exist_ok=True)
+            (root/key).write_bytes(raw)
+        files[key]=fs.hash_bytes(raw)
 
 
 def publish(root,install=False,*,refinement=None,administration=None):
@@ -245,12 +274,15 @@ def publish(root,install=False,*,refinement=None,administration=None):
             parent=head(db)
             base=logical_files(db)
         files=base.copy()
-        incidence={}
-        stats=bp.compile_local(root,files,incidence=incidence,refinement=refinement,administration=administration)
+        stats=bp.bind_sources(root,parent,files,refinement=refinement,administration=administration)
         if administration:administration.verify(root,base,files)
+        bind_name_headers(root,base,files,getattr(administration,'append_names',None))
         changes={k:v for k,v in files.items() if base.get(k)!=v}
-        source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=base.keys()-files.keys()),stage)
-        seal(stage,parent,source,files,incidence)
+        removed=base.keys()-files.keys()
+        if not changes or any(k.split('/')[0] not in ('边界场',*bp.pu.LAYERS) for k in (*changes,*removed)):
+            raise ValueError('Expected only boundary and point sources')
+        source,files,edits=candidate(root,dict(parent=parent,changes=changes,removed=removed),stage)
+        seal(stage,parent,source,files,sources_only=True)
         if install:activate(stage,files,edits)
         return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
 
@@ -283,7 +315,7 @@ def repair_index(approved=None):
         source,after,edits=candidate(root,dict(parent=parent,changes={},removed=[]),stage,reindex=True)
         if after!={**before,HISTORY_INDEX:after[HISTORY_INDEX]}:
             raise ValueError('Unexpected catalog delta')
-        seal(stage,parent,source,after,None)
+        seal(stage,parent,source,after,sources_only=True)
         rev=revision(after)
         if approved is not None:
             if approved!=rev:raise ValueError('Candidate changed after audit')

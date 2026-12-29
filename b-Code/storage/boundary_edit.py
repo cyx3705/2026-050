@@ -173,7 +173,7 @@ class Draft:
             parts.append(active[window(active['xy'], bounds)])
         return np.concatenate(parts)
 
-    def replace(self, a, b, role, remove, add, bounds, witnesses=(), protected=(), partition=None):
+    def replace(self, a, b, role, remove, add, bounds, witnesses=(), protected=(), partition=None, *, frontier=False):
         old, new = coordinates(remove), coordinates(add)
         if not len(old)+len(new) or a < bf.HISTORICAL_END < b:
             raise ValueError('Empty operation or interval crosses the historical cutover')
@@ -208,7 +208,7 @@ class Draft:
         previous, self.changed = self.changed, changed
         try:
             after = self.query(a,b,bounds)
-            report = validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition)
+            report = validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition,frontier=frontier)
         except Exception:
             self.changed = previous
             raise
@@ -341,7 +341,7 @@ def replacement(old,new):
     return x,y
 
 
-def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None):
+def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=None,*,frontier=False):
     if partition:
         action=partition['action']
         dissolve=action=='dissolve' and len(old)>0 and bool(partition['groups'])
@@ -352,7 +352,11 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=
     for r in (before,after,*witnesses):
         dates.update(int(t) for t in np.unique(np.r_[r['start'],r['end']]) if a < t < b)
     periods = []
-    if role & 1 and len(old) and len(protected):
+    if frontier:
+        if partition or role!=1 or not len(old) or not len(new) or not np.isin(keys(old),keys(protected)).all():
+            raise ValueError('Expected a protected shared political chain')
+        replacement(old,new)
+    elif role & 1 and len(old) and len(protected):
         left,right = lines(old),lines(protected)
         i,j = sh.STRtree(right).query(left,predicate='intersects')
         if sh.relate_pattern(left[i],right[j],'1********').any():
@@ -369,6 +373,11 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=
         if not role & 1:
             formal,edited=prior,current
         f0,f1 = faces(formal),faces(edited)
+        if frontier:
+            for cells,chain in ((f0,old),(f1,new)):
+                i,j=sh.STRtree(sh.get_rings(cells)).query(lines(chain),predicate='covered_by')
+                if len(np.unique(j))!=2 or not (np.bincount(i,minlength=len(chain))==2).all():
+                    raise ValueError('Expected two closed sides of the frontier')
         if len(new):
             # A bridge can have two shared ends and still fail to bound any cell.
             rings = sh.get_rings(f1)
@@ -395,6 +404,8 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=
                 raise ValueError('Witness on new edge')
             if not partition and set().union(*g0.values()) - set().union(*g1.values()):
                 raise ValueError('Witness on an edited edge')
+            if frontier and set(g0.values())!=set(g1.values()):
+                raise ValueError('Frontier moved across a point')
             prior_groups = set(g0.values())
             for indices in g1.values():
                 if not partition and indices not in prior_groups and (len(set(points['id'][list(indices)]))>1 or
@@ -403,13 +414,11 @@ def validate(before,after,old,new,role,a,b,bounds,witnesses,protected,partition=
             stats['points'].append(len(points))
         periods.append(stats)
     return dict(remove=len(old),add=len(new),role=role,start=stamp(a),until=stamp(b),
-                bounds=list(bounds),periods=periods,partition=partition)
+                bounds=list(bounds),periods=periods,partition=partition,**({'frontier':True} if frontier else {}))
 
 
-def context(a,b,bounds,layers):
+def load_points(layers):
     from storage.point_migration import POINT_V2,point_records
-    w,s,e,n = bounds
-    points = []
     for name in ('政权归属场','省份归属场'):
         if name not in layers:
             meta = mg.read(name+'/points.json')
@@ -431,12 +440,19 @@ def context(a,b,bounds,layers):
                              (True,rows['end'] > bf.HISTORICAL_END)]:
                 layers[name,era] = rows[mask]
             layers[name] = meta
+
+def context(a,b,bounds,layers):
+    load_points(layers)
+    w,s,e,n=bounds
+    points=[]
+    for name in ('政权归属场','省份归属场'):
         rows = layers[name,a >= bf.HISTORICAL_END]
         x,y = rows['xy'].T
         points.append(rows[(rows['start']<b)&(rows['end']>a)&(x>w)&(x<e)&(y>s)&(y<n)])
-    from storage import boundary_links
-    guard = [xy for _,_,xy in boundary_links.protected(active(),a,b,bounds)]
-    return points,bf.canonical(np.vstack(guard)) if guard else np.empty((0,4))
+    # Derive protected contacts from the same dated sources used by the operator.
+    # A previous version's display links are never evidence for this revision.
+    from storage.boundary_partition import protected
+    return points,protected(active().query(a,b,bounds,1),points,layers,a,b)
 
 
 def active():
@@ -494,6 +510,9 @@ def command(draft,op):
     if draft.parent != mg.parent():
         raise ValueError('Changed catalog. Reopen the draft')
     kind = op['action']
+    if kind == 'reassign':
+        from storage.boundary_partition import stage_reassignment
+        return stage_reassignment(draft,op)
     if kind == 'undo':
         draft.undo()
         return dict(depth=len(draft.undo_stack))
@@ -501,13 +520,15 @@ def command(draft,op):
         return stage(draft)
     a,b = bf.day(op['start']),bf.day(op['until'])
     bounds = op['bounds']
-    if kind in ('replace','split','merge','dissolve'):
+    if kind in ('replace','frontier','split','merge','dissolve'):
         if op['source'] != draft.meta['sha256'] or op['parent'] != draft.parent:
             raise ValueError('Stale source')
         inputs = context(a,b,bounds,draft.point_layers)
         if any(draft.point_layers[name]['boundary']['edges'] != draft.meta['sha256']
                for name in ('政权归属场','省份归属场')):
             raise ValueError('Point source and boundary disagree')
+        if kind=='frontier':
+            return draft.replace(a,b,1,op['remove'],op['add'],bounds,*inputs,frontier=True)
         if kind=='dissolve':
             intent=dict(action=kind,level=op['level'],iso=op['iso'],groups=op['groups'],retain=op.get('retain',[]))
             return draft.replace(a,b,1,op['remove'],op['add'],bounds,*inputs,partition=intent)
@@ -532,7 +553,7 @@ def command(draft,op):
 
 def main():
     if sys.argv[1:] in (['-h'],['--help']):
-        print('Boundary v2 JSON lines on stdin: query, pick, arc, replace, split, merge, undo, stage. EPSG:3857.')
+        print('Boundary v2 JSON lines on stdin: query, pick, arc, replace, frontier, split, merge, dissolve, reassign (stage point changes), undo, stage. EPSG:3857.')
         return
     draft = active()
     for line in sys.stdin:

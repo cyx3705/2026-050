@@ -315,16 +315,219 @@ class Partition:
         return owner
 
 
+def releases(layers):
+    from storage.publish_point_delta import KEY
+    if KEY not in layers:
+        with closing(bp.fs.reader(bp.DATA)) as db:
+            files=logical_files(db)
+        data=bp.mg.read(KEY) if KEY in files else dict(version=1,periods=[])
+        if data['version']!=1 or data.get('base')!=files.get(bp.PLAN) and KEY in files:
+            raise ValueError('Stale point edits')
+        layers[KEY]=data
+    return layers[KEY]
+
+
+def overrides(layers,a,b):
+    data=releases(layers)
+    for period in data['periods']:
+        for entry in period['edits']:
+            t,u=max(a,entry['start']),min(b,entry['end'])
+            if t>=u:continue
+            block=data['blocks'][entry['block']] if 'block' in entry else entry
+            for name,key in ((POLITY,'polity'),(PROVINCE,'province')):
+                for r in block[key]:
+                    yield t,u,name,tuple(r['point']),r['before'],r['after']
+
+
+def protected(rows,points,layers,a,b):
+    """Classify shared edges using dated witnesses, including the published edits."""
+    ed=bp.ed
+    if not len(rows):return np.empty((0,4))
+    dates={a,b}
+    for r in (rows,*points):
+        dates.update(int(d) for d in np.unique(np.r_[r['start'],r['end']]) if a<d<b)
+    local={tuple(xy) for r in points for xy in r['xy']}
+    changes=[r for r in overrides(layers,a,b) if r[3] in local]
+    for t,u,*_ in changes:dates.update((t,u))
+    guard=set()
+    for t,u in bp.spans(dates):
+        xy=rows['xy'][ed.dated(rows,t,u,1)]
+        if not len(xy):continue
+        cells=ed.faces(xy)
+        if not len(cells):continue
+        table={name:{tuple(v['xy']):int(v['id']) for v in r[(r['start']<=t)&(t<r['end'])]}
+               for name,r in zip((POLITY,PROVINCE),points)}
+        for lo,hi,name,p,prior,new in changes:
+            if lo<=t<hi:
+                if table[name].get(p)!=prior:raise ValueError('Stale point predecessor')
+                if new is None:table[name].pop(p)
+                else:table[name][p]=new
+        owners,groups=table[POLITY],table[PROVINCE]
+        parents={groups[p]:v for p,v in owners.items() if p in groups}
+        positions=list(owners.keys()|groups.keys())
+        if not positions:continue
+        i,j=sh.STRtree(cells).query(sh.points(positions),predicate='within')
+        labels=defaultdict(set)
+        for k,f in zip(i,j):
+            p=positions[k]
+            owner=parents.get(groups.get(p),owners.get(p))
+            if owner:labels[f].add(owner)
+        edges=defaultdict(set)
+        for f,ids in labels.items():
+            for ring in sh.get_rings(cells[f]):
+                for seg in ed.segments(sh.get_coordinates(ring)):
+                    edges[tuple(seg)].update(ids)
+        guard.update(seg for seg,ids in edges.items() if len(ids)>1)
+    return np.asarray(sorted(guard),dtype='<f8').reshape(-1,4)
+
+
+def check_overrides(layers,parts):
+    # Never change the predecessor of an installed increment behind its back.
+    changed=defaultdict(list)
+    for p in parts:
+        for i,spans in p.cuts.items():changed[tuple(p.rows[i]['xy'])].extend(spans)
+        for (xy,_),spans in p.extra.items():changed[xy].extend(spans)
+    if not changed:return
+    spans=[s for values in changed.values() for s in values]
+    for a,b,_,xy,*_ in overrides(layers,min(s[0] for s in spans),max(s[1] for s in spans)):
+        if any(lo<b and a<hi for lo,hi in changed.get(xy,())):
+            raise ValueError('Point overlaps an installed increment')
+
+
+def reassign(root,files,report,*,write,layers=None):
+    """Change a dated base witness without rebuilding outlines or repainting old meshes."""
+    if layers is None:layers={}
+    bp.ed.load_points(layers)
+    p=Points(POLITY,layers)
+    owners={r['pointId'] for r in p.meta['polities']}
+    if not report['points']:raise ValueError('Empty reassignment')
+    for edit in report['points']:
+        xy=point(edit['point'])
+        a,b=map(bp.bf.day,(edit['start'],edit['until']))
+        old,new=edit['before'],edit['after']
+        if (not bp.bf.MIN_DAY<=a<b<=bp.bf.POLITICAL_END or old==new
+                or any(type(v)!=int or v not in owners for v in (old,new))
+                or p.get(xy,a,b)!=old):
+            raise ValueError('Invalid point assignment or predecessor')
+        if any(lo<b and a<hi for i in p.matching(xy,a,b) for lo,hi in p.cuts[i]):
+            raise ValueError('Overlapping point assignment')
+        p.set(xy,a,b,new)
+    check_overrides(layers,[p])
+    key=POLITY+'/points.json'
+    if write:(root/POLITY).mkdir(parents=True)
+    expected=p.publish(root,files,report['source'],write)
+    raw=(root/key).read_bytes()
+    if raw!=bp.encode(expected):raise ValueError('Unexpected point header')
+    files[key]=bp.fs.hash_bytes(raw)
+
+
+def stage_reassignment(draft,op):
+    from uuid import uuid4
+    if (draft.undo_stack or op['source']!=draft.meta['sha256'] or op['parent']!=draft.parent):
+        raise ValueError('Expected current sources and an empty boundary draft')
+    report=dict(parent=draft.parent,source=op['source'],base=op['source'],points=op['points'])
+    with closing(bp.fs.reader(bp.DATA)) as db:files=logical_files(db)
+    cache=bp.cache
+    root=cache.require_staging(cache.workspace(bp.Path(bp.DATA).resolve())/('boundary-edit-'+uuid4().hex))
+    with cache.job_lease('boundary-edit'),cache.write_space(32<<20):
+        reassign(root,files,report,write=True,layers=draft.point_layers)
+        if bp.mg.parent()!=draft.parent:raise ValueError('Source moved')
+        (root/'verified-source.json').write_bytes(bp.encode(report))
+    return dict(folder=str(root),**report)
+
+
+def partitions(jobs,report,layers):
+    """Validate changed cells directly on the two line windows, and edit only their points."""
+    parts=None
+    for job,entry in zip(jobs,report['edits'],strict=True):
+        intent=entry.get('partition')
+        if not intent:continue
+        if not parts:parts=Partition(None,layers)
+        a,b,old,new,periods,before,after,_,_=job
+        groups=([list(map(point,g)) for g in intent['groups']] if intent['action']=='dissolve'
+                else [[point(intent['point']),point(intent['other'])]])
+        retained={point(r['point']) for r in intent.get('retain',[])}
+        if not retained.issubset({p for g in groups for p in g[1:]}):raise ValueError('Unknown retained witness')
+        split=intent['action']=='split'
+        if intent['action']!='dissolve':
+            seam=sh.line_merge(sh.multilinestrings(bp.ed.lines(new if split else old)))
+            if seam.geom_type!='LineString':raise ValueError('Expected one connected seam')
+        for group in groups:
+            if len(group)<2:raise ValueError('Missing adjacent witness')
+            for p in group:
+                if any(lo<b and a<hi for lo,hi in parts.claims[p]):raise ValueError('Concurrent partition')
+                parts.claims[p].append((a,b))
+        def cell(cells,p):
+            found=np.flatnonzero(sh.contains_xy(cells,*p))
+            if len(found)!=1:raise ValueError('Expand the window to contain the closed source cells')
+            return cells[found[0]]
+        for period in periods:
+            t,u=map(bp.bf.day,(period['start'],period['until']))
+            left,right=[bp.ed.faces(r['xy'][bp.ed.dated(r,t,u,1)]) for r in (before,after)]
+            for group in groups:
+                keep,*others=group
+                first=cell(left,keep)
+                last=cell(right,keep)
+                if intent['action']!='dissolve':
+                    other,=others
+                    whole,piece=cut_pair(first,None if split else cell(left,other),seam,keep,other)
+                    if not whole.equals(last) or (split and not piece.equals(cell(right,other))):
+                        raise ValueError('Changed unrelated boundary')
+                else:
+                    was=sh.union_all([first,*(cell(left,p) for p in others)])
+                    now=sh.union_all([last,*(cell(right,p) for p in others if p in retained)])
+                    if not was.equals(now) or any(not sh.contains_xy(last,*p) for p in others if p not in retained):
+                        raise ValueError('Dissolve must preserve the complete exterior')
+                change_points(parts,t,u,keep,[p for p in others if p not in retained],split,intent['level'])
+        parts.next_id+=1
+    if parts:check_overrides(layers,[parts.polity,parts.province])
+    return parts
+
+
+def change_points(parts,a,b,keep,others,split,level):
+    province,polity=parts.province,parts.polity
+    def parent(p):
+        group=province.get(p,a,b)
+        if group is None:
+            members={p}
+        else:
+            members={tuple(r['xy']) for r in province.group_members(group,a,b)}
+        parents=[(xy,v) for xy in members if (v:=polity.get(xy,a,b)) is not None]
+        if len(parents)!=1:raise ValueError('Expected one dated parent')
+        xy,owner=parents[0]
+        return group,xy,owner,members
+    group,anchor,owner,members=parent(keep)
+    if split:
+        other,=others
+        if any(len(p.matching(other,a,b)) for p in (province,polity)):raise ValueError('Occupied new point')
+        if level==1:polity.set(other,a,b,owner)
+        else:
+            if group is None:
+                group=parts.next_id
+                province.set(anchor,a,b,group)
+            province.set(other,a,b,group)
+        return
+    for other in others:
+        retired,xy,old,children=parent(other)
+        if old!=owner or other==anchor:raise ValueError('Cannot retire parent or cross sovereignty')
+        if group is not None and group==retired:
+            if level!=2:raise ValueError('Expected a county merge')
+            province.set(other,a,b,None)
+            members.remove(other)
+        else:
+            if level==2 and retired is not None:raise ValueError('Different province')
+            polity.set(xy,a,b,None)
+            province.set(other,a,b,None)
+            children.remove(other)
+            if children and group is None:
+                group=parts.next_id
+                province.set(anchor,a,b,group)
+            for p in children:province.set(p,a,b,group)
+            members.update(children)
+    if group is not None and len(members)==1:province.set(anchor,a,b,None)
+
+
 def stage_points(root,draft,report,layers):
     with closing(bp.fs.reader(bp.DATA)) as db:files=logical_files(db)
-    directories={}
-    changes=None
-    live=bp.ed.active()
-    for entry in report['edits']:
-        if entry.get('partition'):
-            job,=bp.windows(live,draft,dict(edits=[entry]),layers)
-            directory=bp.directory_for(directories,files,job[0])
-            if changes is None:changes=Partition(directory,layers)
-            changes.bind(directory)
-            changes.apply(job,entry['partition'])
+    changes=partitions(bp.windows(bp.ed.active(),draft,report,layers),report,layers)
     changes.sources(root,files,report['source'],write=True)

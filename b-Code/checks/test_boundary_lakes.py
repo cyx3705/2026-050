@@ -282,7 +282,6 @@ def river():
     result=pub.publish(root)
     assert not result['activated'] and ed.mg.parent()==report['parent']
     stage=Path(result['stage'])
-    target=FieldPath(stage)
     candidate=ed.Draft.staged(root/'边界场',live)
     with closing(bp.fs.reader(stage)) as db,closing(bp.fs.reader(pub.LIVE)) as base:
         for k in [bf.COAST,bp.INDEX,bp.SHAPES,
@@ -304,41 +303,21 @@ def river():
             else:
                 assert set(map(tuple,rows['xy']))=={retire} and (rows['id']==485).all()
                 assert rows[0]['end']==b and rows[1]['start']==c
-    plan=json.loads((target/bp.PLAN).read_bytes())
-    assert not plan['boundaryUpdate']['grades']
-    assert plan['history']==ed.mg.read(bp.PLAN)['history']
+        for key in (bp.PLAN,bp.ROWS,bp.UNITS,bp.ADMIN,bp.SEG,bp.LEVEL):
+            assert bp.fs.stored(db,key)==bp.fs.stored(base,key),key
     assert [(w['start'],w['end']) for w in result['windows'] if w['administrative']]==[(a,b),(b,c)]
-    def nearby(data):
-        return [r for r in bp.pu.ROW.iter_unpack((data/bp.ROWS).read_bytes())
-                if r[4:6] in (keep,new,retire) and r[0]<c+1 and a-1<r[1]]
-    def units(data,rows,t):
-        selected={}
-        with (data/bp.UNITS).open('rb') as stream:
-            for r in rows:
-                if not r[0]<=t<r[1]:continue
-                assert r[3]==485 and (r[2],r[4:6]) not in selected
-                stream.seek(r[-2])
-                shape=bp.geometry(stream.read(r[-1]))
-                assert sh.contains_xy(shape,*r[4:6])
-                selected[r[2],r[4:6]]=r[6:8],shape
-        return selected
-    prior,current=nearby(bp.DATA),nearby(target)
     for t in [a-1,a,b-1,b,c-1,c,b,a]:
         date=ed.stamp(t)
-        old=units(bp.DATA,prior,t)
-        revised=units(target,current,t)
         if not a<=t<c:
-            assert revised==old and signature(live,date,bounds)==signature(candidate,date,bounds)
+            assert signature(live,date,bounds)==signature(candidate,date,bounds)
             continue
-        original=sh.union_all([old[2,p][1] for p in (keep,retire)])
-        shapes=[g for (tier,_),(_,g) in revised.items() if tier==2]
+        xy=active(candidate,date,bounds)
+        def affected(lines):
+            return [g for g in ed.faces(lines) if any(sh.contains_xy(g,*p) for p in (keep,new,retire))]
+        original=sh.union_all(affected(active(live,date,bounds)))
+        shapes=affected(xy)
         assert len(shapes)==(3 if t<b else 1)
         assert original.equals(sh.union_all(shapes)) and sum(g.area for g in shapes)==original.area
-        assert set(revised)==({(1,keep),(1,retire),(2,keep),(2,new),(2,retire)} if t<b
-                              else {(1,keep),(2,keep)})
-        if t<b:assert revised[2,new][0]==keep and revised[1,keep]==old[1,keep]
-        else:assert revised[1,keep][1].equals(original)
-        xy=active(candidate,date,bounds)
         assert np.isin(ed.keys(ed.coordinates([edge,cut])),ed.keys(xy)).tolist()==[t<b,t<b]
     print('Passed St Lawrence candidate',result['revision'],'3 / 1 / 2 counties, unchanged sovereign and grade geometry')
 
