@@ -264,6 +264,38 @@ class Storage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'isolated province and polity'):
                 field_store.sync(Path(tmp)/'catalogue',admin_imprint=stage)
 
+    def test_retired_partition_rejects_the_entire_historical_batch(self):
+        with products.temporary_directory(staging=True) as tmp:
+            stage, live = Path(tmp)/'stage', Path(tmp)/'catalogue'
+            retired = stage/'政权分区场'
+            retired.mkdir(parents=True)
+            active = '省份归属场/province-history-CAN.json'
+            (stage/active).parent.mkdir()
+            (stage/active).write_bytes(b'{}')
+            self.assertEqual(set(field_store.inventory(stage)), {active})
+            (retired/'polity-subdivision-CAN.json').write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,'Retired polity partition'):
+                field_store.sync(live,historical=stage)
+            self.assertFalse(field_store.catalog(live).exists())
+            self.assertEqual((stage/active).read_bytes(),b'{}')
+            (live/'政权分区场').mkdir()
+            with self.assertRaisesRegex(ValueError,'Loose field'):
+                field_store.check_pack_only(live)
+
+    def test_retired_partition_pack_remains_readable_only_as_an_archive(self):
+        from io import BytesIO
+        with products.temporary_directory(staging=True) as tmp, closing(sqlite3.connect(':memory:')) as db:
+            root, layer = Path(tmp), '政权分区场'
+            self.assertNotIn(layer, field_store.FIELDS)
+            db.executescript(SCHEMA)
+            with field_store.pack_path(root,layer).open('xb') as f:
+                obj=field_store.write_blocks(db,f,BytesIO(b'archived'))
+            with self.assertRaisesRegex(ValueError,'Retired polity pack'):
+                field_store.check_pack_only(root)
+            with self.assertRaisesRegex(ValueError,'Retired polity partition'):
+                field_store.inventory(root)
+            self.assertEqual(b''.join(chunks(db,root,obj,layer=layer)),b'archived')
+
     def test_retired_region_pack_is_not_an_input(self):
         self.assertNotIn('区域场', field_store.FIELDS)
         with self.assertRaises(ValueError):

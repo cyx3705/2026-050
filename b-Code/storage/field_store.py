@@ -499,9 +499,9 @@ def check_pack_only(root):
     folder = Path(root)
     if not folder.exists():
         return
-    if any((folder/name).exists() for name in ('政权属性场.pack','控制等级场.pack',POINT_FIELD+'.pack')):
+    if any((folder/name).exists() for name in ('政权属性场.pack','控制等级场.pack','政权分区场.pack',POINT_FIELD+'.pack')):
         raise ValueError('Retired polity pack in live Data')
-    reserved = set(FIELDS) | {POINT_FIELD,'人口场','政权场','区域场','政权属性场','控制等级场'}
+    reserved = set(FIELDS) | {POINT_FIELD,'人口场','政权场','区域场','政权属性场','控制等级场','政权分区场'}
     reserved.update(p.stem for p in folder.glob('*.pack'))
     extra = set()
     for item in folder.iterdir():
@@ -544,6 +544,12 @@ def valid_file(name):
 
 def inventory(root):
     root = Path(root)
+    # Older builds created empty directories for every layer. Reject any actual
+    # retired input before iterating FIELDS, or a mixed batch would be truncated.
+    retired = root/'政权分区场'
+    if os.path.lexists(root/'政权分区场.pack') or (os.path.lexists(retired) and
+            (retired.is_symlink() or retired.is_junction() or not retired.is_dir() or any(retired.iterdir()))):
+        raise ValueError('Retired polity partition in staging: '+str(retired))
     paths = {}
     for field in (*FIELDS,POINT_FIELD):
         for p in (root/field).rglob('*'):

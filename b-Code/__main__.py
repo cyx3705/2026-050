@@ -8,7 +8,7 @@ from contextlib import nullcontext
 
 sys.dont_write_bytecode = True
 
-from project_paths import CODE_ROOT, PROJECT_ROOT
+from project_paths import CODE_ROOT, PROJECT_ROOT, field_api
 
 
 def commands():
@@ -70,6 +70,10 @@ if __name__ == '__main__':
     if not sys.argv[1:] or sys.argv[1] in ('--help', '-h', '--list', 'listPythonCommands'):
         main(sys.argv[1:])
     else:
-        from storage.field_sources import cache
-        with cache.tool_environment():
-            main(sys.argv[1:])
+        # Bind the fixture before importing any module-level compiler overlays.
+        cache = field_api().cache
+        args = sys.argv[1:]
+        module, flags = dict(commands()).get(args[0],(args[0],[]))
+        fixture = module.startswith('checks.test_') and '--stage' not in (*flags,*args[1:])
+        with cache.tool_environment(), (cache.test_staging() if fixture else nullcontext()):
+            main(args)
