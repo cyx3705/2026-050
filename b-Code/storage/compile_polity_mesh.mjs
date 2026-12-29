@@ -10,7 +10,7 @@ const {build}=createRequire(resolve(core,'package.json'))('esbuild');
 const engine=resolve(core,'b-code-图引擎');
 const {outputFiles}=await build({stdin:{resolveDir:engine,loader:'ts',contents:`
  export {resolveRelations} from '../b-算子库/06-拓扑算子/relations.ts';
- export {decodeCountryShape} from './contracts/country-directory.ts';
+ export {decodeCountryShape} from './shared/country-directory.ts';
  export {packCountryBatches,displayMesh} from './src/country-geometry.ts';
  export {polityGrids} from './src/field-precision.ts';`},
  tsconfig:join(engine,'tsconfig.json'),platform:'node',format:'esm',bundle:true,write:false});

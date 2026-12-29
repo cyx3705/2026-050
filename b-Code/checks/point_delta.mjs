@@ -9,7 +9,7 @@ import {compilePointEdit} from '../storage/point-delta.ts';
 
 const [core,release]=process.argv.slice(2);
 const {build}=createRequire(join(core,'package.json'))('esbuild');
-const {outputFiles:[js]}=await build({entryPoints:[join(core,'b-code-图引擎/contracts/point-units.ts')],
+const {outputFiles:[js]}=await build({entryPoints:[join(core,'b-code-图引擎/client/point-units.ts')],
  bundle:true,write:false,platform:'node',format:'esm'});
 const {selectionIndex}=await import('data:text/javascript;base64,'+Buffer.from(js.contents).toString('base64'));
 const index=selectionIndex({openField(key){

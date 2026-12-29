@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {join} from 'node:path';
 import {gunzip} from 'node:zlib';
 import {promisify} from 'node:util';
-import {readFile, detailTile} from '../../../2026-052-NomosCore/b-code-图引擎/server/field-store.ts';
+import {readFile, detailTile} from '../../../2026-052-NomosCore/b-场读取库/index.ts';
 import {resampleGrid} from '../../../2026-052-NomosCore/b-算子库/11-多尺度算子/resample.ts';
 import {detailCellArea} from '../../../2026-052-NomosCore/b-code-图引擎/dist/base/client.js';
 

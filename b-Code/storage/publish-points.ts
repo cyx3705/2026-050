@@ -2,7 +2,7 @@
 // rendering, picking or draft-save path. Only the installed catalog can be targeted.
 import {spawn} from 'node:child_process';
 import {resolve} from 'node:path';
-import type {PointPage,PointDelta,PointPaint,PointRelease} from '../../../2026-052-NomosCore/b-code-图引擎/contracts/point-units.js';
+import type {PointPage,PointDelta,PointPaint,PointRelease} from '../../../2026-052-NomosCore/b-code-图引擎/client/point-units.js';
 
 export function compilePaint(page:PointPage,prior:readonly PointDelta[],edit:PointDelta){
  const before=page.view(edit.start,prior);

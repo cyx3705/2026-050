@@ -8,7 +8,7 @@ import {join} from 'node:path';
 const [core,source,key,output]=process.argv.slice(2);
 const engine=join(core,'b-code-图引擎');
 import {buildExteriorIndex} from './coast-index.ts';
-const {coastHeaderBytes,readCoastHeader}=await import(pathToFileURL(join(engine,'contracts/coast-index.ts')));
+const {coastHeaderBytes,readCoastHeader}=await import(pathToFileURL(join(engine,'shared/coast-format.ts')));
 const length=Number(source);
 if(!Number.isSafeInteger(length)||length<4||!/^[a-f0-9]{64}$/.test(key))throw Error('Invalid exterior identity');
 const bytes=Buffer.allocUnsafe(length);

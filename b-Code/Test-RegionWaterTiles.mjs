@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {open,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {encodeWaterTiles,decodeWaterTiles} from '../b-code-工作流宿主/contracts/water-field.ts';
+import {encodeWaterTiles,decodeWaterTiles} from '../b-code-工作流宿主/shared/water-field.ts';
 import {packWaterTile} from '../b-code-TS前端/src/water-geometry.ts';
 
 const [folder,waterFile,col,row]=process.argv.slice(2);

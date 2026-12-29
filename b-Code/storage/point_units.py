@@ -507,7 +507,7 @@ class PointUnits:
         script="""import {build} from 'esbuild';import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const {islandDirectory}=await import(pathToFileURL(process.argv[1]));
-const contents=\"export {EARTH_R} from './b-code-图引擎/contracts/globe.ts';export {BoundsIndex} from './b-code-图引擎/src/spatial-index.ts';\";
+const contents=\"export {EARTH_R} from './b-code-图引擎/math/globe.ts';export {BoundsIndex} from './b-code-图引擎/src/spatial-index.ts';\";
 const {outputFiles:[js]}=await build({stdin:{contents,resolveDir:process.cwd()},platform:'node',format:'esm',bundle:true,write:false});
 const {EARTH_R,BoundsIndex}=await import('data:text/javascript;base64,'+Buffer.from(js.contents).toString('base64'));
 const data=readFileSync(0);
