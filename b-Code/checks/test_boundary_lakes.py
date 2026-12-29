@@ -112,9 +112,8 @@ def installed():
     from nomos_fields import Source
     import io
     plan=ed.mg.read(bp.PLAN)
-    def prior_snapshot(edges):
+    def snapshot(rev):
         with closing(fs.reader(DATA)) as db:
-            rev,=db.execute("SELECT rev FROM files WHERE path='边界场/edges.bin' AND object=? LIMIT 1",(edges,)).fetchone()
             files=logical_files(db,rev)
             def entry(k):
                 obj=files['边界场/'+k]
@@ -129,15 +128,33 @@ def installed():
                         with self.open('rb') as f:return f.read()
                 return Item()
         return ed.Draft(Archived(),rev),files
-    with closing(fs.reader(DATA)) as db:files=logical_files(db)
-    current=ed.active()
-    first,first_files=prior_snapshot(plan['boundaryUpdate']['priorEdges'])
-    first_plan=json.loads(bp.cache.point_object(first_files[bp.PLAN]).read_bytes())
-    verify_periods(first,current,first_files,files,plan['boundaryUpdate']['windows'])
-    lakes,lake_files=prior_snapshot(first_plan['boundaryUpdate']['priorEdges'])
-    lake_plan=json.loads(bp.cache.point_object(lake_files[bp.PLAN]).read_bytes())
-    before,parent=prior_snapshot(lake_plan['boundaryUpdate']['priorEdges'])
-    verify_river(lakes,first,lake_files,first_files)
+    # Follow ancestry. Multiple later publications can share an edge digest
+    # while changing selections or names. Compare each operation to its parent.
+    with closing(fs.reader(DATA)) as db:
+        files=logical_files(db)
+        rev,=db.execute('SELECT rev FROM active WHERE id=1').fetchone()
+        history=[]
+        while rev and len(history)<3:
+            parent,=db.execute('SELECT parent FROM revisions WHERE id=?',(rev,)).fetchone()
+            if not parent:break
+            def obj(key,r):
+                return db.execute('SELECT object FROM files WHERE rev=? AND path=?',(r,key)).fetchone()[0]
+            if obj('边界场/edges.bin',rev)!=obj('边界场/edges.bin',parent):
+                update=json.loads(bp.cache.point_object(obj(bp.PLAN,rev)).read_bytes())['boundaryUpdate']
+                windows=update['windows']
+                if history or (len(windows)==26 and windows[0]['start']==bf.day('1775-01-01')):
+                    assert update['priorEdges']==obj('边界场/edges.bin',parent)
+                    history.append((rev,parent,windows))
+            rev=parent
+    periods,river,lake=history
+    current,period_files=snapshot(periods[0])
+    first,first_files=snapshot(periods[1])
+    verify_periods(first,current,first_files,period_files,periods[2])
+    lakes,lake_files=snapshot(lake[0])
+    before,parent=snapshot(lake[1])
+    pre_river,pre_files=snapshot(river[1])
+    post_river,post_files=snapshot(river[0])
+    verify_river(pre_river,post_river,pre_files,post_files)
     # Loading the witness prefix must preserve the query's northern bound.
     day=bf.day('1846-01-01')
     layers={}
@@ -147,7 +164,7 @@ def installed():
         assert len(first)
         np.testing.assert_array_equal(first,second)
     assert all(lake_files[k]==parent[k] for k in ['边界场/exterior.bin','政权归属场/points.bin','省份归属场/points.bin',
-        bp.P+'region-perimeters.bin',bp.P+'world-units.idx',bp.P+'world-units.bin',bp.INDEX])
+        bp.P+'world-units.idx',bp.P+'world-units.bin',bp.INDEX])
     rows=list(bp.pu.ROW.iter_unpack((DATA/bp.ROWS).read_bytes()))
     jobs=[]
     for box,start,end,operation,dates in [
@@ -184,7 +201,7 @@ def verify_river(before,after,parent,files):
     """NOMOS-BOUNDARY-HOT-005. Verify the exact source delta and the unchanged political border."""
     from storage import boundary_projection as bp
     box=(-8473000,5500000,-7855000,5970000)
-    assert all(files[k]==parent[k] for k in [bf.COAST,bp.INDEX,bp.SHAPES,bp.P+'region-perimeters.bin',
+    assert all(files[k]==parent[k] for k in [bf.COAST,bp.INDEX,bp.SHAPES,
                bp.P+'world-units.idx',bp.P+'world-units.bin',bp.P+'units.bin','省份归属场/points.bin'])
     a,b=map(bf.day,('1846-01-01','1847-01-01'))
     old,new=[active(d,'1846-01-01',box) for d in (before,after)]
@@ -207,7 +224,7 @@ def verify_periods(before,after,parent,files,windows):
     "NOMOS-BOUNDARY-HOT-006. Prove the full dated delta, including the prior 1846 gap."
     from storage import boundary_projection as bp
     assert all(files[k]==parent[k] for k in (bf.COAST,bp.INDEX,bp.SHAPES,
-               bp.P+'region-perimeters.bin',bp.P+'units.bin'))
+               bp.P+'units.bin'))
     jobs=[]
     digest=sha256()
     cuts=set()
@@ -268,7 +285,7 @@ def river():
     target=FieldPath(stage)
     candidate=ed.Draft.staged(root/'边界场',live)
     with closing(bp.fs.reader(stage)) as db,closing(bp.fs.reader(pub.LIVE)) as base:
-        for k in [bf.COAST,bp.INDEX,bp.SHAPES,bp.P+'region-perimeters.bin',
+        for k in [bf.COAST,bp.INDEX,bp.SHAPES,
                   bp.P+'world-units.idx',bp.P+'world-units.bin',bp.P+'units.bin']:
             assert bp.fs.stored(db,k)==bp.fs.stored(base,k),k
         for name,dtype in [('省份归属场',POINT),('政权归属场',POINT_V2)]:

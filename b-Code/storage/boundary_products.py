@@ -71,12 +71,11 @@ def build_product(stage,before,after,product,incidence):
         print('Updating',product,flush=True)
         with cache.publication('display.tiles',product,key) as output:
             required=set()
-            cd.check_manifest(base,previous)
+            if product!=cd.LINKS or incidence is not None:cd.check_manifest(base,previous)
             if product==cd.LINKS:
-                from storage.boundary_links import compile_links, INPUTS
-                if any(inputs[k]!=previous[k] for k in INPUTS[2:]):
-                    raise ValueError('Perimeter replacement requires new incidence')
-                required=compile_links(LIVE,output,base=base,update=incidence)
+                from storage.boundary_links import compile_links
+                required=compile_links(LIVE,output,base=base if incidence is not None else None,
+                                       update=incidence,files=fs.logical_files(after))
             elif part=='units':
                 if set(k for k in inputs if inputs[k]!=previous[k])!={'政权归属场/points.json'}:
                     raise ValueError('Changed static unit inputs')

@@ -58,16 +58,14 @@ def fixture(work, *, merged_final=False):
 
     coast = np.array([*pts,pts[0]],'<f8')
     raw = struct.pack('<II',1,len(coast))+coast.tobytes()
-    put('边界场/edges.bin',b'boundary')
+    from storage import boundary_field as bf
+    blob,page=bf.packed_page(np.array([[0,0,100,0],[100,0,200,0]],'<f8'),
+        np.array([1,2],'<u4'),np.array([[begin,WORLD]]*2,'<i4'),np.ones(2,'u1'))
+    put('边界场/edges.bin',blob)
     put('边界场/exterior.bin',raw)
-    put('边界场/field.json',encode(dict(exterior=dict(offset=0,size=len(raw),sha256=digest(raw).hex()))))
+    put('边界场/field.json',encode(dict(version=2,encoding=bf.ROLE_ENCODING,pages=[dict(page,offset=0)],
+        exterior=dict(offset=0,size=len(raw),sha256=digest(raw).hex()))))
     a,b = '1899-12-31','1900-01-01'
-    for name,binary,edges in [('region-field','region-segments.bin',[(0,0,100,0)]),
-                              ('region-perimeters','region-perimeters.bin',[(100,0,200,0)])]:
-        blob = np.asarray(edges,'<f8').tobytes()
-        put(POINT_PREFIX+binary,blob)
-        chunk = dict(lod=0,fromYear=1899,fromDate=a,untilDate=b,offset=0,count=len(edges))
-        put(POINT_PREFIX+name+'.json',encode(dict(segments=binary,segmentSha256=digest(blob).hex(),chunks=[chunk])))
     shape = struct.pack('<4dI4fIIIII',0,0,200,100,1,0,0,200,100,0,1,1,len(pts),len(pts))+coast[:-1].astype('<f4').tobytes()
     put(POINT_PREFIX+'shapes.bin',shape)
     record = dict(fromYear=1899,fromDate=a,untilDate=b,byteLength=len(shape),byteOffset=0,polityIndex=0)

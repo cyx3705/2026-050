@@ -168,6 +168,20 @@ class Hot(TestCase):
                 self.assertEqual(len(active),n)
                 self.assertTrue(sh.union_all([bp.geometry(units.read(r)) for r in active]).equals(square))
 
+    def test_province_requires_dated_parent(self):
+        from storage import boundary_links as links, point_migration as mg, point_units as pu
+        from types import SimpleNamespace
+        t=pu.WORLD-50
+        def unit(x,level):
+            return (t,t+45,level,33,x,2.,x,2.,0,0,10,10,80,100)
+        changes=SimpleNamespace(rows=np.array([((1.,2.),4,t+5,t+40)],dtype=mg.POINT),
+                                cuts={0:[(t+10,t+20)]},extra={})
+        sides=list(links.province_sides(None,[unit(1.,1),unit(2.,1),unit(1.,2)],changes))
+        self.assertEqual([(a-t,b-t) for _,_,a,b,_ in sides],[(5,10),(20,40)])
+        self.assertEqual(sides[0][0],(80|links.PROVINCE_SHAPE,100))
+        self.assertEqual(sides[0][-1],33|links.PROVINCE_OWNER)
+        self.assertEqual(list(links.intervals(0b1011,[0,1,3,9,15])),[(0,3),(9,15)])
+
     def test_dated_contacts(self):
         from storage.boundary_partition import audit_contacts
         checks=[(10,20,{1},{2,3},1)]

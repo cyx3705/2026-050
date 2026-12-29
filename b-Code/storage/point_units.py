@@ -282,27 +282,18 @@ class PointUnits:
         from functools import lru_cache
         def day(value):return int(np.datetime64(value).astype(int))
         def key(xy):return np.ascontiguousarray(xy,dtype='<f4').view('u8').ravel()
-        def load(name):
-            index=json.loads((self.base/(name+'.json')).read_bytes())
-            chunks=[r for r in index['chunks'] if not r['lod'] and r['fromYear']<1900]
-            # Earlier chunks can be interleaved with gigabytes of modern data.
-            # Read nearby spans together, retaining the original directory order.
-            items=[None]*len(chunks)
-            with (self.base/index['segments']).open('rb') as f:
-                start=end=0
-                for i,r in sorted(enumerate(chunks),key=lambda pair:pair[1]['offset']):
-                    pos,size=r['offset'],r['count']*32
-                    if pos+size>end:
-                        start=pos
-                        f.seek(start)
-                        blob=f.read(max(1<<20,size))
-                        end=start+len(blob)
-                    items[i]=np.frombuffer(blob,'<f8',r['count']*4,pos-start).reshape(-1,2,2)
-            periods=np.repeat([(day(r['fromDate']),day(r['untilDate'])) for r in chunks],list(map(len,items)),axis=0)
-            return np.vstack(items),periods
-        admin,calendar=load('region-field')
-        boundary,terms=load('region-perimeters')
-        nodes=np.unique(np.r_[key(admin),key(boundary)])
+        from storage import boundary_field as bf
+        folder=self.data/'边界场'
+        pages=early_pages(self.data)
+        items=[]
+        with (folder/'edges.bin').open('rb') as f:
+            for p in pages:
+                f.seek(p['offset'])
+                items.append(bf.expand_periods(bf.verify_page(f.read(p['size']),p)))
+        lines=np.concatenate(items)
+        boundary=lines['xy'].copy().reshape(-1,2,2)
+        terms=np.column_stack((lines['start'],lines['end']))
+        nodes=np.unique(key(boundary))
         history=self.plan['history']
         refs=[(day(r['fromDate']),day(r['untilDate']),r['byteOffset'],r['byteLength'],self.owners[r['polityIndex']])
               for r in history['records'] if r['fromYear']<1900 and r['byteLength']]
@@ -320,7 +311,7 @@ class PointUnits:
             ix=np.searchsorted(nodes,keys).clip(max=len(nodes)-1)
             joints=np.flatnonzero(nodes[ix]==keys)
             # Keep uncut coastal chains; political edges are restored from
-            # the high precision dated perimeter, exactly once.
+            # the original dated boundary pages, exactly once.
             segments=[];rings=[];off=0
             for size in counts.tolist():
                 left,right=np.searchsorted(joints,[off,off+size])
@@ -397,9 +388,8 @@ class PointUnits:
             for index,period in reversed(list(enumerate(self.plan['periods']))):
                 start,end=period['start'],period['end']
                 if start>=WORLD or not first<=index<last:continue
-                pick=(calendar[:,0]<=start)&(start<calendar[:,1])
                 use=np.flatnonzero((terms[:,0]<=start)&(start<terms[:,1])).astype('i4')
-                arcs=np.vstack([boundary[use],admin[pick]])
+                arcs=boundary[use]
                 v=arcs.reshape(-1,2)
                 _,i,n=np.unique(v.view('V16'),return_index=True,return_counts=True)
                 tips=v[i[n==1]]
@@ -547,22 +537,19 @@ def prefix_hash(path,size):
     return h.hexdigest()
 
 
+def early_pages(data):
+    from storage import boundary_field as bf
+    meta=json.loads((data/'边界场/field.json').read_bytes())
+    bf.check_encoding(meta)
+    return [p for p in meta['pages'] if p['start']<WORLD and p['roles']&1]
+
+
 def early_source(atlas):
-    """Hash only the exact inputs read by earlier(), including shared prefixes."""
+    """The page digest includes every coordinate, role and date."""
     inputs=atlas.plan['inputs']
-    def metadata(key):
-        raw=(atlas.data/key).read_bytes()
-        if digest(raw).hex()!=inputs[key]:raise ValueError('stale '+key)
-        return json.loads(raw)
-    early=['one-administrative-witness-v3',atlas.dates[:atlas.dates.index(WORLD)+1],atlas.owners]
+    early=['dated-boundary-pages-v1',atlas.dates[:atlas.dates.index(WORLD)+1],atlas.owners]
     early.extend(digest(a[a['a']<WORLD]).hex() for a in atlas.points)
-    for name,binary in [('region-field','region-segments.bin'),('region-perimeters','region-perimeters.bin')]:
-        index=metadata(POINT_PREFIX+name+'.json')
-        if index['segments']!=binary or index['segmentSha256']!=inputs[POINT_PREFIX+binary]:
-            raise ValueError('unverified '+name)
-        rows=[r for r in index['chunks'] if not r['lod'] and r['fromYear']<1900]
-        end=max(r['offset']+r['count']*32 for r in rows)
-        early.extend([rows,prefix_hash(atlas.base/binary,end)])
+    early.append([p['sha256'] for p in early_pages(atlas.data)])
     history=atlas.plan['history']
     if history['binFile']!='shapes.bin' or history['binSha256']!=inputs[POINT_PREFIX+'shapes.bin']:
         raise ValueError('unverified historical shapes')

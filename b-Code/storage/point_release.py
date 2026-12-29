@@ -18,12 +18,13 @@ def build_lines(base):
     codes=json.loads((FieldPath(DATA)/'政权归属场/index.json').read_bytes())['directory']['codes']
     iso={owner:code for code,owner in reversed(list(codes.items()))}
     dates=np.fromfile(g/'dates.bin','<i4').astype('datetime64[D]')
-    specs=[('region-perimeters','region-perimeters'),('region-field','region-segments')]
+    specs=[('region-field','region-segments')]
     with ExitStack() as stack:
         streams=[stack.enter_context((cache/(binary+'.bin')).open('wb')) for _,binary in specs]
         indexes=[[] for _ in streams]
         for level,owner,a,b,lod,bounds,xy in operators().vector('jurisdictionLines',g):
-            k=int(level>0)
+            if not level:continue
+            k=0
             f=streams[k]
             indexes[k].append(dict(iso=iso.get(names[owner],'UNK'),level=level,early=False,
                 fromYear=int(str(dates[a])[:4]),toYear=int(str(dates[b]-1)[:4]),
@@ -71,7 +72,7 @@ def prepare(base):
         path=base/key/'points.json'
         path.write_bytes(encode(meta))
         assets[key+'/points.json']=path
-    for name in ['region-field.json','region-perimeters.json','region-perimeters.bin','region-segments.bin','shapes.bin']:
+    for name in ['region-field.json','region-segments.bin','shapes.bin']:
         assets['内点政权场/'+name]=cache/name
     codes=json.loads((FieldPath(DATA)/'政权归属场/index.json').read_bytes())['directory']['codes']
     iso={owner:code for code,owner in reversed(list(codes.items()))}

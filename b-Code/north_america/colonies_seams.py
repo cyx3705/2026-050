@@ -356,7 +356,7 @@ class Chartered:
 
     def verify(self,root,base,files):
         for key in [bp.ROWS,bp.UNITS,bp.SHAPES,'边界场/exterior.bin',PROV+'.bin',
-                    bp.P+'world-units.idx',bp.P+'world-units.bin',bp.P+'region-perimeters.bin']:
+                    bp.P+'world-units.idx',bp.P+'world-units.bin']:
             if files[key]!=base[key]:raise ValueError('Changed protected input '+key)
         current=json.loads(bp.cache.point_object(files[bp.LEVEL]).read_bytes())
         old=ed.mg.read(bp.LEVEL)

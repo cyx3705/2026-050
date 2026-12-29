@@ -355,7 +355,7 @@ def layout(root, economy=None, building=None, historical=None, boundaries=None, 
             if path:
                 detail[path] = token
             add(src,'detail',slot,path,0,0,bounds)
-    lines=('内点政权场/region-field.json','内点政权场/region-perimeters.json')
+    lines=('内点政权场/region-field.json',)
     for src in ['内水场/water-lines.json','分水岭场/global-divides.json',*lines, *sorted('交通场/'+p.name for p in (root/'交通场').glob('transport-*.json'))]:
         m = read(src)
         if m['crs']!='EPSG:3857':

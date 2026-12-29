@@ -130,11 +130,11 @@ class Boundaries(unittest.TestCase):
     def test_modern_source_cutoff(self):
         boundary = b.day('1900-01-01')
         old = b.day('1899-12-31')
-        stop = b.day('2001-01-01')
+        stop = b.day('2000-01-02')
         edge = np.array([[1.,2.,3.,4.]])
         with products.temporary_directory() as tmp:
             spool = b.Spool(Path(tmp))
-            for source in ('province','subdivision','atlas','datedLines'):
+            for source in ('province','atlas','datedLines'):
                 spool.add(edge, [(old,stop),(boundary,stop)], source)
                 self.assertEqual(spool.stats[source],1)
                 self.assertEqual(spool.pending[-1]['end'][0],boundary)
@@ -168,7 +168,7 @@ class Boundaries(unittest.TestCase):
         raw = np.array([([-1,5,31,5],b.day('1800-01-01'),b.day('2002-01-01'))],b.RAW)
         (xy,ends,times),_ = b.compact(raw)
         blob,page = b.packed_page(xy,ends,times)
-        meta = dict(version=1,count=1,periods=1,sha256=b.hash_bytes(blob),pages=[dict(page,offset=0)])
+        meta = dict(version=1,encoding='f64-u32-i32le-shuffle-zlib',count=1,periods=1,sha256=b.hash_bytes(blob),pages=[dict(page,offset=0)])
         with products.temporary_directory() as tmp:
             src,dst = Path(tmp),Path(tmp)/'boundary'
             (src/'edges.bin').write_bytes(blob)
@@ -182,10 +182,10 @@ class Boundaries(unittest.TestCase):
                        coast,locks,dict(protected=0,tolerance=0,minSpan=0))
             doc = b.verify(dst)
             self.assertEqual(doc['exterior']['components'],2)
-            for date in ['1899-12-31','1900-01-01','2000-12-31','2001-01-01']:
+            for date in ['1899-12-31','1900-01-01','2000-01-01','2000-01-02']:
                 water = b.read_exterior(dst,doc)
                 rows = np.vstack(list(b.query(dst,date,(-10,-10,40,20))))
-                if '1900'<=date[:4]<='2000':
+                if '1900-01-01'<=date<='2000-01-01':
                     self.assertEqual(set(map(tuple,rows)),{(0,5,10,5),(20,5,30,5)})
                     nodes = set(map(tuple,b.coast_edges(water)[:,:2]))
                     self.assertTrue(set(map(tuple,rows.reshape(-1,2)))<=nodes)
@@ -222,7 +222,7 @@ class Boundaries(unittest.TestCase):
             src.mkdir()
             (xy,ends,times),_ = b.compact(raw)
             blob,page = b.packed_page(xy,ends,times)
-            meta = dict(version=1,count=len(xy),periods=len(times),sha256=b.hash_bytes(blob),
+            meta = dict(version=1,encoding='f64-u32-i32le-shuffle-zlib',count=len(xy),periods=len(times),sha256=b.hash_bytes(blob),
                         pages=[dict(page,offset=0)])
             (src/'edges.bin').write_bytes(blob)
             coast = add_exterior(src,meta)
@@ -250,7 +250,6 @@ class Boundaries(unittest.TestCase):
                 row = dict(iso=iso,lod=0,level=2)
                 self.assertEqual(b.include_chunk(b.ADMIN,row),iso in ('LVA','MDA','ALB','DZA','LAO','KHM'))
                 self.assertTrue(b.include_chunk(b.ADMIN,dict(row,level=1)))
-                self.assertTrue(b.include_chunk(b.PERIMETER,dict(row,level=0)))
                 self.assertFalse(b.include_chunk(b.ADMIN,dict(row,level=1,lod=1)))
 
     def test_directed_duplicates_and_reappearance(self):
@@ -279,7 +278,7 @@ class Boundaries(unittest.TestCase):
     def test_overrides_and_release_ranges(self):
         whole = b.interval(dict(fromYear=1900,toYear=2000))
         self.assertEqual(list(b.subtract(whole,[(b.day('1775-01-01'),b.day('1901-01-01'))])),
-                         [(b.day('1901-01-01'),b.day('2001-01-01'))])
+                         [(b.day('1901-01-01'),b.day('2000-01-02'))])
         self.assertEqual(b.interval(dict(start='1900-07-01'),whole),(b.day('1900-07-01'),whole[1]))
         rows = [dict(polityIndex=0,area=1,byteOffset=0,byteLength=1,fromYear=1900,toYear=1999),
                 dict(polityIndex=1,area=1,byteOffset=1,byteLength=1,fromYear=1901,toYear=1903,
@@ -289,11 +288,8 @@ class Boundaries(unittest.TestCase):
                                       (b.day('1903-07-19'),b.day('2000-01-01'))])
         self.assertEqual(result[1][2],[b.interval(rows[1])])
 
-    def test_no_triangle_diagonal_and_independent_holes(self):
+    def test_independent_holes(self):
         p = np.array([[0,0],[5,0],[5,5],[0,5],[1,1],[2,1],[2,2]],'<f4')
-        edges = b.outline(p[[0,1,2,2,3,0]])
-        self.assertEqual(len(edges),4)
-        self.assertFalse(np.any((edges==[0,0,5,5]).all(axis=1)))
         raw = bytes(36)+struct.pack('<4I',2,7,4,3)+p.tobytes()
         rings = b.atlas_edges(raw)
         np.testing.assert_array_equal(rings[3],[0,5,0,0])
@@ -348,10 +344,11 @@ class Boundaries(unittest.TestCase):
         expected = [a[1:],[(10,0),(12,2),(10,3)],wedge]
         np.testing.assert_array_equal(result,b.ring_edges(np.vstack(expected),np.array([5,3,5])))
 
-    def test_contact_underlays_are_not_frontiers(self):
-        self.assertTrue(b.paint_only(dict(paintOnly=True)))
-        self.assertFalse(b.paint_only(dict(paintOnly=False)))
-        self.assertFalse(b.paint_only(dict(spans=[])))
+    def test_province_history_boundary_sources(self):
+        province = '省份归属场/province-history.json'
+        names = b.inputs([province, '政权归属场/points.json'])
+        self.assertEqual(set(names), {b.ADMIN,b.HISTORY,b.FRONTIERS,b.DISPUTES,
+                                      b.TREATIES,province,'政权归属场/points.json'})
 
     def test_cycles_bridges_and_temporal_junctions(self):
         # Two edges joining a contracted shore and a junction form a cycle.

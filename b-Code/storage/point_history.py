@@ -85,7 +85,7 @@ def assemble(work,root):
     periods=[dict(start=int(a),end=int(b),records=records[int(a)]) for a,b in zip(dates,dates[1:])]
     periods.extend(original)
     if any(a['end']!=b['start'] for a,b in zip(periods,periods[1:])):raise ValueError('Calendar gap')
-    for name in ('region-field','region-perimeters'):
+    for name in ('region-field',):
         key=cache+name+'.json'
         index=read(key)
         history=json.loads((history_work/(name+'.json')).read_bytes())
@@ -252,7 +252,7 @@ def validate_layout(work,stage):
         files=logical_files(db)
         if any(k.startswith('政权场/') for k in files):raise ValueError('Old atlas is still active')
         keys=['边界场/field.json','内点政权场/composition.json',
-              '内点政权场/region-field.json','内点政权场/region-perimeters.json']
+              '内点政权场/region-field.json']
         sources={checks[k] for k in keys}
         if any(checks[k]!=files[k] for k in keys):raise ValueError('Stale index')
         updated=[r for r in rows if r[0] in sources]

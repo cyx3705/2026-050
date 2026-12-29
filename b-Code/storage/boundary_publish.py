@@ -255,6 +255,22 @@ def publish(root,install=False,*,refinement=None,administration=None):
         return dict(parent=parent,revision=revision(files),activated=install,stage=str(stage),windows=stats)
 
 
+def audit_periods():
+    """Check every dated source span against the installed page associations."""
+    from storage import boundary_links as bl, compile_display as cd
+    with closing(fs.reader(LIVE)) as db:
+        db.execute('BEGIN')
+        parent=head(db)
+        files=logical_files(db)
+        inputs,_,target=cd.display_revision(db,cd.LINKS)
+        cd.check_manifest(target,inputs)
+    totals=bl.audit(DATA,target,files)
+    with closing(fs.reader(LIVE)) as db:
+        if head(db)!=parent:raise ValueError('Active source changed during audit')
+    print('Audited',parent,flush=True)
+    return totals
+
+
 def repair_index(approved=None):
     """Prepare a count-only correction, preserving all source and projection objects."""
     with cache.job_lease('boundary-local'):
@@ -276,16 +292,74 @@ def repair_index(approved=None):
                     previous=before[HISTORY_INDEX],index=after[HISTORY_INDEX])
 
 
+def retire_perimeters(approved=None):
+    """One-way catalog migration. Keep the complete parent revision for rollback."""
+    from storage import boundary_links as bl, compile_display as cd, admin_imprint as ai
+    from storage.publish_point_delta import KEY
+    with cache.job_lease('boundary-local'):
+        with closing(fs.reader(LIVE)) as db:
+            db.execute('BEGIN')
+            parent,files=head(db),logical_files(db)
+        plan=json.loads(cache.point_object(files[bp.PLAN]).read_bytes())
+        if any(files[k]!=v for k,v in plan['inputs'].items()):raise ValueError('Stale projection')
+        removed=[bp.P+'region-perimeters.'+suffix for suffix in ('bin','json')]
+        for k in removed:
+            if plan['inputs'].pop(k)!=files[k]:raise ValueError(k)
+        plan['boundaryUpdate']=dict(previous=files[bp.PLAN],source=files['边界场/edges.bin'],
+            priorEdges=files['边界场/edges.bin'],windows=[],grades=[])
+        changes={}
+        bp.cache_json(bp.PLAN,plan,changes)
+        release=bp.mg.read(KEY)
+        bp.cache_json(KEY,bp.rebase_edits(release,files[bp.PLAN],changes[bp.PLAN],{}),changes)
+        work=cache.workspace(LIVE)
+        root=cache.require_staging(work/('boundary-edit-'+uuid4().hex))
+        stage=cache.require_staging(work/('boundary-publish-'+uuid4().hex))
+        sources=ai.sources(files,bp.mg.read(ai.PROVINCE+'/points.json'))
+        for key in sorted(bp.pu.IMPRINTS):
+            meta=bp.mg.read(key)
+            if meta['sources']!=sources or meta['sha256']!=files[key.split('/')[0]+'/'+ai.INK]:
+                raise ValueError('Stale name index '+key)
+            meta['sources'][bp.PLAN]=changes[bp.PLAN]
+            raw=bp.encode(meta)
+            changes[key]=fs.hash_bytes(raw)
+            with cache.write_space(len(raw)):
+                (root/key).parent.mkdir(parents=True,exist_ok=True)
+                (root/key).write_bytes(raw)
+        source,after,edits=candidate(root,dict(parent=parent,changes=changes,removed=removed),stage)
+        if after!={k:changes.get(k,v) for k,v in files.items() if k not in removed}:
+            raise ValueError('Unexpected catalog delta')
+        bp.pu.validate_mapping(plan,after)
+        seal(stage,parent,source,after,None)
+        rev=revision(after)
+        with closing(fs.reader(stage)) as db:
+            _,token,target=cd.display_revision(db,cd.LINKS)
+            cd.build(db=db,product=cd.LINKS,check=True,root=stage)
+        if approved is None:
+            bl.audit(DATA,target,after)
+        else:
+            if approved!=rev:raise ValueError('Candidate changed after audit')
+            activate(stage,after,edits)
+        print('Activated' if approved else 'Audited',rev,token,flush=True)
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     mode=p.add_mutually_exclusive_group(required=True)
     mode.add_argument('source',type=Path,nargs='?')
+    mode.add_argument('--retire-perimeters',action='store_true')
     mode.add_argument('--repair-index',action='store_true')
+    mode.add_argument('--audit-periods',action='store_true')
     p.add_argument('--verified-revision')
     p.add_argument('--activate',action='store_true')
     args=p.parse_args()
-    if args.repair_index:
+    if args.audit_periods:
+        if args.activate or args.verified_revision:p.error('Audit is read only')
+        audit_periods()
+    elif args.repair_index:
         if args.activate!=bool(args.verified_revision):p.error('Activation requires the audited revision')
         print(json.dumps(repair_index(args.verified_revision)))
+    elif args.retire_perimeters:
+        if args.activate!=bool(args.verified_revision):p.error('Activation requires the audited revision')
+        retire_perimeters(args.verified_revision)
     else:
         print(json.dumps(publish(args.source,args.activate)))

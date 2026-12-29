@@ -687,7 +687,8 @@ def compile_local(root,files,*,incidence=None,refinement=None,administration=Non
     for k in sources[1:]:files[k]=fs.filehash(root/k)
     if files[sources[0]]!=report['source']:raise ValueError('Invalid source digest')
     sections=boundary_arcs.revise(root,files,source,revisions)
-    if incidence is not None:incidence.update(sections=sections,draft=draft,revisions=revisions)
+    if incidence is not None:incidence.update(sections=sections,draft=draft,revisions=revisions,
+                                               province=partition.province if isinstance(partition,Partition) else None)
     revised=partition.sources(root,files,report['source'],write=False) if partition else {}
     for layer in pu.LAYERS:
         p=layer+'/points.json'

@@ -15,7 +15,6 @@ from storage.field_store import DATA, chunks, hash_bytes, reader, physical_layer
 
 COAST = '边界场/exterior.bin'
 ADMIN = '内点政权场/region-field.json'
-PERIMETER = '内点政权场/region-perimeters.json'
 from storage.political_assets import FRONTIERS, DISPUTES, join_frontiers
 HISTORY = '内点政权场/composition.json'
 TREATIES = '事件场/treaty-history-CAN.json'
@@ -174,15 +173,6 @@ def canonical(edges):
     return xy[(xy[:,0]!=xy[:,2]) | (xy[:,1]!=xy[:,3])]
 
 
-def outline(triangles):
-    # Pair only WITHIN a single span. Cancelling across neighboring polygons
-    # would erase the very shared border we need to preserve.
-    triangles = triangles.reshape(-1,3,2)
-    edges = canonical(triangles[:,[0,1,1,2,2,0],:].reshape(-1,4))
-    _,index,count = np.unique(edges.view('V32').ravel(),return_counts=True,return_index=True)
-    return edges[index[count%2==1]]
-
-
 def coast_window(raw,bounds,pad=0.):
     # Clip only the search domain. Keep original crossing segments whole.
     w,s,e,n=bounds
@@ -248,7 +238,7 @@ class Spool:
         if not len(edges) or not spans:
             return
         for a,b in spans:
-            if kind in ('province','subdivision','datedLines','atlas'):
+            if kind in ('province','datedLines','atlas'):
                 b = min(b,HISTORICAL_END)
                 if a>=b:
                     continue
@@ -284,16 +274,12 @@ class Spool:
 
 
 def inputs(files):
-    names = {ADMIN,PERIMETER,HISTORY,FRONTIERS,DISPUTES,TREATIES}
+    names = {ADMIN,HISTORY,FRONTIERS,DISPUTES,TREATIES}
     if '政权归属场/points.json' in files:
         names.add('政权归属场/points.json')
     names.update(f for f in files if f.endswith('.json') and
-                 f.startswith(('省份归属场/province-history','政权分区场/polity-subdivision')))
+                 f.startswith('省份归属场/province-history'))
     return sorted(names)
-
-
-def paint_only(doc):
-    return doc.get('paintOnly') is True
 
 
 # DATA-078. Apply the resolution limit to the administrative source only.
@@ -356,24 +342,6 @@ def extract(data,work):
                         if span[0]<span[1]:
                             xy = np.frombuffer(base64.b64decode(s['edges'],validate=True),'<f4').reshape(-1,4)
                             spool.add(xy+np.tile(m['origin'],2),[span],'province')
-            elif path.startswith('政权分区场/polity-subdivision'):
-                # coastSha256 describes how the archived subdivision was authored.
-                # It is not an instruction to load its old coastline into the network.
-                if paint_only(m):
-                    continue
-                vertices = base64.b64decode(m['vertices'],validate=True)
-                if hash_bytes(vertices)!=m['sha256']:
-                    raise ValueError(path)
-                xy = np.frombuffer(vertices,'<f4').reshape(-1,2)
-                scope = interval(m)
-                scope = (scope[0], min(scope[1],HISTORICAL_END))
-                for s in m['spans']:
-                    a,n = s['first'],s['count']
-                    if a<0 or n<=0 or a%3 or n%3 or a+n>len(xy):
-                        raise ValueError(path)
-                    span = interval(s,scope)
-                    if span[0]<span[1]:
-                        spool.add(outline(xy[a:a+n])+np.tile(m['origin'],2),[span],'subdivision')
             elif path in (FRONTIERS,TREATIES):
                 for feature in m['features']:
                     span = interval(feature,(MIN_DAY,HISTORICAL_END))
@@ -381,22 +349,22 @@ def extract(data,work):
                         for edges in geo_edges(feature['geometry']):
                             spool.add(edges,[span],'datedLines')
         print('Dated lines and partitions',dict(spool.stats),flush=True)
-        for path in (ADMIN,PERIMETER):
-            meta = docs[path]
-            temp = binary(path.rsplit('/',1)[0]+'/'+meta['segments'],meta['segmentSha256'])
-            with temp.open('rb') as f:
-                for c in meta['chunks']:
-                    if not include_chunk(path,c):
-                        continue
-                    f.seek(c['offset'])
-                    b = f.read(c['count']*32)
-                    if len(b)!=c['count']*32:
-                        raise ValueError('Short segment chunk')
-                    gaps = replaced[c['iso']] if path==ADMIN and c['level']==1 else []
-                    spool.add(np.frombuffer(b,'<f8').reshape(-1,4),list(subtract(interval(c),gaps)),
-                              'admin' if path==ADMIN else 'perimeter')
-            temp.unlink()
-            print(path,dict(spool.stats),round(perf_counter()-start,1),flush=True)
+        path = ADMIN
+        meta = docs[path]
+        temp = binary(path.rsplit('/',1)[0]+'/'+meta['segments'],meta['segmentSha256'])
+        with temp.open('rb') as f:
+            for c in meta['chunks']:
+                if not include_chunk(path,c):
+                    continue
+                f.seek(c['offset'])
+                b = f.read(c['count']*32)
+                if len(b)!=c['count']*32:
+                    raise ValueError('Short segment chunk')
+                gaps = replaced[c['iso']] if c['level']==1 else []
+                spool.add(np.frombuffer(b,'<f8').reshape(-1,4),list(subtract(interval(c),gaps)),
+                          'admin')
+        temp.unlink()
+        print(path,dict(spool.stats),round(perf_counter()-start,1),flush=True)
         meta = docs[HISTORY]
         temp = binary('内点政权场/'+meta['binFile'],meta['binSha256'])
         with temp.open('rb') as f:

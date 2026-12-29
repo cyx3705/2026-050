@@ -189,9 +189,18 @@ def prune_tips(b,q,mask,w):
    edges[z].remove(i)
    if z!=pt:pending.append(z)
  return mask,np.frombuffer(b''.join(failed),'<f8').reshape(-1,2)
+def borders():
+ from storage import boundary_edit as ed,boundary_links as bl
+ groups=defaultdict(list)
+ for a,b,xy in bl.protected(ed.active(),bf.day('1787-12-12'),bf.HISTORICAL_END,
+                            (-10390000,4950000,-8340000,6250000)):
+  groups[a,b].append(xy)
+ for (a,b),rows in sorted(groups.items()):
+  yield str(np.datetime64(a,'D')),str(np.datetime64(b,'D')),bf.canonical(np.vstack(rows)),None
+
 def plan_cuts(paths,reference,files):
  admin=list(windows(historical_parts('region-field',files)))
- primary=list(windows(historical_parts('region-perimeters',files)))
+ primary=list(borders())
  events=sorted({d for u,v,_,_ in admin+primary for d in (u,v)if '1787-12-12'<=d<='1900-01-01'}|set(STARTS.values()))
  def make(dt,items):
   return np.vstack([e for lo,hi,e,who in items if lo<=dt<hi])
@@ -216,12 +225,12 @@ def full_check(job,files):
  dt='1899-12-01'
  p=[(c,e)for c,e in historical_parts('region-field',files)if not c['lod'] and c['fromDate']<=dt<c['untilDate']]
  a=bf.canonical(np.vstack([e for m,e in p]))
- q=bf.canonical(np.vstack([e for m,e in historical_parts('region-perimeters',files)if not m['lod'] and m['fromDate']<=dt<m['untilDate']]))
+ q=bf.canonical(np.vstack([e for lo,hi,e,_ in borders() if lo<=dt<hi]))
  _,_,h=shore_graph(a,q)
  paths=survey(dict(modern_parts(job,files)),a,q,h)
  seen=set();res=[];pairs=[]
  admin=list(windows(historical_parts("region-field",files)))
- primary=list(windows(historical_parts("region-perimeters",files)))
+ primary=list(borders())
  for start,end,remove,add,bad,n in plan_cuts(paths,askey(a[h]),files):
   dt=start
   b=np.vstack([e for lo,hi,e,who in admin if lo<=dt<hi])

@@ -126,7 +126,7 @@ def check_calendar(root):
                 not r['start'] < r['until'] <= UNTIL_DATE
                 for series in ('records','administrations') for r in timeline.get(series, [])):
             raise ValueError('Invalid province timeline '+key)
-    for key in ('region-field.json','region-perimeters.json'):
+    for key in ('region-field.json',):
         if any(r['toYear'] > 2000 or r.get('untilDate','') > UNTIL_DATE
                or (r['toYear']==2000 and not r.get('untilDate'))
                for r in read(POINT_PREFIX+key)['chunks']):

@@ -434,21 +434,8 @@ def context(a,b,bounds,layers):
         rows = layers[name,a >= bf.HISTORICAL_END]
         x,y = rows['xy'].T
         points.append(rows[(rows['start']<b)&(rows['end']>a)&(x>w)&(x<e)&(y>s)&(y<n)])
-    perimeters = mg.read(bf.PERIMETER)
-    guard = []
-    def geo(x,y):
-        return np.degrees([x/6378137,np.arctan(np.sinh(y/6378137))])
-    west,south = geo(w,s)
-    east,north = geo(e,n)
-    with (DATA/'内点政权场'/perimeters['segments']).open('rb') as stream:
-        for c in perimeters['chunks']:
-            x,y,u,v = c['bounds']
-            if c['lod'] or x>east or u<west or y>north or v<south:
-                continue
-            if bf.day(c['fromDate'])>=b or bf.day(c['untilDate'])<=a:
-                continue
-            stream.seek(c['offset'])
-            guard.append(np.frombuffer(stream.read(c['count']*32),'<f8').reshape(-1,4))
+    from storage import boundary_links
+    guard = [xy for _,_,xy in boundary_links.protected(active(),a,b,bounds)]
     return points,bf.canonical(np.vstack(guard)) if guard else np.empty((0,4))
 
 

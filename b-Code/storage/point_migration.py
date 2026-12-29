@@ -32,12 +32,11 @@ def inventory(out):
                     f.write(block)
             if filehash(out/dest)!=obj:
                 raise ValueError(path)
-        for path in ['边界场/field.json',edges.HISTORY,edges.ADMIN,edges.PERIMETER,
+        for path in ['边界场/field.json',edges.HISTORY,edges.ADMIN,
                      '政权归属场/index.json']:
             copy(path,Path(path).name)
         for name,layer,prop,dest in [('history-regions.json','内点政权场','binFile','atlas'),
-                ('region-field.json','内点政权场','segments','admin'),
-                ('region-perimeters.json','内点政权场','segments','perimeter')]:
+                ('region-field.json','内点政权场','segments','admin')]:
             copy(layer+'/'+json.loads((out/name).read_bytes())[prop],dest)
         copy(edges.COAST,'coast')
         copy('边界场/edges.bin','edges')
@@ -183,9 +182,8 @@ def node_network(folder,work):
 def recover_levels(root,graph):
     def sources():
         # Stronger evidence takes precedence on coincident submissions.
-        for level in (2,1,0):
-            name,meta,path=(('admin','region-field.json',edges.ADMIN) if level else
-                            ('perimeter','region-perimeters.json',edges.PERIMETER))
+        for level in (2,1):
+            name,meta,path='admin','region-field.json',edges.ADMIN
             data=np.memmap(root/name,mode='r',dtype='<f8').reshape(-1,4)
             for p in json.loads((root/meta).read_bytes())['chunks']:
                 if not edges.include_chunk(path,p) or p['level']!=level:continue

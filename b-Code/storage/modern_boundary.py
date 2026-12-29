@@ -28,7 +28,7 @@ def batches(pool,fn,items):
     while group:=list(islice(items,12)):
         yield from pool.map(fn,group)
 
-START,END=b.day('1900-01-01'),b.day('2001-01-01')
+START,END=b.day('1900-01-01'),b.POLITICAL_END
 
 
 MAX_REACH=3000.  # projected metres; keep enough context for every approach

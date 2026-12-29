@@ -19,21 +19,24 @@ template<typename T> void read(T* p,size_t n){
 }
 U32 word(){U32 n;read(&n,1);return n;}
 struct Index {
-    U32 claims;
     std::vector<Line> rows;
     std::vector<U32> refs,next;
-    std::unordered_map<U64,int> heads;
-    std::unordered_map<U32,std::vector<U32>> more;
-    static int cell(double x){return int(std::floor(x/2048.));}
-    static U64 key(int x,int y){return U64(U32(x))<<32|U32(y);}
+    // Store each source row once. Collision candidates are checked using the
+    // original doubles. Append references in batches without per-edge heaps.
+    struct Extra { U32 tag,prev; };
+    std::vector<U32> heads,more;
+    std::vector<Extra> extra;
+    U32 mask=0;
+    static constexpr int width=512;
+    static int cell(double x){return int(std::floor(x/width));}
+    U32 key(int x,int y)const{return (U32(x)*73856093u ^ U32(y)*19349663u)&mask;}
     void add(U32 i,U32 tag){
-        if(refs[i]==UINT32_MAX)refs[i]=tag;
-        else {
-            auto& list=more[i];
-            if(list.empty()||list.back()!=tag)list.push_back(tag);
-        }
+        if(refs[i]==UINT32_MAX){refs[i]=tag;return;}
+        if(refs[i]==tag||(more[i]&&extra[more[i]-1].tag==tag))return;
+        extra.push_back({tag,more[i]});
+        more[i]=U32(extra.size());
     }
-    void face(U32 n){
+    void face(U32 n,bool shape){
         std::vector<U32> data(n);
         read(data.data(),n);
         const size_t h=9+6ULL*data.at(8);
@@ -41,6 +44,24 @@ struct Index {
         if(h+2+count+2ULL*size!=n)throw std::runtime_error("Invalid rings");
         auto lengths=data.data()+h+2;
         auto xy=reinterpret_cast<const XY*>(lengths+count);
+        if(shape){
+            const U32 tag=word();
+            U32 start=0;
+            for(U32 i=0;i<count;++i){
+                const U32 end=start+lengths[i];
+                if(end<=start||end>size)throw std::runtime_error("Invalid point projection");
+                XY a=xy[end-1];
+                for(U32 j=start;j<end;++j){
+                    XY b=xy[j];
+                    const double eps=std::max({1.f,std::abs(a.x),std::abs(a.y),std::abs(b.x),std::abs(b.y)})*FLT_EPSILON;
+                    mark({a.x,a.y,b.x,b.y},tag,eps);
+                    a=b;
+                }
+                start=end;
+            }
+            if(start!=size)throw std::runtime_error("Incomplete point projection");
+            return;
+        }
         for(U32 m=word();m;--m){
             const U32 tag=word(),at=word(),len=word();
             U32 base=0,j=0;
@@ -62,42 +83,36 @@ struct Index {
         }
     }
     void run(){
-        claims=word();
         std::vector<U32> ends(word());
         read(ends.data(),ends.size());
         const U32 total=ends.back();
         rows.resize(total);refs.resize(total,UINT32_MAX);next.resize(total);
         read(rows.data(),total);
-        heads.reserve(total/4);
+        U32 buckets=1024;
+        while(buckets<total&&buckets<(1u<<26))buckets*=2;
+        heads.resize(buckets);mask=buckets-1;more.resize(total);
         for(U32 i=0;i<total;++i){
             const auto& a=rows[i];
             auto& h=heads[key(cell((a.x+a.u)*.5),cell((a.y+a.v)*.5))];
             next[i]=h;h=i+1;
         }
-        for(U32 n=word();n;n=word()){
-            U32 tag=word();
-            std::vector<Line> lines(n);
-            read(lines.data(),n);
-            for(auto b:lines)mark(b,tag,.001);
-        }
-        for(U32 n=word();n;n=word())face(n);
+        for(U32 n=word();n;n=word())face(n,true);
+        for(U32 n=word();n;n=word())face(n,false);
         U32 start=0;
         for(auto end:ends){
             std::vector<U32> out;
             size_t run=0;
             for(U32 i=start;i<end;++i){
-                auto it=more.find(i);
-                if(i>start&&refs[i]==refs[i-1]&&it==more.end()&&out[run+1]<2){
+                if(i>start&&refs[i]==refs[i-1]&&!more[i]&&out[run+1]<2){
                     out[run]=i-start+1;continue;
                 }
                 run=out.size();
                 out.push_back(i-start+1);
                 out.push_back(refs[i]!=UINT32_MAX);
                 if(refs[i]!=UINT32_MAX)out.push_back(refs[i]);
-                if(it!=more.end()){
-                    out[run+1]+=U32(it->second.size());
-                    out.insert(out.end(),it->second.begin(),it->second.end());
-                }
+                for(U32 k=more[i];k;k=extra[k-1].prev)out.push_back(extra[k-1].tag);
+                out[run+1]=U32(out.size()-run-2);
+                if(more[i])std::reverse(out.begin()+run+3,out.end());
             }
             U32 size=U32(out.size());
             fwrite(&size,4,1,stdout);
@@ -115,21 +130,19 @@ struct Index {
         for(int x=left;x<=right;++x){
             int first=low,last=high;
             if(dx&&high-low>2){
-                double a=b.y+(2048.*x-tolerance-b.x)*dy/dx,c=b.y+(2048.*(x+1)+tolerance-b.x)*dy/dx;
+                double a=b.y+(double(width)*x-tolerance-b.x)*dy/dx,c=b.y+(double(width)*(x+1)+tolerance-b.x)*dy/dx;
                 first=std::max(first,cell(std::min(a,c)-tolerance));
                 last=std::min(last,cell(std::max(a,c)+tolerance));
             }
             for(int y=first;y<=last;++y){
-                auto it=heads.find(key(x,y));
-                if(it==heads.end())continue;
-                for(int h=it->second;h;h=next[h-1]){
+                for(U32 h=heads[key(x,y)];h;h=next[h-1]){
                     const auto& a=rows[h-1];
 
                     if(refs[h-1]==tag)continue;
                     // Incidence addresses use the ring writer's Float32 grid.
                     // A short oblique edge may rotate substantially on that
                     // grid, so test identical vertices before interval overlap.
-                    if(tag>=claims&&
+                    if(
                        ((float(a.x)==b.x&&float(a.y)==b.y&&float(a.u)==b.u&&float(a.v)==b.v)||
                         (float(a.x)==b.u&&float(a.y)==b.v&&float(a.u)==b.x&&float(a.v)==b.y))){
                         add(h-1,tag);

@@ -149,7 +149,7 @@ def build(work):
                     db.execute('INSERT OR REPLACE INTO spatial VALUES(?,?,?,?,?,?,?,?,?,?)',
                         (obj,'history',str(i),binary,pos,n,*geographic(x0,y0),*geographic(x1,y1)))
                 continue
-            if name not in ('内点政权场/region-field.json','内点政权场/region-perimeters.json'):
+            if name!='内点政权场/region-field.json':
                 raise ValueError('Changed indexed source requires explicit reindex: '+name)
             meta = read(name)
             if meta['crs']!='EPSG:3857' or '/' in meta['segments'] or '\\' in meta['segments']:
