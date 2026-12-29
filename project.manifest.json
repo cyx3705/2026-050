@@ -254,6 +254,7 @@
     "preparePointProjection": "python -B -X utf8 b-Code storage.point_projection",
     "checkPointProjection": "python -B -X utf8 b-Code storage.point_projection --check",
     "activatePointProjection": "python -B -X utf8 b-Code storage.point_projection --activate",
+    "buildProvinceLabels": "python -B -X utf8 b-Code regions.province_labels",
     "preparePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names",
     "activatePointLabels": "python -B -X utf8 b-Code storage.migrate_point_names --activate",
     "checkPointNames": "python -B -X utf8 b-Code storage.migrate_point_names --check",

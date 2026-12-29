@@ -505,11 +505,14 @@ class PointUnits:
             raw=stream.read(info['size'])
         if not digest(raw).hex()==info['sha256']==self.plan['inputs']['边界场/exterior.bin']:raise ValueError('Invalid coast')
         script="""import {build} from 'esbuild';import {readFileSync} from 'node:fs';
-const {outputFiles:[js]}=await build({entryPoints:[process.argv[1]],platform:'node',format:'esm',bundle:true,write:false});
-const {islandDirectory}=await import('data:text/javascript;base64,'+Buffer.from(js.contents).toString('base64'));
+import {pathToFileURL} from 'node:url';
+const {islandDirectory}=await import(pathToFileURL(process.argv[1]));
+const contents=\"export {EARTH_R} from './b-code-图引擎/contracts/globe.ts';export {BoundsIndex} from './b-code-图引擎/src/spatial-index.ts';\";
+const {outputFiles:[js]}=await build({stdin:{contents,resolveDir:process.cwd()},platform:'node',format:'esm',bundle:true,write:false});
+const {EARTH_R,BoundsIndex}=await import('data:text/javascript;base64,'+Buffer.from(js.contents).toString('base64'));
 const data=readFileSync(0);
-process.stdout.write(JSON.stringify(islandDirectory(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength))));"""
-        table=subprocess.check_output(['node','--input-type=module','-e',script,CORE/'b-code-图引擎/src/island-directory.ts'],cwd=CORE,input=raw)
+process.stdout.write(JSON.stringify(islandDirectory(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),EARTH_R,BoundsIndex)));"""
+        table=subprocess.check_output(['node','--input-type=module','-e',script,Path(__file__).with_name('island-directory.ts')],cwd=CORE,input=raw)
         items=json.loads(table)
         if not items:raise ValueError('Empty coast')
         for item in items:

@@ -1,5 +1,5 @@
 // Offline only. The pack reader sends verified blocks in their original order.
-// Keep the existing geometry builder and binary contract shared with 052.
+// Share only the binary header contract with 052.
 import {readSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -7,7 +7,7 @@ import {join} from 'node:path';
 
 const [core,source,key,output]=process.argv.slice(2);
 const engine=join(core,'b-code-图引擎');
-const {buildExteriorIndex}=await import(pathToFileURL(join(engine,'shared/coast-index.ts')));
+import {buildExteriorIndex} from './coast-index.ts';
 const {coastHeaderBytes,readCoastHeader}=await import(pathToFileURL(join(engine,'contracts/coast-index.ts')));
 const length=Number(source);
 if(!Number.isSafeInteger(length)||length<4||!/^[a-f0-9]{64}$/.test(key))throw Error('Invalid exterior identity');

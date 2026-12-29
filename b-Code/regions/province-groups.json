@@ -1,0 +1,524 @@
+{
+  "ITA": {
+    "Abruzzo": [
+      "Abruzzo",
+      "阿布鲁佐大区"
+    ],
+    "Apulia": [
+      "Apulia",
+      "普利亚大区"
+    ],
+    "Basilicata": [
+      "Basilicata",
+      "巴西利卡塔大区"
+    ],
+    "Calabria": [
+      "Calabria",
+      "卡拉布里亚大区"
+    ],
+    "Campania": [
+      "Campania",
+      "坎帕尼亚大区"
+    ],
+    "Emilia-Romagna": [
+      "Emilia-Romagna",
+      "艾米利亚-罗马涅大区"
+    ],
+    "Friuli-Venezia Giulia": [
+      "Friuli-Venezia Giulia",
+      "弗留利-威尼斯朱利亚大区"
+    ],
+    "Lazio": [
+      "Lazio",
+      "拉齐奥大区"
+    ],
+    "Liguria": [
+      "Liguria",
+      "利古里亚大区"
+    ],
+    "Lombardia": [
+      "Lombardy",
+      "伦巴第大区"
+    ],
+    "Marche": [
+      "Marche",
+      "马尔凯大区"
+    ],
+    "Molise": [
+      "Molise",
+      "莫利塞大区"
+    ],
+    "Piemonte": [
+      "Piedmont",
+      "皮埃蒙特大区"
+    ],
+    "Sardegna": [
+      "Sardinia",
+      "撒丁大区"
+    ],
+    "Sicily": [
+      "Sicily",
+      "西西里大区"
+    ],
+    "Toscana": [
+      "Tuscany",
+      "托斯卡纳大区"
+    ],
+    "Trentino-Alto Adige": [
+      "Trentino-Alto Adige",
+      "特伦蒂诺-上阿迪杰大区"
+    ],
+    "Umbria": [
+      "Umbria",
+      "翁布里亚大区"
+    ],
+    "Valle d'Aosta": [
+      "Aosta Valley",
+      "奥斯塔谷大区"
+    ],
+    "Veneto": [
+      "Veneto",
+      "威尼托大区"
+    ]
+  },
+  "FRA": {
+    "Auvergne-Rhône-Alpes": [
+      "Auvergne-Rhône-Alpes",
+      "奥弗涅-罗讷-阿尔卑斯大区"
+    ],
+    "Bourgogne-Franche-Comté": [
+      "Burgundy-Franche-Comté",
+      "勃艮第-弗朗什-孔泰大区"
+    ],
+    "Bretagne": [
+      "Brittany",
+      "布列塔尼大区"
+    ],
+    "Centre-Val de Loire": [
+      "Centre-Val de Loire",
+      "中央-卢瓦尔河谷大区"
+    ],
+    "Corse": [
+      "Corsica",
+      "科西嘉大区"
+    ],
+    "Grand Est": [
+      "Grand Est",
+      "大东部大区"
+    ],
+    "Guadeloupe": [
+      "Guadeloupe",
+      "瓜德罗普大区"
+    ],
+    "Guyane française": [
+      "French Guiana",
+      "法属圭亚那大区"
+    ],
+    "Hauts-de-France": [
+      "Hauts-de-France",
+      "上法兰西大区"
+    ],
+    "Martinique": [
+      "Martinique",
+      "马提尼克大区"
+    ],
+    "Mayotte": [
+      "Mayotte",
+      "马约特大区"
+    ],
+    "Normandie": [
+      "Normandy",
+      "诺曼底大区"
+    ],
+    "Nouvelle-Aquitaine": [
+      "New Aquitaine",
+      "新阿基坦大区"
+    ],
+    "Occitanie": [
+      "Occitania",
+      "奥克西塔尼大区"
+    ],
+    "Pays de la Loire": [
+      "Pays de la Loire",
+      "卢瓦尔河地区大区"
+    ],
+    "Provence-Alpes-Côte-d'Azur": [
+      "Provence-Alpes-Côte d’Azur",
+      "普罗旺斯-阿尔卑斯-蓝色海岸大区"
+    ],
+    "Réunion": [
+      "Réunion",
+      "留尼汪大区"
+    ],
+    "Île-de-France": [
+      "Île-de-France",
+      "法兰西岛大区"
+    ]
+  },
+  "ESP": {
+    "Andalucía": [
+      "Andalusia",
+      "安达卢西亚自治区"
+    ],
+    "Aragón": [
+      "Aragon",
+      "阿拉贡自治区"
+    ],
+    "Asturias": [
+      "Asturias",
+      "阿斯图里亚斯自治区"
+    ],
+    "Canary Is.": [
+      "Canary Islands",
+      "加那利群岛自治区"
+    ],
+    "Cantabria": [
+      "Cantabria",
+      "坎塔布里亚自治区"
+    ],
+    "Castilla y León": [
+      "Castile and León",
+      "卡斯蒂利亚-莱昂自治区"
+    ],
+    "Castilla-La Mancha": [
+      "Castile-La Mancha",
+      "卡斯蒂利亚-拉曼恰自治区"
+    ],
+    "Cataluña": [
+      "Catalonia",
+      "加泰罗尼亚自治区"
+    ],
+    "Ceuta": [
+      "Ceuta",
+      "休达自治市"
+    ],
+    "Extremadura": [
+      "Extremadura",
+      "埃斯特雷马杜拉自治区"
+    ],
+    "Foral de Navarra": [
+      "Navarre",
+      "纳瓦拉自治区"
+    ],
+    "Galicia": [
+      "Galicia",
+      "加利西亚自治区"
+    ],
+    "Islas Baleares": [
+      "Balearic Islands",
+      "巴利阿里群岛自治区"
+    ],
+    "La Rioja": [
+      "La Rioja",
+      "拉里奥哈自治区"
+    ],
+    "Madrid": [
+      "Community of Madrid",
+      "马德里自治区"
+    ],
+    "Melilla": [
+      "Melilla",
+      "梅利利亚自治市"
+    ],
+    "Murcia": [
+      "Region of Murcia",
+      "穆尔西亚自治区"
+    ],
+    "País Vasco": [
+      "Basque Country",
+      "巴斯克自治区"
+    ],
+    "Valenciana": [
+      "Valencian Community",
+      "瓦伦西亚自治区"
+    ]
+  },
+  "BEL": {
+    "Capital Region": [
+      "Brussels-Capital Region",
+      "布鲁塞尔首都大区"
+    ],
+    "Flemish": [
+      "Flanders",
+      "弗拉芒大区"
+    ],
+    "Walloon": [
+      "Wallonia",
+      "瓦隆大区"
+    ]
+  },
+  "GBR": {
+    "England": [
+      "England",
+      "英格兰"
+    ],
+    "Northern Ireland": [
+      "Northern Ireland",
+      "北爱尔兰"
+    ],
+    "Scotland": [
+      "Scotland",
+      "苏格兰"
+    ],
+    "Wales": [
+      "Wales",
+      "威尔士"
+    ]
+  },
+  "SVN": {
+    "Gorenjska": [
+      "Upper Carniola",
+      "上卡尼奥拉统计区"
+    ],
+    "Goriška": [
+      "Gorizia",
+      "戈里齐亚统计区"
+    ],
+    "Jugovzhodna Slovenija": [
+      "Southeastern Slovenia",
+      "斯洛文尼亚东南统计区"
+    ],
+    "Koroška": [
+      "Carinthia",
+      "科罗什卡统计区"
+    ],
+    "Notranjsko-kraška": [
+      "Littoral–Inner Carniola",
+      "滨海-内卡尼奥拉统计区"
+    ],
+    "Obalno-kraška": [
+      "Coastal–Karst",
+      "滨海-喀斯特统计区"
+    ],
+    "Osrednjeslovenska": [
+      "Central Slovenia",
+      "斯洛文尼亚中部统计区"
+    ],
+    "Podravska": [
+      "Drava",
+      "德拉瓦统计区"
+    ],
+    "Pomurska": [
+      "Mura",
+      "穆拉统计区"
+    ],
+    "Savinjska": [
+      "Savinja",
+      "萨维尼亚统计区"
+    ],
+    "Spodnjeposavska": [
+      "Lower Sava",
+      "萨瓦河下游统计区"
+    ],
+    "Zasavska": [
+      "Central Sava",
+      "萨瓦河中部统计区"
+    ]
+  },
+  "BIH": {
+    "Federacija Bosna i Hercegovina": [
+      "Federation of Bosnia and Herzegovina",
+      "波黑联邦"
+    ],
+    "Repuplika Srpska": [
+      "Republika Srpska",
+      "塞族共和国"
+    ]
+  },
+  "LKA": {
+    "Basnāhira paḷāta": [
+      "Western Province",
+      "西部省"
+    ],
+    "Dakuṇu paḷāta": [
+      "Southern Province",
+      "南部省"
+    ],
+    "Madhyama paḷāta": [
+      "Central Province",
+      "中部省"
+    ],
+    "Næ̆gĕnahira paḷāta": [
+      "Eastern Province",
+      "东部省"
+    ],
+    "Sabaragamuva paḷāta": [
+      "Sabaragamuwa Province",
+      "萨伯勒格穆沃省"
+    ],
+    "Uturu paḷāta": [
+      "Northern Province",
+      "北部省"
+    ],
+    "Uturumæ̆da paḷāta": [
+      "North Central Province",
+      "北中省"
+    ],
+    "Vayamba paḷāta": [
+      "North Western Province",
+      "西北省"
+    ],
+    "Ūva paḷāta": [
+      "Uva Province",
+      "乌沃省"
+    ]
+  },
+  "GIN": {
+    "Boke": [
+      "Boké Region",
+      "博凯大区"
+    ],
+    "Conakry": [
+      "Conakry",
+      "科纳克里大区"
+    ],
+    "Faranah": [
+      "Faranah Region",
+      "法拉纳大区"
+    ],
+    "Kankan": [
+      "Kankan Region",
+      "康康大区"
+    ],
+    "Kindia": [
+      "Kindia Region",
+      "金迪亚大区"
+    ],
+    "Labé": [
+      "Labé Region",
+      "拉贝大区"
+    ],
+    "Mamou": [
+      "Mamou Region",
+      "马木大区"
+    ],
+    "Nzérékoré": [
+      "Nzérékoré Region",
+      "恩泽雷科雷大区"
+    ]
+  },
+  "BFA": {
+    "Boucle du Mouhoun": [
+      "Boucle du Mouhoun",
+      "穆翁河环形大区"
+    ],
+    "Cascades": [
+      "Cascades",
+      "瀑布大区"
+    ],
+    "Centre": [
+      "Centre",
+      "中部大区"
+    ],
+    "Centre-Est": [
+      "Centre-Est",
+      "中东部大区"
+    ],
+    "Centre-Nord": [
+      "Centre-Nord",
+      "中北部大区"
+    ],
+    "Centre-Ouest": [
+      "Centre-Ouest",
+      "中西部大区"
+    ],
+    "Centre-Sud": [
+      "Centre-Sud",
+      "中南部大区"
+    ],
+    "Est": [
+      "Est",
+      "东部大区"
+    ],
+    "Hauts-Bassins": [
+      "Hauts-Bassins",
+      "上盆地大区"
+    ],
+    "Nord": [
+      "Nord",
+      "北部大区"
+    ],
+    "Plateau-Central": [
+      "Plateau-Central",
+      "中部高原大区"
+    ],
+    "Sahel": [
+      "Sahel",
+      "萨赫勒大区"
+    ],
+    "Sud-Ouest": [
+      "Sud-Ouest",
+      "西南大区"
+    ]
+  },
+  "PHL": {
+    "Autonomous Region in Muslim Mindanao (ARMM)": [
+      "Autonomous Region in Muslim Mindanao",
+      "棉兰老穆斯林自治区"
+    ],
+    "Bicol (Region V)": [
+      "Bicol Region",
+      "比科尔大区"
+    ],
+    "CALABARZON (Region IV-A)": [
+      "CALABARZON",
+      "卡拉巴松大区"
+    ],
+    "Cagayan Valley (Region II)": [
+      "Cagayan Valley",
+      "卡加延河谷大区"
+    ],
+    "Central Luzon (Region III)": [
+      "Central Luzon",
+      "中吕宋大区"
+    ],
+    "Central Visayas (Region VII)": [
+      "Central Visayas",
+      "中米沙鄢大区"
+    ],
+    "Cordillera Administrative Region (CAR)": [
+      "Cordillera Administrative Region",
+      "科迪勒拉行政区"
+    ],
+    "Davao (Region XI)": [
+      "Davao Region",
+      "达沃大区"
+    ],
+    "Dinagat Islands (Region XIII)": [
+      "Dinagat Islands",
+      "迪纳加特群岛"
+    ],
+    "Eastern Visayas (Region VIII)": [
+      "Eastern Visayas",
+      "东米沙鄢大区"
+    ],
+    "Ilocos (Region I)": [
+      "Ilocos Region",
+      "伊罗戈大区"
+    ],
+    "MIMAROPA (Region IV-B)": [
+      "MIMAROPA",
+      "米马罗巴大区"
+    ],
+    "National Capital Region": [
+      "National Capital Region",
+      "国家首都区"
+    ],
+    "Northern Mindanao (Region X)": [
+      "Northern Mindanao",
+      "北棉兰老大区"
+    ],
+    "SOCCSKSARGEN (Region XII)": [
+      "SOCCSKSARGEN",
+      "索克萨克萨根大区"
+    ],
+    "Western Visayas (Region VI)": [
+      "Western Visayas",
+      "西米沙鄢大区"
+    ],
+    "Zamboanga Peninsula (Region IX)": [
+      "Zamboanga Peninsula",
+      "三宝颜半岛大区"
+    ]
+  }
+}
