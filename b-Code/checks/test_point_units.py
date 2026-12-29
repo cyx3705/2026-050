@@ -197,6 +197,22 @@ class TestPointUnits(unittest.TestCase):
         row['owner']=2
         with self.assertRaises(ValueError):province_batch(plan,dict(periods=[]),request)
 
+    def test_group_references_follow_new_periods(self):
+        from storage.publish_point_delta import align_group_periods
+        plan = dict(periods=[dict(start=i,end=i+5) for i in (0,5,10)])
+        edit = dict(start=3,end=12,block=0,paint=[])
+        late = dict(edit,start=8,block=1)
+        prior = dict(periods=[dict(start=0,revision='a',edits=[edit,late])])
+        align_group_periods(plan,prior)
+        self.assertEqual([p['start'] for p in prior['periods']],[0,5,10])
+        for day in range(15):
+            self.assertEqual([e['block'] for p in prior['periods'] for e in p['edits']
+                              if e['start']<=day<e['end']],
+                             [e['block'] for e in (edit,late) if e['start']<=day<e['end']])
+        edit['paint'] = [dict(offset=0,owner='B')]
+        with self.assertRaises(ValueError):
+            align_group_periods(plan,dict(periods=[dict(start=0,revision='a',edits=[edit])]))
+
     def test_sparse_publication(self):
         """NOMOS-POINT-004. Fail promotion once, then retry against the same live reader."""
         from contextlib import closing
@@ -216,7 +232,7 @@ class TestPointUnits(unittest.TestCase):
                     db.execute('INSERT INTO active VALUES(1,?)', (parent,))
                     db.execute("INSERT INTO revisions VALUES(?,NULL,1,'{}')", (parent,))
                     src.write_bytes(encode(dict(pointUnits={'version':1}, inputs={},
-                                                periods=[dict(start=0, end=10)])))
+                                                periods=[dict(start=0, end=10),dict(start=10, end=20)])))
                     base = fs.ingest(db,root,src,release.COMPOSITION)
                     db.execute('INSERT INTO files VALUES(?,?,?)',(parent,release.COMPOSITION,base))
                 p = [1,2]
@@ -239,6 +255,22 @@ class TestPointUnits(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,'版本'):
                         release.publish(root,request,True)
                     self.assertEqual(release.head(live),first['revision'])
+                    session=dict(start=0,edits=[dict(delta,start=6,end=7)])
+                    later=dict(start=10,edits=[dict(delta,start=12,end=14)])
+                    batch=dict(base=base,previous=first['object'],revision='b'*36,sessions=[later,session])
+                    for invalid in ([],[session,session],[session,dict(later,edits=[delta])],
+                                    [dict(session,start=4)],[dict(session,edits=[dict(delta,block=1)])]):
+                        with self.assertRaises(ValueError):
+                            release.publish(root,dict(batch,sessions=invalid),True)
+                        self.assertEqual(release.head(live),first['revision'])
+                    second=release.publish(root,batch,True)
+                    data=json.loads(release.object_bytes(live,root,second['object']))
+                    self.assertEqual([p['start'] for p in data['periods']],[0,10])
+                    self.assertEqual(data['periods'][0]['edits'],[delta,*session['edits']])
+                    self.assertEqual(data['periods'][1]['edits'],later['edits'])
+                    with self.assertRaises(ValueError):
+                        release.publish(root,dict(batch,previous=second['object']),True)
+                    self.assertEqual(release.head(live),second['revision'])
                     self.assertFalse(list(root.glob('*.pack')))
 
     def test_changed_counties(self):

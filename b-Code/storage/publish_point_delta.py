@@ -93,7 +93,9 @@ def prepare(db, root, request):
              dict(version=1, base=request['base'], periods=[]))
     if prior['version'] != 1 or prior['base'] != request['base']:
         raise ValueError('过期的归属增量')
-    if 'blocks' in request:
+    if 'sessions' in request:
+        append_sessions(plan, prior, request)
+    elif 'blocks' in request:
         province_batch(plan, prior, request)
     else:
         append_session(plan, prior, request)
@@ -101,6 +103,48 @@ def prepare(db, root, request):
     obj = files[KEY] = fs.hash_bytes(raw)
     revision = fs.hash_bytes(json.dumps([fs.GRID, sorted(files.items())], separators=(',', ':')).encode())
     return parent, revision, obj, raw
+
+
+def align_group_periods(plan, prior):
+    """Cut shared province references at the composition's new period boundaries."""
+    bounds = {p['start']: p['end'] for p in plan['periods']}
+    entries = {}
+    for period in prior['periods']:
+        for edit in period['edits']:
+            start, end = edit['start'], edit['end']
+            key = period['start']
+            if not key <= start < end or key not in bounds:
+                raise ValueError('旧分组分期无效')
+            if end > bounds[key] and ('block' not in edit or edit['paint']):
+                raise ValueError('选区偏移需要重新核对')
+            while key < end:
+                if key not in bounds or bounds[key] <= key:
+                    raise ValueError('组合场分期有缺口')
+                stop = min(bounds[key], end)
+                if start < stop:
+                    row = entries.setdefault(key, dict(start=key, revision=period['revision'], edits=[]))
+                    row['edits'].append(dict(edit, start=max(start, key), end=stop))
+                key = bounds[key]
+    prior['periods'] = [entries[k] for k in sorted(entries)]
+
+
+def append_sessions(plan, prior, request):
+    """Apply dated point edits to one private manifest, then publish it atomically."""
+    revision = request['revision']
+    sessions = request['sessions']
+    if (set(request) != {'base', 'previous', 'revision', 'sessions'} or not sessions
+            or any(p['revision'] == revision for p in prior['periods'])):
+        raise ValueError('无效或重复的跨期归属修改')
+    align_group_periods(plan, prior)
+    available = {p['start'] for p in plan['periods']}
+    for session in sessions:
+        start = session['start']
+        if (type(start) is not int or start not in available or set(session) != {'start', 'edits'}
+                or any('block' in edit for edit in session['edits'])):
+            raise ValueError('重复或无效的归属分期')
+        available.remove(start)
+        append_session(plan, prior, dict(session, revision=revision))
+    prior['periods'].sort(key=lambda p: p['start'])
 
 
 def append_session(plan, prior, request):
