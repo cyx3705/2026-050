@@ -7,7 +7,7 @@ Range compileUnits(Writer& file,const std::filesystem::path& root){
         region::BinCursor("").u32();
         throw std::logic_error("Accepted truncated point record");
     } catch(const std::runtime_error&) {}
-    const region::SourceWorld source(root,true);
+    const region::SourceWorld source(root);
     std::vector<Unit> index;
     for(const auto& u:source.entries){
         Unit item{};

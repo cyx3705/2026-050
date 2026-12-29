@@ -25,14 +25,42 @@ def inputs(db, part):
     raise ValueError("Unknown topology product "+part)
 
 
-def verify(path, revision, part):
-    size = path.stat().st_size
-    refs=path.with_name('ranges.txt')
+def inherited_ranges(path):
+    # The reader concatenates each inherited prefix and the active local tail.
+    refs = path.with_name('ranges.txt')
     if refs.exists():
         for row in refs.read_text('ascii').splitlines():
-            length,key=row.split()
-            if int(length)<=0 or len(key)!=64:raise ValueError('Invalid topology origin')
-            size+=int(length)
+            length, key = row.split()
+            n = int(length)
+            if n <= 0 or len(key) != 64 or any(c not in '0123456789abcdef' for c in key):
+                raise ValueError('Invalid topology origin')
+            yield key, n
+
+
+def topology_digest(path, product, requires):
+    segments = []
+    for key, length in inherited_ranges(path):
+        if key not in requires:
+            raise ValueError('Unregistered topology origin')
+        parent = cache.asset('display.tiles', product, key) / path.name
+        if parent.resolve() != parent or parent.stat().st_size < length:
+            raise ValueError('Invalid topology segment')
+        segments.append((parent, length))
+    segments.append((path, path.stat().st_size))
+    checksum = sha256()
+    for source, length in segments:
+        with source.open('rb') as stream:
+            while length:
+                block = stream.read(min(length, 1 << 20))
+                if not block:
+                    raise ValueError('Truncated topology segment')
+                checksum.update(block)
+                length -= len(block)
+    return checksum.hexdigest()
+
+
+def verify(path, revision, part):
+    size = path.stat().st_size + sum(length for _, length in inherited_ranges(path))
     with path.open("rb") as stream:
         stream.seek(-88, 2)
         key, length, offset, count = struct.unpack("<64s3Q", stream.read(88))
@@ -69,7 +97,8 @@ def build(data, part, check, reproduce=False):
                 checksum = sha256()
                 while block := child.stdout.read(1 << 20):
                     checksum.update(block)
-                if child.wait() or checksum.hexdigest() != manifest["files"][filename]:
+                if child.wait() or checksum.hexdigest() != topology_digest(
+                        target / filename, product, manifest.get("requires", ())):
                     raise ValueError("Non-reproducible topology " + part)
     else:
         exe = compiler(part)

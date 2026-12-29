@@ -83,7 +83,7 @@ struct SourceWorld {
     std::vector<SourceUnit> entries;
     std::map<std::string,size_t> ids;
 
-    explicit SourceWorld(const std::filesystem::path& root,bool allLevels)
+    explicit SourceWorld(const std::filesystem::path& root)
         :labels(root),raw(pointLineDirectory(root)/"units.bin") {
         std::istringstream rows(readFileExact(pointLineDirectory(root)/"units.idx"));
         int tier;
@@ -92,7 +92,6 @@ struct SourceWorld {
         U32 size;
         while(rows>>tier>>iso>>pos>>size){
             if(tier<0 || tier>2 || iso.size()!=3)throw std::runtime_error("Invalid unit identity");
-            if(tier && !allLevels)continue;
             if(size<44 || size>256u*1024*1024)throw std::runtime_error("Invalid point unit range");
             BinCursor cur(raw.text({pos,size}));
             const BBox box{cur.f64(),cur.f64(),cur.f64(),cur.f64()};
@@ -148,22 +147,5 @@ struct SourceWorld {
         for(const auto& u:entries)if(u.levels[0].empty())throw std::runtime_error("Empty country");
     }
 
-    std::vector<CountryGeometry> countries() const {
-        std::vector<CountryGeometry> result;
-        for(const auto& entry:entries){
-            auto& unit=result.emplace_back();
-            unit.iso=entry.iso;
-            unit.bbox=entry.box;
-            for(const auto& p:entry.levels[0]){
-                unit.components.push_back({p.box,U32(unit.rings.size()),U32(p.rings.size())});
-                for(auto r:p.rings){
-                    auto& ring=unit.rings.emplace_back();
-                    ring.reserve(r.count);
-                    for(auto xy:raw.read<topology::XY>(r))ring.push_back({xy.x,xy.y});
-                }
-            }
-        }
-        return result;
-    }
 };
 } // namespace nomos::region

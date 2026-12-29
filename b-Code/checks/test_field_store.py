@@ -264,6 +264,36 @@ class Storage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'isolated province and polity'):
                 field_store.sync(Path(tmp)/'catalogue',admin_imprint=stage)
 
+    def test_topology_reader_and_reproduction_use_the_same_logical_bytes(self):
+        from hashlib import sha256
+        from regions.compile_topology import topology_digest
+        with products.temporary_directory(staging=True) as tmp:
+            parent, active = Path(tmp)/('a'*64), Path(tmp)/('b'*64)
+            parent.mkdir()
+            active.mkdir()
+            tail = active/'topology.bin'
+            def reproduce(requires=(parent.name,)):
+                with patch.object(products,'asset',return_value=parent):
+                    return topology_digest(tail,'region-units-v1',requires)
+            tail.write_bytes(b'footer')
+            self.assertEqual(reproduce(),sha256(b'footer').hexdigest())
+            origin = parent/tail.name
+            origin.write_bytes(b'prefix-old-footer')
+            refs = active/'ranges.txt'
+            refs.write_text('6 '+parent.name+'\n',encoding='ascii')
+            with self.assertRaisesRegex(ValueError,'Unregistered'):
+                reproduce(())
+            expected = sha256(b'prefixfooter').hexdigest()
+            self.assertEqual(reproduce(),expected)
+            origin.write_bytes(b'PREFIX-old-footer')
+            self.assertNotEqual(reproduce(),expected)
+            origin.write_bytes(b'short')
+            with self.assertRaisesRegex(ValueError,'segment'):
+                reproduce()
+            refs.write_text('6 '+'z'*64+'\n',encoding='ascii')
+            with self.assertRaisesRegex(ValueError,'origin'):
+                reproduce()
+
     def test_retired_partition_rejects_the_entire_historical_batch(self):
         with products.temporary_directory(staging=True) as tmp:
             stage, live = Path(tmp)/'stage', Path(tmp)/'catalogue'
