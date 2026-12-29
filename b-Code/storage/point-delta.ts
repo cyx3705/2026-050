@@ -1,6 +1,6 @@
 // NOMOS-POINT-003. Pure candidate compiler, bundled into the local editor.
 // No field writes, geometry generation, Python runtime or cache dependency.
-import type {PointPage,PointGroup,PointDelta,PointChange} from '../../../2026-052-NomosCore/b-code-图引擎/client/point-units.js';
+import type {PointPage,PointGroup,PointDelta,PointChange} from '../../../2026-052-NomosCore/b-code-图引擎/shared/point-units.js';
 
 type Point=[number,number];
 export type PointEdit={
