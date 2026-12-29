@@ -11,8 +11,7 @@ import subprocess
 from storage.field_sources import cache
 from storage.field_store import DATA, reader, stored
 
-PRODUCTS = {"lines": "region-lines-v1", "faces": "region-faces-v1", "coast": "region-coast-v1",
-            "units": "region-units-v1", "index": "region-index-v1", "cities": "city-index-v1"}
+PRODUCTS = {"units": "region-units-v1", "cities": "city-index-v1"}
 PREFIX = "内点政权场/"
 KERNEL = Path(__file__).resolve().parents[3] / "2026-052-NomosCore/b-code-内核"
 
@@ -23,15 +22,7 @@ def inputs(db, part):
         return {name: stored(db, name) for name in [*names, "政权归属场/points.json"]}
     if part == "cities":
         return {name: stored(db, name) for name in ("城市场/global-cities.json", "城市场/minor-cities.bin")}
-    if part == "coast":
-        return {"边界场/exterior.bin": stored(db, "边界场/exterior.bin")}
-    files = [PREFIX + "region-perimeters.json", PREFIX + "region-perimeters.bin"]
-    if part in ("lines", "index"):
-        files.extend([PREFIX + "region-field.json", PREFIX + "region-segments.bin"])
-    else:
-        files.extend([PREFIX + n for n in ("units.idx", "units.bin", "overseas.tsv")])
-        files.extend(["边界场/exterior.bin", "政权归属场/points.json"])
-    return {name: stored(db, name) for name in files}
+    raise ValueError("Unknown topology product "+part)
 
 
 def verify(path, revision, part):
@@ -45,9 +36,9 @@ def verify(path, revision, part):
     with path.open("rb") as stream:
         stream.seek(-88, 2)
         key, length, offset, count = struct.unpack("<64s3Q", stream.read(88))
-        stride = {"lines": 32, "faces": 72, "coast": 48, "units": 120, "cities": 64, "index": 64}[part]
+        stride = {"units": 120, "cities": 64}[part]
         if (key.decode() != revision or size != length or not count or offset % 8 or
-                offset + count * stride != size - 88 or (part not in ("faces", "units") and count != 1)):
+                offset + count * stride != size - 88 or (part != "units" and count != 1)):
             raise ValueError("Invalid topology index")
 
 
